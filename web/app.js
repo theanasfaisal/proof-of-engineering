@@ -180,7 +180,7 @@ function finding(box, f) {
   const fact = (x) => `<li>${esc(x.text)} ${x.evidence.slice(0, 5).map((e) => `<button type="button" class="ev" data-ev="${esc(e)}">${esc(e)}</button>`).join(" ")}</li>`;
   const d = f.decision, total = Object.keys(S.findings).length;
   box.innerHTML = `
-    <div><p class="verdict ${f.verdict}"><svg viewBox="0 0 26 26" aria-hidden="true">${GLYPH[f.verdict]}</svg>${LABEL[f.verdict]}</p><p class="quote">Claim ${f.n + 1} of ${total}: ${esc(f.quote)}</p></div>
+    <div><p class="verdict ${f.verdict}"><svg viewBox="0 0 26 26" aria-hidden="true">${GLYPH[f.verdict]}</svg>${LABEL[f.verdict]}</p><p class="quote">Claim ${f.n + 1} of ${total}: ${esc(f.quote)}${({ date: " (the dates)", duration: " (how long it took)" })[f.kind] ?? ""}</p></div>
     <p class="said">${esc(f.explanation)}</p>
     ${cited.length ? `<div><h3 style="margin-bottom:8px">Sources</h3><ul class="facts">${cited.map(fact).join("")}</ul></div>` : ""}
     ${f.question ? `<div><h3>Ask them</h3><p class="ask">${esc(f.question)}</p></div>` : ""}

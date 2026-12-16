@@ -338,6 +338,13 @@ def test_every_number_in_a_code_written_finding_has_a_source():
         assert not checker.numbers(rule["reason"]) - checker.numbers(have), (rule, have)
 
 
+def test_impossible_dates_are_not_repeated_as_fact():
+    led, ctx = history([0], before={"0": [pkg(90, "vite"), pkg(90, "react")]})
+    assert ctx["commits"][0]["impossible"]
+    out = tools.Toolbox(led, ctx, claim(quote="x")).call("search_commits", {"query": "step"})
+    assert "cannot be right" in out and "2026" not in out
+
+
 def test_a_history_too_long_to_read_is_not_judged():
     _, ctx = history([0, 1])
     ctx["unread"] = True

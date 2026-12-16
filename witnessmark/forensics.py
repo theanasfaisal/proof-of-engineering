@@ -82,7 +82,7 @@ def run(led: Ledger, ctx: dict, notes: list):
         d = t["data"]
         if d["repeated_blocks"] or d["backwards"]:
             add("telemetry", False, f"Telemetry log {t['source']} has irregularities",
-                f"{d['repeated_blocks']} blocks of readings repeat exactly and the clock runs backwards {d['backwards']} times",
+                " and ".join([f"{d['repeated_blocks']} blocks of readings repeat exactly"] * bool(d["repeated_blocks"]) + [f"the clock runs backwards {d['backwards']} times"] * bool(d["backwards"])).capitalize(),
                 "A logger that restarts, or a sensor that freezes.", [t["id"]])
 
 

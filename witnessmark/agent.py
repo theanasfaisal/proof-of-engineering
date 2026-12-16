@@ -276,6 +276,7 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
                 probs = checker.check_finding(f, claim, box) or second_look(claim, [box.facts[c] for c in f["citations"]])
                 g.out(probs or ("passed" + (f", after adding the source {', '.join(added)}" if added else "")))
             if not probs:
+                f["question"] = checker.check_question(f.get("question", ""), claim["quote"]) or "Could you walk me through how you built this?"
                 break
             rejected.append({"draft": f.get("explanation", ""), "verdict": f.get("verdict"), "problems": probs})
             emit({"type": "reject", "claim": n, "draft": f.get("explanation", ""), "problems": probs})

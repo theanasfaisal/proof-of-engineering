@@ -44,7 +44,7 @@ def seal(result: dict, statement: str, reviewer: str, anchor=True) -> dict:
         ev = list(dict.fromkeys(e for c in f["citations"] if c in facts for e in facts[c]["evidence"] if e in led.by_id))
         shown += ev
         d = f["decision"]
-        claims.append({"claim": f["quote"], "agent_verdict": f["verdict"], "verdict": d["verdict"], "explanation": f["explanation"],
+        claims.append({"claim": f["quote"], "kind": f["kind"], "agent_verdict": f["verdict"], "verdict": d["verdict"], "explanation": f["explanation"],
                        "evidence": ev, "reviewer_note": d.get("note") or ""})
     cand = ctx.get("candidate")
     att = {

@@ -107,6 +107,10 @@ class Toolbox:
     def _who(self, c):
         return "the candidate" if c["author"] == self.ctx.get("candidate") else c["author"]
 
+    def _when(self, c):
+        """A date that outside evidence rules out is never handed to the model as if it were one."""
+        return "(its date cannot be right)" if c.get("impossible") else f"on {day(c['time'])}"
+
     def t_timeline(self, path=""):
         cs = [c for c in scope(self.claim, self.ctx) if not path or any(path.lower() in f[0].lower() for f in c["files"])]
         if not cs:
@@ -174,7 +178,7 @@ class Toolbox:
         words = stems(query)
         title = lambda c: (c["message"].splitlines() or ["(no message)"])[0]
         hits = rank(self.ctx["commits"], words, lambda c: title(c) + " " + " ".join(f[0] for f in c["files"][:40]), title)
-        return [self.fact(f"{c['id']} by {self._who(c)} on {day(c['time'])}: {title(c)[:110]}", [c["id"]], "code") for c, in self._first_mine([(c,) for _, c in hits])]
+        return [self.fact(f"{c['id']} by {self._who(c)} {self._when(c)}: {title(c)[:110]}", [c["id"]], "code") for c, in self._first_mine([(c,) for _, c in hits])]
 
     def t_read_commit(self, id=""):
         c = next((c for c in self.ctx["commits"] if c["id"] == id.strip().upper()), None)
@@ -221,12 +225,12 @@ class Toolbox:
         for c in self.ctx["commits"]:
             if len(hits) < 18 and (m := starts.search(title(c))):      # show the words around the match, not just the start of a long title
                 at = max(0, m.start() - 60) if m.end() > 110 else 0
-                hits.append((f"{c['id']} by {self._who(c)} on {day(c['time'])}: {'...' if at else ''}{title(c)[at:at + 130]}", c))
+                hits.append((f"{c['id']} by {self._who(c)} {self._when(c)}: {'...' if at else ''}{title(c)[at:at + 130]}", c))
         if self.claim.get("who") == "me" and (cand := self.ctx.get("candidate")) and hits and not any(c["author"] == cand for _, c in hits):
             touched = git(self.ctx["repo"], "log", "HEAD", "-i", "--format=%H", "-E", f"-G{pattern}", check=False).split()
             c = next((c for sha in touched if (c := self.ctx["by_sha"].get(sha)) and c["author"] == cand), None)
             if c:
-                hits.insert(0, (f"{c['id']} by the candidate on {day(c['time'])} changed lines that mention {name}: {title(c)[:90]}", c))
+                hits.insert(0, (f"{c['id']} by the candidate {self._when(c)} changed lines that mention {name}: {title(c)[:90]}", c))
         for text, c in self._first_mine(hits, 3):
             self.fact(text, [c["id"]], "code")
         return where or ("title" if hits else "")
