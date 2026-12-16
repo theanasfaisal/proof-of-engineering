@@ -1,0 +1,141 @@
+"""Verdicts that code can decide, decided by code.
+
+The model reads language and chooses what to look at. Dates, durations, counts and shares are
+settled here, and the model's verdict is rejected if it disagrees.
+
+proven       an outside party confirms it
+consistent   the record agrees, but the record is the claimant's own word
+contradicted the record or an outside party rules it out
+not_found    the evidence should show it and does not
+out_of_scope this evidence cannot speak to it
+"""
+import re
+from datetime import datetime, timedelta
+
+from . import brackets
+from .forensics import authorship
+from .ledger import UTC, day
+
+VERDICTS = ["proven", "consistent", "contradicted", "not_found", "out_of_scope"]
+DECIDABLE = ("duration", "date", "count", "share")
+DAY = timedelta(days=1)
+BEGAN = re.compile(r"\b(began|begun|started|start(ing)?|since|kicked off)\b", re.I)
+ENDED = re.compile(r"\b(finished|completed|ended|wrapped up)\b", re.I)
+
+
+def scope(claim: dict, ctx: dict) -> list:
+    cand = ctx.get("candidate")
+    own = claim.get("who") == "me" and cand
+    return [c for c in ctx["commits"] if not own or c["author"] == cand]
+
+
+def decide(claim: dict, ctx: dict) -> dict | None:
+    """-> {verdict, reason} or None when the claim needs reading, not arithmetic."""
+    kind, cs = claim["kind"], scope(claim, ctx)
+    if kind in ("external", "personal"):
+        return {"verdict": "out_of_scope", "reason": "Build records cannot show this. Ask for the organiser's or issuer's own record."
+                if kind == "external" else "Personal attributes are never assessed."}
+    if kind not in DECIDABLE:
+        return None
+    if not cs:
+        return {"verdict": "not_found", "reason": "No commits by the candidate were found in this repository."}
+    bad = [c for c in cs if c["impossible"]]
+    sp = brackets.span(cs)
+    if kind in ("duration", "date") and bad:
+        return {"verdict": "contradicted", "reason":
+                f"{len(bad)} of the {len(cs)} commits involved carry dates that outside evidence rules out, so the stated timeline cannot be right."}
+
+    if kind == "duration":
+        want = claim.get("days")
+        if not want:
+            return None
+        slack = max(1.0, want * 0.25)
+        got, lo, hi = sp["claimed_days"], sp["min_days"], sp["max_days"]
+        rec = f"The record runs {_d(got)}, from {day(sp['first']['time'])} to {day(sp['last']['time'])}"
+        if lo > want + slack:
+            return {"verdict": "contradicted", "reason": f"{rec}. Outside evidence shows at least {_d(lo)}, more than the {_d(want)} claimed."}
+        if got > want + slack or (want >= 4 and got < want * 0.5):
+            return {"verdict": "contradicted", "reason": f"{rec}. That does not match the {_d(want)} claimed."}
+        if hi is not None and hi <= want + slack:
+            return {"verdict": "proven", "reason": f"{rec}. Outside evidence confirms it took no more than {_d(hi)}."}
+        return {"verdict": "consistent", "reason": f"{rec}. That matches the claim, but no outside party confirms both ends."}
+
+    if kind == "date":
+        lo, hi = _date(claim.get("start")), _date(claim.get("end"))
+        if not lo and not hi:
+            return None
+        lo, hi = lo or datetime.min.replace(tzinfo=UTC), (hi or datetime.max.replace(tzinfo=UTC) - 2 * DAY) + DAY
+        pad = DAY
+        a, b = sp["first"], sp["last"]
+        # "Began in May" speaks only about the first commit, "finished in May" only about the last.
+        edge = a if BEGAN.search(claim["quote"]) else b if ENDED.search(claim["quote"]) else None
+        if edge:
+            word = "first" if edge is a else "last"
+            rec = f"The {word} commit is dated {day(edge['time'])}"
+            if not lo - pad <= edge["time"] <= hi + pad:
+                return {"verdict": "contradicted", "reason": f"{rec}, outside the stated period."}
+            nb, na = edge["not_before"], edge["not_after"]
+            if nb and na and nb[0] >= lo - pad * 3 and na[0] <= hi + pad * 3:
+                return {"verdict": "proven", "reason": f"{rec}. Outside evidence confirms it."}
+            return {"verdict": "consistent", "reason": f"{rec}. That matches the claim, but no outside party confirms it."}
+        rec = f"The record runs from {day(a['time'])} to {day(b['time'])}"
+        if a["time"] < lo - pad or b["time"] > hi + pad:
+            inside = [c for c in cs if lo - pad <= c["time"] <= hi + pad]
+            if not inside:
+                return {"verdict": "contradicted", "reason": f"{rec}. No commit falls inside the stated period."}
+            if len(inside) < 0.8 * len(cs):
+                return {"verdict": "contradicted", "reason": f"{rec}. Only {len(inside)} of {len(cs)} commits fall inside the stated period."}
+        if a["not_before"] and b["not_after"] and a["not_before"][0] >= lo - pad * 3 and b["not_after"][0] <= hi + pad * 3:
+            return {"verdict": "proven", "reason": f"{rec}. Outside evidence confirms both ends of that period."}
+        return {"verdict": "consistent", "reason": f"{rec}. That matches the claim, but no outside party confirms both ends."}
+
+    seen = [c for c in cs if c["not_after"]]
+    witnessed = len(seen) >= 0.8 * len(cs) and not bad
+    if kind == "count":
+        want, unit = claim.get("number"), claim.get("unit")
+        if not want or unit not in ("commits", "lines", "people", "days"):
+            return None
+        got = {"commits": len(cs), "lines": sum(c["code"] for c in cs), "people": len({c["author"] for c in ctx["commits"]}),
+               "days": len({c["time"].date() for c in cs})}[unit]
+        label = {"commits": "commits", "lines": "lines of code added", "people": "people who committed", "days": "days with commits"}[unit]
+        rec = f"The record shows {got} {label}"
+        ok = got >= want * 0.9 if claim.get("at_least") else want * 0.8 <= got <= want * 1.25
+        if unit == "people":
+            ok = got >= want if claim.get("at_least") else got == want
+        if not ok:
+            return {"verdict": "contradicted", "reason": f"{rec}, against {_n(want)} claimed."}
+        return {"verdict": "proven" if witnessed else "consistent", "reason": rec + (
+            ", and an outside party has seen them." if witnessed else ", but only the claimant's own record says so.")}
+
+    if kind == "share":
+        want = claim.get("number")
+        if not ctx.get("candidate"):
+            return None
+        by = authorship(ctx["commits"])
+        n, l = by.get(ctx["candidate"], (0, 0))
+        N, T = sum(v[0] for v in by.values()), sum(v[1] for v in by.values())
+        pc, pl = round(100 * n / N), round(100 * l / T) if T else 0
+        rec = f"The candidate made {n} of {N} commits ({pc}%) and {l} of {T} lines of code ({pl}%)"
+        want = want or (100 if claim.get("solo") else 50)
+        if max(pc, pl) < want - 10:
+            return {"verdict": "contradicted", "reason": f"{rec}, against about {_n(want)}% claimed."}
+        return {"verdict": "consistent", "reason": f"{rec}. Author names in git are typed by the author, so this is not outside proof."}
+    return None
+
+
+def _d(x: float) -> str:
+    if x < 2:
+        h = round(x * 24)
+        return f"{h} hour{'s' if h != 1 else ''}"
+    return f"{round(x)} days"
+
+
+def _n(x) -> str:
+    return str(int(x)) if float(x).is_integer() else str(x)
+
+
+def _date(s):
+    try:
+        return datetime.fromisoformat(s).replace(tzinfo=UTC) if s else None
+    except ValueError:
+        return None

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify a Witnessmark report</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M2 2v18M2 11h7M28 2v18M28 11h-7" stroke="#14202b" stroke-width="2.6" fill="none"/><circle cx="15" cy="11" r="3.6" fill="#2b45b8"/></svg>Witnessmark</a>
+  <nav><a href="/">Check a statement</a><a href="/verify" aria-current="page">Verify a report</a><a href="/evals.html">How well it works</a></nav>
+</header>
+<main>
+  <div><h1>Verify a report</h1><p class="lead">Open a report file. Every check runs in this browser tab, so you do not have to trust whoever sent it, or this site.</p></div>
+  <div class="sheet stack" id="pick"><label for="file">Report file</label><input type="file" id="file" accept=".json"><p class="error" id="err" role="alert"></p></div>
+  <section id="out" class="stack" style="gap:24px"></section>
+</main>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const LABEL = { proven: "Proven", consistent: "Consistent, not proven", contradicted: "Contradicted", not_found: "Not found", out_of_scope: "Cannot be checked here" };
+const enc = new TextEncoder();
+const hex = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+const unhex = (h) => Uint8Array.from(h.match(/../g) ?? [], (x) => parseInt(x, 16));
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+const hash = async (b, alg = "SHA-256") => new Uint8Array(await crypto.subtle.digest(alg, b));
+// Same bytes as Python's json.dumps(sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+const canon = (v) => Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(",")}}` : JSON.stringify(v);
+
+async function inTree(e, root) {
+  let h = await hash(cat([0], unhex(e.salt), enc.encode(canon(e.item))));
+  for (const p of e.path) h = await hash(p.side === "left" ? cat([1], unhex(p.hash), h) : cat([1], h, unhex(p.hash)));
+  return hex(h) === root;
+}
+
+/* A small OpenTimestamps reader: replays the operations from our hash to the attestations. */
+const MAGIC = "004f70656e54696d657374616d7073000050726f6f6600bf89e2e884e89294";
+const BITCOIN = "0588960d73d71901", PENDING = "83dfe30d2ef90c8e";
+async function readProof(bytes, digest) {
+  let i = 0;
+  const take = (n) => { if (i + n > bytes.length) throw new Error("The timestamp proof is cut short"); return bytes.slice(i, (i += n)); };
+  const varint = () => { let v = 0, s = 0, b; do { b = take(1)[0]; v += (b & 127) * 2 ** s; s += 7; } while (b & 128); return v; };
+  const varbytes = () => take(varint());
+  if (hex(take(31)) !== MAGIC || varint() !== 1 || take(1)[0] !== 8) throw new Error("This is not a timestamp proof");
+  if (hex(take(32)) !== hex(digest)) throw new Error("The timestamp belongs to a different report");
+  const found = [];
+  async function node(msg, depth) {
+    if (depth > 256) throw new Error("The timestamp proof is too deep");
+    const branch = async (tag) => {
+      if (tag === 0) {
+        const type = hex(take(8)), body = varbytes();
+        if (type === BITCOIN) { let v = 0, s = 0; for (const b of body) { v += (b & 127) * 2 ** s; s += 7; } found.push({ bitcoin: v, msg }); }
+        else if (type === PENDING) found.push({ pending: new TextDecoder().decode(body.slice(1)) });
+        return;
+      }
+      let next;
+      if (tag === 0xf0) next = cat(msg, varbytes());
+      else if (tag === 0xf1) next = cat(varbytes(), msg);
+      else if (tag === 0x08) next = await hash(msg);
+      else if (tag === 0x02) next = await hash(msg, "SHA-1");
+      else throw new Error("The timestamp uses an operation this page does not know");
+      await node(next, depth + 1);
+    };
+    let tag = take(1)[0];
+    while (tag === 0xff) { await branch(take(1)[0]); tag = take(1)[0]; }
+    await branch(tag);
+  }
+  await node(digest, 0);
+  return found;
+}
+
+async function bitcoin(b, digest) {
+  if (!b.ots) return { state: "wait", text: "This report has not been timestamped yet." };
+  const found = await readProof(Uint8Array.from(atob(b.ots), (c) => c.charCodeAt(0)), digest);
+  for (const f of found.filter((x) => x.bitcoin).sort((p, q) => p.bitcoin - q.bitcoin)) {
+    const id = await (await fetch(`https://blockstream.info/api/block-height/${f.bitcoin}`)).text();
+    const block = await (await fetch(`https://blockstream.info/api/block/${id}`)).json();
+    if (block.merkle_root === hex(f.msg.slice().reverse())) return { state: "yes", text: `Anchored in Bitcoin block ${f.bitcoin}, mined ${new Date(block.timestamp * 1000).toUTCString()}. The report existed by then and has not changed since.` };
+    return { state: "no", text: `The proof names Bitcoin block ${f.bitcoin}, but that block does not contain it.` };
+  }
+  const n = found.filter((x) => x.pending).length;
+  return { state: "wait", text: `${n} public calendar${n === 1 ? " has" : "s have"} accepted this report. It is waiting to be written to Bitcoin, which takes a few hours. Open it again later.` };
+}
+
+const ICON = { yes: '<path d="M3 12l6 6L21 5" fill="none" stroke="currentColor" stroke-width="3"/>', no: '<path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="3"/>', wait: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="5 3.4"/>' };
+const row = (state, title, text) => `<li class="${state}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[state]}</svg><div><b>${title}</b><br>${esc(text)}</div></li>`;
+
+async function show(b) {
+  $("err").textContent = "";
+  const a = b.attestation;
+  if (a?.type !== "witnessmark/attestation/v1") throw new Error("That file is not a Witnessmark report.");
+  const digest = await hash(enc.encode(canon(a)));
+  const same = hex(digest) === b.digest;
+  let signed = false, sigText = "The signature does not match. Do not rely on this report.";
+  try {
+    const key = await crypto.subtle.importKey("raw", unhex(a.public_key), { name: "Ed25519" }, false, ["verify"]);
+    signed = await crypto.subtle.verify("Ed25519", key, unhex(b.signature), digest);
+    if (signed) sigText = `Signed by the holder of key ${a.public_key.slice(0, 16)}. Ask ${a.reviewer} to confirm that this is their key.`;
+  } catch { sigText = "This browser cannot check Ed25519 signatures. Use a current version of Chrome, Edge, Firefox or Safari."; }
+  const ok = await Promise.all(b.evidence.map((e) => inTree(e, a.ledger.root)));
+  const ids = new Set(b.evidence.filter((_, i) => ok[i]).map((e) => e.item.id));
+  const missing = a.claims.flatMap((c) => c.evidence).filter((e) => !ids.has(e));
+  const evOk = ok.every(Boolean) && !missing.length;
+  let chain;
+  try { chain = await bitcoin(b, digest); } catch (e) { chain = { state: /fetch/i.test(e.message) ? "wait" : "no", text: /fetch/i.test(e.message) ? "Could not reach a Bitcoin block explorer. Everything else was checked offline." : e.message }; }
+  const good = same && signed && evOk && chain.state !== "no";
+  const s = a.subject, byId = Object.fromEntries(b.evidence.map((e) => [e.item.id, e.item]));
+  $("out").innerHTML = `
+    <div class="two"><div class="sheet"><h2 class="${good ? "" : "error"}">${good ? "This report is genuine and unchanged" : "This report fails verification"}</h2>
+      <ul class="checks" style="margin-top:14px">${row(same ? "yes" : "no", "Contents", same ? "The text matches its fingerprint." : "The text was changed after signing.")}${row(signed ? "yes" : "no", "Signature", sigText)}
+      ${row(evOk ? "yes" : "no", "Evidence", evOk ? `All ${b.evidence.length} cited items belong to the sealed set of ${a.ledger.items}. The rest stays private.` : "Some cited evidence is missing or was altered.")}${row(chain.state, "Timestamp", chain.text)}</ul></div>
+    <div class="sheet"><h2>What was checked</h2><table style="margin-top:14px"><tr><th>Candidate</th><td>${esc(s.candidate || "Whole team")}</td></tr><tr><th>Repository</th><td>${esc(s.source)}</td></tr><tr><th>Commits</th><td>${s.commits}</td></tr><tr><th>Latest commit</th><td class="hash">${esc(s.head)}</td></tr><tr><th>Reviewed by</th><td>${esc(a.reviewer)}, ${esc(a.sealed_at.slice(0, 10))}</td></tr><tr><th>Model</th><td>${esc(a.model)}</td></tr></table></div></div>
+    <div class="sheet"><h2>Findings</h2><div style="margin-top:14px">${a.claims.map((c) => `<div class="signal"><p class="quote">${esc(c.claim)}</p><h3 class="verdict ${esc(c.verdict)}" style="font-size:20px">${LABEL[c.verdict] || esc(c.verdict)}</h3><p>${esc(c.explanation)}</p>${c.verdict !== c.agent_verdict ? `<p><b>Changed by the reviewer</b> from "${LABEL[c.agent_verdict]}": ${esc(c.reviewer_note)}</p>` : ""}${c.evidence.length ? `<details><summary>${c.evidence.length} sealed source${c.evidence.length > 1 ? "s" : ""}</summary><ul class="facts" style="margin-top:8px">${c.evidence.map((e) => `<li><span class="ev" style="cursor:default">${esc(e)}</span> ${esc(byId[e]?.summary ?? "missing")}</li>`).join("")}</ul></details>` : ""}</div>`).join("")}</div></div>
+    ${a.signals.length ? `<div class="sheet"><h2>Warning signs</h2><div style="margin-top:14px">${a.signals.map((x) => `<div class="signal ${x.proof ? "hard" : ""}"><h3>${esc(x.title)}</h3><p>${esc(x.detail)}.</p>${x.accepted_explanation ? `<p class="muted">Explanation accepted: ${esc(x.accepted_explanation)}</p>` : ""}</div>`).join("")}</div></div>` : ""}`;
+}
+
+const fail = (e) => { $("out").innerHTML = ""; $("err").textContent = e.message; };
+$("file").onchange = async (e) => { const f = e.target.files[0]; if (f) try { await show(JSON.parse(await f.text())); } catch (x) { fail(x instanceof SyntaxError ? new Error("That file is not a Witnessmark report.") : x); } };
+async function fromLink() {
+  const id = location.hash.slice(1);
+  if (!/^[0-9a-f]+$/.test(id)) return;
+  try { const r = await fetch(`/api/seals/${id}`); if (!r.ok) throw new Error("No report with that id on this server. Open the file instead."); await show(await r.json()); } catch (e) { fail(e); }
+}
+addEventListener("hashchange", fromLink);
+fromLink();
+</script>
+</body>
+</html>
