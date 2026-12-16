@@ -54,7 +54,7 @@ def check_plan(claims: list, source: str) -> tuple[list, list]:
         c["quote"] = q
         good.append(c)
     # Quotations are real; now separate compounds and read every number and date in code.
-    return refine(good), problems
+    return refine(good, source), problems
 
 
 def _missing(text: str, allowed: str) -> tuple[set, set]:
@@ -74,9 +74,16 @@ def resolve(cites: list, box) -> list:
     return list(dict.fromkeys(out))
 
 
+def without_line_numbers(text: str) -> str:
+    """Line numbers mean nothing to a recruiter, and models muddle them."""
+    text = re.sub(r"\s*\(?\b(?:on |at |in )?lines? \d+(?:(?:,| and|, and| to|-|–)\s*\d+)*\)?", "", text)
+    return re.sub(r"\s+([.,;])", r"\1", text).strip()
+
+
 def complete_citations(f: dict, box) -> list:
     """The model often takes a date from one fact and cites a neighbour about the same commit. When a fact
-    it was given holds the missing number, and shares evidence with a fact it did cite, add that fact.
+    it was given holds the missing number, and is about the same commit as a cited fact or about a file that
+    the explanation names, add that fact.
     -> ids added. A number found nowhere is still refused."""
     cites, added = [c for c in dict.fromkeys(f.get("citations") or []) if c in box.facts], []
     ground = {e for c in cites for e in box.facts[c]["evidence"]}
@@ -84,7 +91,8 @@ def complete_citations(f: dict, box) -> list:
         n, m = _missing(f.get("explanation", ""), " ".join(box.facts[c]["text"] for c in cites + added))
         if not n and not m:
             break
-        if k not in cites and ground & set(x["evidence"]) and (n & numbers(x["text"]) or m & months(x["text"])):
+        named = (p := x["text"].split(" line ")[0]) and "/" in p and p in f.get("explanation", "")
+        if k not in cites and (named or ground & set(x["evidence"])) and (n & numbers(x["text"]) or m & months(x["text"])):
             added.append(k)
     f["citations"] = list(f.get("citations") or []) + added
     return added

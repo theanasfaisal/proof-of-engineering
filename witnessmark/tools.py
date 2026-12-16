@@ -1,5 +1,6 @@
 """What the agent can do. Every tool answers in numbered facts (F1, F2...), and the agent may
 only cite facts it was actually given."""
+import math
 import re
 
 from . import brackets
@@ -25,6 +26,44 @@ SCHEMAS = [
 ]
 
 
+STOP = set("the and for with our its that this from into when then also whole entire all own new using use uses can will which while over more than was were has have had are not "
+           "made make built build wrote write written added adds did does done created designed implemented developed app project code coding system feature support supports supported "
+           "includes included who what where how after before first one two through like such they them their team tool job part".split())
+
+
+def stems(text: str) -> list:
+    """Search words from a phrase: 'logs every frame' -> log, every, frame. A stem matches the start of a word."""
+    out = []
+    for w in re.findall(r"[A-Za-z][A-Za-z0-9]{2,}", text):
+        w = w.lower()
+        if w in STOP:
+            continue
+        for end in ("isation", "ization", "ations", "ation", "ions", "ion", "ings", "ing", "ies", "ed", "es", "s"):
+            if w.endswith(end) and len(w) - len(end) >= (5 if "ion" in end else 4 - (end == "s")):
+                w = w[:-len(end)]
+                break
+        if len(w) > 3 and w[-1] == w[-2] and w[-1] not in "sel":
+            w = w[:-1]
+        out.append(w)
+    return list(dict.fromkeys(out))[:8]
+
+
+def found(words: list, text: str) -> set:
+    """Which stems begin a word, or a part of a camelCase name. 'rust' is not found in 'SecTrustCopy'."""
+    parts = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", text).lower()
+    joined = text.lower()
+    return {w for w in words if re.search(rf"(?<![a-z]){re.escape(w)}", parts) or re.search(rf"(?<![a-z]){re.escape(w)}", joined)}
+
+
+def rank(items, words: list, text, title=None) -> list:
+    """[(score, item)], best first. Rare words count for more, and so does a match in the title."""
+    seen = [(found(words, text(i)), i) for i in items]
+    seen = [(f, i) for f, i in seen if f]
+    weight = {w: 1 / (1 + math.log(1 + sum(w in f for f, _ in seen))) for w in words}
+    score = lambda f, i: sum(weight[w] for w in f) + (sum(weight[w] for w in found(words, title(i))) if title else 0)
+    return sorted(((score(f, i), i) for f, i in seen), key=lambda x: -x[0])
+
+
 def openai_tools():
     return [{"type": "function", "function": {"name": n, "description": d, "parameters": {"type": "object", "properties": p}}} for n, d, p in SCHEMAS]
 
@@ -40,7 +79,7 @@ class Toolbox:
             if f["text"] == text:
                 return f"[{k}] {text}"
         k = f"F{len(self.facts) + 1}"
-        self.facts[k] = {"id": k, "text": text, "evidence": [e for e in evidence if e], "kind": kind}
+        self.facts[k] = {"id": k, "text": text, "evidence": list(dict.fromkeys(e for e in evidence if e)), "kind": kind}
         return f"[{k}] {text}"
 
     def call(self, name: str, args: dict) -> str:
@@ -90,32 +129,41 @@ class Toolbox:
                                  [c["id"] for c in cs if c["author"] == a][:4]))
         return out
 
+    def _first_mine(self, hits, most=6):
+        """Best matches, and for a personal claim the candidate's own work before a teammate's."""
+        if self.claim.get("who") == "me" and self.ctx.get("candidate"):
+            mine = [h for h in hits if h[-1]["author"] == self.ctx["candidate"]]
+            hits = mine[:most - 2] + [h for h in hits if h not in mine]
+        return hits[:most]
+
     def t_search_code(self, query=""):
-        out, words = [], [query.strip()] + [w for w in re.findall(r"[A-Za-z]{4,}", query)]
-        for w in dict.fromkeys(x for x in words if len(x) > 2):
-            raw = git(self.ctx["repo"], "grep", "-n", "-i", "-I", "-F", "--max-count=3", "-e", w, "HEAD", check=False)
-            hits = [h.split(":", 3) for h in raw.splitlines()]
-            hits = [h for h in hits if len(h) == 4 and CODE.search(h[1]) and not NOT_AUTHORED.search(h[1])]
-            for _, path, line, text in hits[:4]:
-                who = git(self.ctx["repo"], "blame", "-l", "-L", f"{line},{line}", "HEAD", "--", path, check=False)
-                sha = who.split(" ", 1)[0].lstrip("^")
-                c = self.ctx["by_sha"].get(sha) or next((v for k, v in self.ctx["by_sha"].items() if sha and k.startswith(sha)), None)
-                if c:
-                    out.append(self.fact(f"{path} line {line}, written by {self._who(c)} in {c['id']}: {text.strip()[:120]}", [c["id"]], "code"))
-            if len(out) >= 5:
+        words = stems(query)
+        if not words:
+            return []
+        raw = git(self.ctx["repo"], "grep", "-n", "-i", "-I", "-F", "--max-count=40", *[x for w in words for x in ("-e", w)], "HEAD", check=False)
+        rows = [h.split(":", 3) for h in raw.splitlines()[:20000]]
+        rows = [(path, int(line), text.strip()) for _, path, line, text in (r for r in rows if len(r) == 4) if CODE.search(path) and not NOT_AUTHORED.search(path)]
+        best, per_file = [], {}
+        for score, (path, line, text) in rank(rows, words, lambda r: f"{r[0]} {r[2]}"):
+            per_file[path] = per_file.get(path, 0) + 1
+            if per_file[path] <= 2:
+                best.append((path, line, text))
+            if len(best) == 12:
                 break
-        return out[:6]
+        hits = []
+        for path, line, text in best:
+            who = git(self.ctx["repo"], "blame", "-l", "-L", f"{line},{line}", "HEAD", "--", path, check=False)
+            sha = who.split(" ", 1)[0].lstrip("^")
+            c = self.ctx["by_sha"].get(sha) or next((v for k, v in self.ctx["by_sha"].items() if sha and k.startswith(sha)), None)
+            if c:
+                hits.append((path, line, text, c))
+        return [self.fact(f"{path} line {line}, written by {self._who(c)} in {c['id']}: {text[:120]}", [c["id"]], "code") for path, line, text, c in self._first_mine(hits)]
 
     def t_search_commits(self, query=""):
-        words = set(re.findall(r"[a-z0-9]{3,}", query.lower()))
-        scored = []
-        for c in self.ctx["commits"]:
-            text = (c["message"] + " " + " ".join(f[0] for f in c["files"][:40])).lower()
-            s = sum(w in text for w in words)
-            if s:
-                scored.append((-s, c["time"], c))
-        scored.sort(key=lambda x: x[:2])
-        return [self.fact(f"{c['id']} by {self._who(c)} on {day(c['time'])}: {(c['message'].splitlines() or ['(no message)'])[0][:110]}", [c["id"]], "code") for _, _, c in scored[:6]]
+        words = stems(query)
+        title = lambda c: (c["message"].splitlines() or ["(no message)"])[0]
+        hits = rank(self.ctx["commits"], words, lambda c: title(c) + " " + " ".join(f[0] for f in c["files"][:40]), title)
+        return [self.fact(f"{c['id']} by {self._who(c)} on {day(c['time'])}: {title(c)[:110]}", [c["id"]], "code") for c, in self._first_mine([(c,) for _, c in hits])]
 
     def t_read_commit(self, id=""):
         c = next((c for c in self.ctx["commits"] if c["id"] == id.strip().upper()), None)
@@ -129,10 +177,8 @@ class Toolbox:
         return out
 
     def t_search_files(self, query=""):
-        words = set(re.findall(r"[a-z0-9]{3,}", query.lower()))
-        items = self.led.kind("message", "cad", "telemetry")
-        scored = sorted(((sum(w in i["summary"].lower() for w in words) + (i["kind"] != "message") * .5, i) for i in items), key=lambda x: -x[0])
-        return [self.fact(f"{i['id']} on {i['time'][:10]}: {i['summary'][:200]}", [i["id"]], "file") for s, i in scored[:5] if s]
+        hits = rank(self.led.kind("message", "cad", "telemetry"), stems(query), lambda i: i["summary"])
+        return [self.fact(f"{i['id']} on {i['time'][:10]}: {i['summary'][:200]}", [i["id"]], "file") for _, i in hits[:5]]
 
     def t_warning_signs(self):
         out = []

@@ -35,7 +35,7 @@ def score_case(case, result, checker):
     for f in fs:
         facts = {x["id"]: x for x in f["facts"]}
         cited = [facts[c] for c in f["citations"] if c in facts]
-        allowed = " ".join(x["text"] for x in cited) + " " + f["quote"] + " " + (f.get("basis") or "")
+        allowed = " ".join(x["text"] for x in cited) + " " + f["quote"] + " " + (f.get("basis") or "") + " " + " ".join(str(int(v)) if isinstance(v, float) else str(v) for v in (f.get("read_as") or {}).values())
         shipped.append({"quote": f["quote"], "verdict": f["verdict"], "ghost": [c for c in f["citations"] if c not in facts],
                         "stray": sorted(checker.numbers(f["explanation"]) - checker.numbers(allowed)),
                         "uncited": f["verdict"] in ("proven", "consistent", "contradicted") and not cited,

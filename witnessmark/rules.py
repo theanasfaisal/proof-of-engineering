@@ -44,6 +44,8 @@ def decide(claim: dict, ctx: dict) -> dict | None:
         return None
     if not cs:
         return {"verdict": "not_found", "reason": "No commits matching this claim were found in this repository."}
+    if ctx.get("unread"):
+        return {"verdict": "not_found", "reason": f"This history is longer than the {len(ctx['commits'])} newest commits that were read, so this claim was not checked."}
     bad = [c for c in cs if c["impossible"]]
     sp = brackets.span(cs)
     if kind in ("duration", "date") and bad:
@@ -125,7 +127,8 @@ def decide(claim: dict, ctx: dict) -> dict | None:
         pc, pl = round(100 * n / N), round(100 * l / T) if T else 0
         rec = f"The candidate made {n} of {N} commits ({pc}%) and {l} of {T} lines of code ({pl}%)"
         want = want or (100 if claim.get("solo") else 50)
-        if max(pc, pl) < want - 10:
+        got = {"commits": pc, "lines": pl}.get(claim.get("unit")) or max(pc, pl)
+        if got < want - 10:
             return {"verdict": "contradicted", "reason": f"{rec}, against about {_n(want)}% claimed."}
         return {"verdict": "consistent", "reason": f"{rec}. Author names in git are typed by the author, so this is not outside proof."}
     return None

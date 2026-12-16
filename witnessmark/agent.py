@@ -238,14 +238,15 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
                 msgs.append({"role": "tool", "tool_call_id": c.id, "content": out})
         # Saying "not found" is only fair after looking everywhere. If the model stopped early, code finishes
         # the search: source lines, then commit titles and file names, then chat, CAD and telemetry.
-        if check and claim.get("topic"):
-            for name in ("search_code", "search_commits", "search_files"):
-                if any(x["kind"] in ("code", "file") for x in box.facts.values()):
-                    break
-                if not any(t["tool"] == name and t["args"].get("query", "").lower() == claim["topic"].lower() for t in trail):
-                    use(name, {"query": claim["topic"]})
+        # The query is the claim itself. The search ranks rare words first, so it needs no clever keyword.
+        words = tools.stems(claim["quote"])
+        if check:
+            for name in ("search_commits", "search_code", *(["search_files"] if led.kind("message", "cad", "telemetry") else [])):
+                use(name, {"query": claim["quote"]})
 
-        facts = "\n".join(f"[{k}] {f['text']}" for k, f in box.facts.items()) or "(no tool found anything)"
+        shown = [x for _, x in tools.rank(list(box.facts.values()), words, lambda x: x["text"])] if check else []
+        shown += [x for x in box.facts.values() if x not in shown]
+        facts = "\n".join(f"[{x['id']}] {x['text']}" for x in shown[:14]) or "(no tool found anything)"
         ask = [{"role": "system", "content": INVESTIGATOR}, {"role": "user", "content": WRITE.format(quote=claim["reads"], facts=facts, guide=GUIDE if check else RAW_GUIDE)}]
         f = {}
         for attempt in range(1 + (MAX_REWRITES if check else 0)):
@@ -256,7 +257,7 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
             if f.get("verdict") == "not_found":
                 f = absent(claim, box, f.get("question", ""))
                 break
-            f["citations"] = checker.resolve(f.get("citations") or [], box)
+            f["citations"], f["explanation"] = checker.resolve(f.get("citations") or [], box), checker.without_line_numbers(f.get("explanation", ""))
             with span("check finding", "GUARDRAIL", f) as g:
                 added = checker.complete_citations(f, box)
                 probs = checker.check_finding(f, claim, box) or second_look(claim, [box.facts[c] for c in f["citations"]])
@@ -276,24 +277,24 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
 def absent(claim, box, question) -> dict:
     """The model says it is not there, or could not support a finding. Code decides what may be said about
     that, because a wrong "this does not exist" is as unfair to a person as a wrong accusation."""
-    code = {k: x for k, x in box.facts.items() if x["kind"] in ("code", "file")}
+    best = tools.rank([x for x in box.facts.values() if x["kind"] in ("code", "file")], tools.stems(claim["quote"]), lambda x: x["text"])
+    code = {x["id"]: x for _, x in best}
     personal = claim["who"] == "me" and box.ctx.get("candidate")
     own = {k: x for k, x in code.items() if not personal or "the candidate" in x["text"]}
     out = {"verdict": "not_found", "citations": [], "written_by": "rules",
            "question": checker.check_question(question, claim["quote"]) or "Could you show me where this lives in the code?"}
-    look = f" for \"{claim['topic']}\"" if claim.get("topic") else ""
     if own and not second_look(claim, list(own.values())[:6], strict=True):
         ids = [k for k in own][:3]
         where = sorted({e for k in ids for e in own[k]["evidence"]}, key=lambda e: int(e[1:]))
         return {**out, "verdict": "consistent", "citations": ids, "needs_person": True, "explanation":
-                f"The repository has work that matches this{' by the candidate' if personal else ''}, in {', '.join(where)}. The agent was unsure, so please look at it yourself."}
+                f"The repository has matching work{' by the candidate' if personal else ''} in {' and '.join(where)}. The agent was not sure that it covers the whole claim, so please look at it yourself."}
     others = {k: x for k, x in code.items() if k not in own and x["kind"] == "code"}
     if others and not second_look(claim, list(others.values())[:6], strict=True):
         ids = list(others)[:3]
         who = sorted({a for k in ids for a in re.findall(r"\bAuthor [A-Z]+\b", others[k]["text"])})
         return {**out, "citations": ids, "explanation": f"This exists in the repository, but the matching work found was committed by {' and '.join(who) or 'someone else'}, not by the candidate. "
                 "People also pair up or commit for each other, so ask."}
-    return {**out, "explanation": f"The agent searched the code, commit titles and supplied files{look} and found nothing that shows this."}
+    return {**out, "explanation": f"The agent searched the code, commit titles and supplied files, and found nothing that shows this."}
 
 
 def second_look(claim, cited, strict=False) -> list:
@@ -312,8 +313,10 @@ def _done(n, claim, f, box, trail, rejected, emit, sp, score):
     out = {"n": n, "quote": claim["quote_shown"], "kind": claim["kind"], "who": claim["who"], "verdict": f.get("verdict", "not_found"),
            "explanation": f.get("explanation", ""), "question": f.get("question", ""), "citations": [c for c in f.get("citations", [])],
            "facts": list(box.facts.values()), "trail": trail, "rejected": rejected, "written_by": f.get("written_by", "model"),
+           "read_as": {k: claim.get(k) for k in ("days", "number", "start", "end") if claim.get(k)},
            "needs_person": bool(f.get("needs_person")), "faithfulness": None if score is None else f"{score:.2f}", "decision": None}
     sp.out({k: out[k] for k in ("verdict", "explanation", "citations", "faithfulness")})
+    sp.set_attribute("witnessmark.claim_kind", claim["kind"])
     sp.set_attribute("witnessmark.verdict", out["verdict"])
     sp.set_attribute("witnessmark.rejections", len(rejected))
     emit({"type": "finding", "finding": out})

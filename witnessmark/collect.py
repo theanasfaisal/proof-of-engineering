@@ -7,12 +7,12 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import registry
+from . import net, registry
 from .config import DATA
 from .ledger import UTC, Ledger, day, parse_time
 from .net import get_json
 
-MAX_COMMITS = 4000
+MAX_COMMITS = 20000
 MAX_LOOKUPS = 160
 PINS_PER_COMMIT = 14
 CODE = re.compile(r"\.(py|js|jsx|ts|tsx|c|cc|cpp|h|hpp|ino|rs|go|java|kt|swift|rb|php|cs|m|sql|html|css|scss|vue|svelte|sh|lua|dart|scala|jl|v|sv|vhd)$", re.I)
@@ -89,7 +89,8 @@ def collect_git(led: Ledger, repo: Path, progress=lambda s: None) -> dict:
     for c in commits:
         names.setdefault(c["author"], (c["name"], c["email"]))
     progress(f"Read {len(commits)} commits by {len(names)} people")
-    return {"repo": repo, "commits": commits, "by_sha": by_sha, "people": names, "head": commits[-1]["sha"],
+    unread = len(commits) == MAX_COMMITS and int(git(repo, "rev-list", "--count", "HEAD")) > MAX_COMMITS
+    return {"repo": repo, "unread": unread, "commits": commits, "by_sha": by_sha, "people": names, "head": commits[-1]["sha"],
             "root": commits[0]["sha"], "before": {}, "after": {}}
 
 
@@ -174,7 +175,7 @@ def collect_github(led: Ledger, ctx: dict, slug: str, progress=lambda s: None):
     api = f"https://api.github.com/repos/{slug}"
     info = get_json(api, max_age=3600)
     if not info:
-        progress("GitHub API unavailable (rate limit or private); continuing without it")
+        progress("GitHub gave no answer (private repository, or the hourly limit without a GITHUB_TOKEN). Continuing without its records")
         return
     progress("Reading server-side times from GitHub")
     by_sha, n = ctx["by_sha"], 0
@@ -239,7 +240,7 @@ def collect_github(led: Ledger, ctx: dict, slug: str, progress=lambda s: None):
             _bound(ctx, "after", c["sha"], w, t)
             n += 1
     ctx["logins"] = logins
-    progress(f"GitHub vouches for the timing of {n} events")
+    progress(f"GitHub vouches for the timing of {n} events" + (". Its hourly limit was reached, so some records are missing. A GITHUB_TOKEN in .env raises it" if net.refused else ""))
 
 
 def collect_chain(led: Ledger, ctx: dict, progress=lambda s: None):

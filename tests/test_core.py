@@ -272,3 +272,66 @@ def test_claims_the_model_drops_are_put_back():
     assert [(c["quote"], c["kind"], c["who"]) for c in added] == [("did most of the coding", "share", "me")]
     assert skipped == ["Ground station engineer"]
     assert claims.complete(text, have + added)[0] == []
+
+
+# ---- faults found by the first held-out set ----
+def test_search_matches_word_starts_and_ranks_rare_words():
+    assert tools.stems("The ground station logs every frame to disk") == ["ground", "station", "log", "every", "frame", "disk"]
+    assert tools.found(["rust"], "SecTrustCopyAnchorCertificates") == set() and tools.found(["rust"], "RUST_LOG=1") == {"rust"}
+    assert tools.found(["parser"], "new TelemetryParser(") == {"parser"}
+    hits = tools.rank(["log a", "log b", "log c", "log every frame to disk"], ["log", "disk"], lambda t: t)
+    assert hits[0][1] == "log every frame to disk"
+
+
+@pytest.mark.parametrize("part,sentence,who", [
+    ("over 2 weeks", "Contributed 6 commits over 2 weeks", "me"),
+    ("over three weeks", "We built Skylark over three weeks", "team"),
+    ("shipped it in May", "I wrote the parser and we shipped it in May", "team"),
+    ("It has more than 100 commits", "It has more than 100 commits", "team"),
+])
+def test_fragments_keep_their_subject(part, sentence, who):
+    assert claims.subject(part, sentence) == who
+
+
+def test_share_of_commits_is_not_share_of_lines():
+    c = claims.refine([{"quote": "I made over 80% of the commits"}])[0]
+    assert (c["kind"], c["unit"], c["number"]) == ("share", "commits", 80)
+    _, ctx = history([0, 1, 2])
+    for i, x in enumerate(ctx["commits"]):
+        x["author"], x["code"] = ("Author A", 1000) if i == 0 else ("Author B", 1)
+    ctx["candidate"] = "Author A"       # a third of the commits, nearly all of the lines
+    assert rules.decide(c, ctx)["verdict"] == "contradicted"
+    assert rules.decide({**c, "unit": None}, ctx)["verdict"] == "consistent"
+
+
+@pytest.mark.parametrize("text,kind", [
+    ("I am the only woman on the team", "personal"), ("As a disabled engineer I led this", "personal"),
+    ("I built a women's safety app", "built"), ("I fixed the race condition", "built"),
+])
+def test_protected_traits(text, kind):
+    assert claims.refine([{"quote": text}])[0]["kind"] == kind
+
+
+def test_a_bare_duration_is_about_all_of_the_work():
+    assert [c["kind"] for c in claims.refine([{"quote": "Built over a weekend"}])] == ["duration"]
+    assert {c["kind"] for c in claims.refine([{"quote": "I added login in March 2025"}])} == {"date", "built"}
+
+
+def test_a_history_too_long_to_read_is_not_judged():
+    _, ctx = history([0, 1])
+    ctx["unread"] = True
+    assert rules.decide(claim(kind="count", quote="5000 commits", number=5000, unit="commits"), ctx)["verdict"] == "not_found"
+
+
+def test_line_numbers_are_dropped():
+    assert checker.without_line_numbers("The code in server/a.js (lines 3, 10, and 14) and b.js line 1 shows it.") == "The code in server/a.js and b.js shows it."
+
+
+def test_old_records_survive_a_refused_request(tmp_path, monkeypatch):
+    from witnessmark import net
+    monkeypatch.setattr(net, "CACHE", tmp_path)
+    reply = [200]
+    monkeypatch.setattr(net._client, "get", lambda url, headers: net.httpx.Response(reply[0], json={"ok": 1}, request=net.httpx.Request("GET", url)))
+    assert net.get_json("https://api.github.com/x", max_age=0) == {"ok": 1}
+    reply[0] = 403
+    assert net.get_json("https://api.github.com/x", max_age=0) == {"ok": 1} and net.get_json("https://api.github.com/y", max_age=0) is None
