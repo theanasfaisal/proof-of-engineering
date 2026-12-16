@@ -36,8 +36,8 @@ If the date on a commit falls outside its window, the date is impossible. The na
 |---|---|---|
 | 1. Intake | Code | Reads commits, package release dates, GitHub records, Discord exports, STEP files and telemetry logs into a numbered evidence ledger |
 | 2. Plan | Model, then code | Splits the statement into claims. Code checks that each one is a real quotation, separates compounds, and reads every number and date itself |
-| 3. Investigate | Model | Picks from seven tools for each claim: timeline, authorship, code search, commit search, read a commit, search the other records, warning signs |
-| 4. Check | Code | Rejects a finding that cites a source the model was never shown, states a number not in its sources, or disagrees with the arithmetic. It goes back with the reason, twice at most. After that, code writes the finding |
+| 3. Investigate | Code or model | Dates, durations, counts and shares are worked out by code, which also writes the sentence. For things that were built, the model picks from seven tools: code search, commit search, read a commit, authorship, timeline, other records, warning signs |
+| 4. Check | Code | Sends a finding back when it cites a source the model was never shown, states a number that is not in its sources, or credits the candidate with a teammate's code. The model gets the reason and two more tries |
 | 5. Second look | Model, fresh context | Sees only the claim and the cited facts, and says whether they match |
 | 6. Review | A person | Agrees with or changes every verdict. The server refuses to sign until each one has a decision |
 | 7. Seal | Code | Merkle root over all evidence, Ed25519 signature, OpenTimestamps anchor in Bitcoin |
@@ -56,7 +56,15 @@ If the date on a commit falls outside its window, the date is impossible. The na
 
 ## How it avoids hallucinating
 
-The model never has the last word on anything that can be computed. Dates, durations, counts and shares are settled by code, and a verdict that disagrees is sent back. Every finding must cite facts by id, and the checker confirms that each id was really returned by a tool and that each number in the text appears in those facts. Claims about what was built get a second reading by a fresh model call that sees only the claim and the cited facts. If a finding fails three times, code writes a plain one and marks it for a person. Claims that a repository cannot settle are labelled that way, not answered. Text inside commits and messages is treated as data, and commit messages that try to instruct the reviewer are flagged.
+The model never has the last word on anything that can be computed, and it has no way to say that a claim is false.
+
+1. **Code does the arithmetic.** Dates, durations, counts and shares are worked out in `rules.py`, and the sentence the reader sees is written there too.
+2. **The model may only say "found", and must show where.** Every finding cites facts by id. The checker confirms that a tool really returned each one, that every number and month in the text appears in them, and that the code was written by the person who claims it.
+3. **A fresh reader checks the match.** A second model call sees only the claim and the cited facts.
+4. **"Not found" has to be earned.** Before the agent may say it, code makes sure that source lines, commit titles, file names and other records were all searched. If a teammate did the work, the finding says so.
+5. **Nothing is skipped silently.** Code walks the statement clause by clause. A claim that the model dropped is put back, and a clause with nothing to check is listed as not checked.
+6. **Some questions are refused.** Prizes, rankings and user numbers are marked "cannot be checked here". Age, gender and college are never assessed.
+7. **Evidence is data.** Commit messages and code comments that try to instruct the reviewer are ignored and flagged.
 
 ## Results
 

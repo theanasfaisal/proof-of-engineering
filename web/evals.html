@@ -13,25 +13,29 @@
 <main id="m"><p class="muted">Loading results</p></main>
 <script type="module">
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const NAMES = { raw: "Model alone", v1: "First version", v2: "Second version", v3: "Third version", final: "Current version" };
+const NAMES = { raw: "Model alone", v1: "First version", v2: "Second version", v3: "Current version", final: "Your run" };
 const ROWS = [["correct", "Claims judged correctly"], ["false_clearances", "Untrue claims approved"], ["false_accusations", "True claims called untrue"], ["missed_or_merged", "Claims missed or merged into another"], ["findings_with_stray_numbers", "Findings with a number not in their sources"], ["findings_with_invented_citations", "Findings citing a source that does not exist"], ["findings_without_evidence", "Verdicts with no source"], ["drafts_rejected_by_checker", "Drafts the checker sent back"], ["faithfulness_mean", "Future AGI faithfulness, mean"]];
 const LABEL = { proven: "Proven", consistent: "Consistent", contradicted: "Contradicted", not_found: "Not found", out_of_scope: "Cannot be checked", missed: "Missed" };
+const grid = (cols) => `<div class="scroll"><table><tr><th></th>${cols.map(([n, t]) => `<th class="n">${t}</th>`).join("")}</tr>${ROWS.map(([k, l]) => `<tr><td>${l}</td>${cols.map(([n]) => `<td class="n">${runs[n].summary[k] ?? ""}${k === "correct" ? ` of ${runs[n].summary.claims}` : ""}</td>`).join("")}</tr>`).join("")}</table></div>`;
+const answers = (run) => `<div class="scroll" style="margin-top:14px"><table><tr><th>Statement</th><th>Claim</th><th>Right answer</th><th>Agent's answer</th></tr>
+    ${run.cases.map((c) => c.claims.map((x, i) => `<tr><td>${i ? "" : `<b>${esc(c.id)}</b><br><span class="small muted">${esc(c.why)}</span>`}</td><td>${esc(x.about)}</td><td>${x.ok.map((o) => LABEL[o]).join(" or ")}</td><td class="${x.pass ? "" : "error"}">${LABEL[x.got] ?? esc(x.got)}</td></tr>`).join("")).join("")}</table></div>`;
 const { runs, field } = await (await fetch("/api/evals")).json();
 const order = Object.keys(NAMES).filter((n) => runs[n]), last = runs[order.at(-1)];
 if (!last) document.getElementById("m").innerHTML = "<p>No results yet. Run <code>python evals/run.py --name final</code>.</p>";
 else {
   const s = last.summary, total = s.claims;
+  const held = [["heldout-raw", "Model alone"], ["heldout-v3", "Current version"]].filter(([n]) => runs[n]), h = runs["heldout-v3"];
   document.getElementById("m").innerHTML = `
   <div><h1>${s.correct} of ${total} claims judged correctly. The same model without checks: ${runs.raw?.summary.correct ?? "not run"}.</h1>
   <p class="lead">Each statement below has a known answer. Some describe sample histories built for the purpose, others describe real public repositories.</p></div>
-  <div class="sheet scroll"><table><tr><th></th>${order.map((n) => `<th class="n">${NAMES[n]}</th>`).join("")}</tr>
-    ${ROWS.map(([k, l]) => `<tr><td>${l}</td>${order.map((n) => `<td class="n">${runs[n].summary[k] ?? ""}</td>`).join("")}</tr>`).join("")}</table></div>
+  <div class="sheet"><h2>Development set</h2><p class="muted" style="max-width:78ch;margin:6px 0 16px">The agent was improved by reading its failures on these ${total} claims.</p>${grid(order.map((n) => [n, NAMES[n]]))}</div>
+  ${h ? `<div class="sheet"><h2>Held-out set: ${h.summary.correct} of ${h.summary.claims}${runs["heldout-raw"] ? `, against ${runs["heldout-raw"].summary.correct} for the model alone` : ""}</h2><p class="muted" style="max-width:78ch;margin:6px 0 16px">Written and committed before the current version was finished, then run once. Nothing was changed after seeing the result.</p>${grid(held)}</div>` : ""}
   ${field ? `<div class="sheet"><h2>${field.commits.toLocaleString("en")} real commits, ${field.falsely_accused} wrongly flagged</h2>
     <p class="muted" style="max-width:78ch;margin:6px 0 16px">The date check, run over the full history of ${field.repos.length} public repositories that pin package versions. The right-hand columns show how many commits would be flagged if someone had backdated the same history.</p>
     <div class="scroll"><table><tr><th>Repository</th><th class="n">Commits</th><th class="n">Wrongly flagged</th><th class="n">7 days back</th><th class="n">30 days</th><th class="n">90 days</th><th class="n">180 days</th></tr>
     ${field.repos.map((r) => `<tr><td>${esc(r.repo)}</td><td class="n">${r.commits}</td><td class="n">${r.falsely_accused}</td>${["7", "30", "90", "180"].map((d) => `<td class="n">${r.caught[d]}</td>`).join("")}</tr>`).join("")}</table></div></div>` : ""}
-  <div class="sheet"><h2>Every claim in the test set</h2><div class="scroll" style="margin-top:14px"><table><tr><th>Statement</th><th>Claim</th><th>Right answer</th><th>Agent's answer</th></tr>
-    ${last.cases.map((c) => c.claims.map((x, i) => `<tr><td>${i ? "" : `<b>${esc(c.id)}</b><br><span class="small muted">${esc(c.why)}</span>`}</td><td>${esc(x.about)}</td><td>${x.ok.map((o) => LABEL[o]).join(" or ")}</td><td class="${x.pass ? "" : "error"}">${LABEL[x.got] ?? esc(x.got)}</td></tr>`).join("")).join("")}</table></div></div>`;
+  ${h ? `<div class="sheet"><h2>Every claim in the held-out set</h2>${answers(h)}</div>` : ""}
+  <div class="sheet"><h2>Every claim in the development set</h2>${answers(last)}</div>`;
 }
 </script>
 </body>
