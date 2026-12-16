@@ -342,10 +342,14 @@ def test_every_number_in_a_code_written_finding_has_a_source():
 
 
 def test_a_warning_sign_lists_each_source_once():
-    led, ctx = history([0], before={"0": [pkg(90, "vite")]})
+    led, ctx = history([0, 1, 2, 3], before={"0": [pkg(90, "vite"), pkg(95, "ws")]})
+    for name, day in (("vite", 90), ("ws", 95)):
+        it = led.add("W", "package", f"{name} 1.0.0", D0 + timedelta(days=day), "npm", package=name, version="1.0.0")
+        led.by_id[f"W-{name}"] = it
     forensics.run(led, ctx, [])
-    signals = led.kind("signal")
-    assert signals and all(len(s["evidence"]) == len(set(s["evidence"])) for s in signals)
+    sign = next(s for s in led.kind("signal") if "impossible" in s["summary"])
+    ev = sign["data"]["evidence"]
+    assert "C1" in ev and len(ev) == len(set(ev))
 
 
 def test_impossible_dates_are_not_repeated_as_fact():

@@ -123,6 +123,16 @@ The two misses:
 
 The current version includes both fixes. It is no longer blind to this set, so its score on it is listed as "Current" in [the report](../evals/REPORT.md) and not used as our headline.
 
+# Part 4. A fix that broke something else
+
+## 13. Ranking by rare words hid the right evidence
+
+**Seen in:** a rerun of the development set after part 3.
+
+*"The library supports HTTP/2"* had been found by every earlier version. Now it was not. Fix 8 ranks rare words first, and in that repository "library" is rarer than "HTTP/2". The second reader was shown six facts about libraries and correctly said that none of them mentioned HTTP/2.
+
+**Changed:** a name in the claim outranks every other word in it, and "HTTP/2" is kept as one word. We reran all three sets on the final code, and those are the "Current" columns in the report.
+
 # What we take from this
 
 1. The score on the set you tune on is not the score.

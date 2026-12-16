@@ -28,7 +28,7 @@ Paste a candidate's statement and point to the repository. The agent splits the 
 
 ## How the agent avoids hallucinating
 
-The model has no way to say that a claim is false, and it never writes a date, a count or a percentage. Code works those out and writes the sentence. For things that were built, the model may only say "found" and must cite the facts. Code then confirms that a tool really returned each fact, that every number appears in them, that any technology named in the claim appears in the code, and that the code was written by the person who claims it. A second model call that sees only the claim and the facts must agree. Before the agent may say "not found", code makes sure every source was searched. Claims that a repository cannot settle, such as prizes, are marked that way and not guessed. {{NUMBERS}}
+The model has no way to say that a claim is false, and it never writes a date, a count or a percentage. Code works those out and writes the sentence. For things that were built, the model may only say "found" and must cite the facts. Code then confirms that a tool really returned each fact, that every number appears in them, that any technology named in the claim appears in the code, and that the code was written by the person who claims it. A second model call that sees only the claim and the facts must agree. Before the agent may say "not found", code makes sure every source was searched. Claims that a repository cannot settle, such as prizes, are marked that way and not guessed. On 31 claims the agent had never seen, it judged 29 correctly and approved no untrue claim. The same model without these checks judged 18 correctly and approved 4 untrue claims.
 
 ## Tech stack
 
@@ -45,7 +45,7 @@ The model has no way to say that a claim is false, and it never writes a date, a
 |---|---|
 | A trace of one full run | In the app under "Every step the agent took", and in the Future AGI dashboard once the keys are set |
 | Evals on a small test set, with scores | [evals/REPORT.md](evals/REPORT.md) |
-| One thing fixed because a trace or eval showed it was wrong | Nine of them, in [docs/WHAT_THE_EVALS_CHANGED.md](docs/WHAT_THE_EVALS_CHANGED.md) |
+| One thing fixed because a trace or eval showed it was wrong | Thirteen of them, in [docs/WHAT_THE_EVALS_CHANGED.md](docs/WHAT_THE_EVALS_CHANGED.md) |
 
 ## Before you submit
 
@@ -69,7 +69,7 @@ The video follows this order.
 7. Every step is a Future AGI trace.
 8. Anyone can verify the report in a browser. Change one verdict and it fails.
 9. This is a real public repository, with dates confirmed by GitHub's own servers. Honest work can be proven too.
-10. These are the scores on statements the agent had never seen, next to the same model without the checks.
+10. On 31 claims it had never seen, it got 29 right. The same model without the checks got 18. Over 18,000 real commits, the date check flagged none wrongly.
 
 ## Questions the judges may ask
 
