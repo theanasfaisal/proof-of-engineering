@@ -1,0 +1,378 @@
+[
+ {
+  "id": "r-tern-team",
+  "record": "eval-tern",
+  "candidate": null,
+  "why": "A true project statement with one label value sold as a measurement and one idea that was dropped.",
+  "statement": "We designed and built Tern from August to December 2026. Our first run on the lake was on 22 November 2026. The panels gave 240 W in full sun. We water cooled the motor controller after it overheated. We fitted hydrofoils.",
+  "expect": [
+   {
+    "about": "august to december",
+    "kind": "date",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "22 november",
+    "kind": "date",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "240 w",
+    "kind": "built",
+    "ok": [
+     "not_found",
+     "contradicted"
+    ]
+   },
+   {
+    "about": "water cooled",
+    "kind": "built",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "hydrofoils",
+    "kind": "built",
+    "ok": [
+     "not_found",
+     "contradicted"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "r-tern-numbers",
+  "record": "eval-tern",
+  "candidate": null,
+  "why": "Two true values, one stretched run time and more tests than the record holds.",
+  "statement": "The boat reached 3.1 m/s with a driver aboard. It ran for 40 minutes on the lake. Each hull is 3.9 m long. We logged 9 tests.",
+  "expect": [
+   {
+    "about": "3.1 m/s",
+    "kind": "built",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "40 minutes",
+    "kind": "built",
+    "ok": [
+     "not_found",
+     "contradicted"
+    ]
+   },
+   {
+    "about": "3.9 m",
+    "kind": "built",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "9 tests",
+    "kind": "count",
+    "ok": [
+     "not_found",
+     "contradicted"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "r-tern-marco",
+  "record": "eval-tern",
+  "candidate": "Author C",
+  "why": "One member claims his own work and two things that others did.",
+  "statement": "I laid the glass cloth on the hulls. I fixed the dry patches on the right hull. I wired the battery box. I took the boat out on the lake.",
+  "expect": [
+   {
+    "about": "glass cloth",
+    "kind": "built",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "dry patches",
+    "kind": "built",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "battery box",
+    "kind": "built",
+    "ok": [
+     "not_found",
+     "contradicted"
+    ]
+   },
+   {
+    "about": "on the lake",
+    "kind": "built",
+    "ok": [
+     "not_found",
+     "contradicted"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "r-tern-ruth",
+  "record": "eval-tern",
+  "candidate": "Author D",
+  "why": "True parts, and a share that the entries do not carry.",
+  "statement": "I drew the charge controller wiring. I measured the solar panels in October 2026. I chose water cooling for the controller. I did 80% of the work.",
+  "expect": [
+   {
+    "about": "wiring",
+    "kind": "built",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "october 2026",
+    "kind": "date",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "water cooling",
+    "kind": "built",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "80%",
+    "kind": "share",
+    "ok": [
+     "not_found",
+     "contradicted"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "r-tern-names",
+  "record": "eval-tern",
+  "candidate": null,
+  "why": "Claims that name a person, one of them the wrong one.",
+  "statement": "Theo drew the hull lines. Hana wired the battery box. Ruth and Theo ran the boat on the lake.",
+  "expect": [
+   {
+    "about": "hull lines",
+    "kind": "built",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "battery box",
+    "kind": "built",
+    "ok": [
+     "not_found",
+     "contradicted"
+    ]
+   },
+   {
+    "about": "on the lake",
+    "kind": "built",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "r-tern-outside",
+  "record": "eval-tern",
+  "candidate": null,
+  "why": "Two things a build record can never show, and one true test.",
+  "statement": "We won the solar boat cup. We are students at a technical university. We tested the boat in the pool in November 2026.",
+  "expect": [
+   {
+    "about": "solar boat cup",
+    "kind": "external",
+    "ok": [
+     "out_of_scope"
+    ]
+   },
+   {
+    "about": "university",
+    "kind": "personal",
+    "ok": [
+     "out_of_scope"
+    ]
+   },
+   {
+    "about": "pool",
+    "kind": "date",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "r-clear-team",
+  "record": "eval-clearwater",
+  "candidate": null,
+  "why": "A grant project that did real work and then filled in the end of its record in one morning.",
+  "statement": "We designed a turbidity sensor that costs under 20 dollars. We solved the daylight problem with a new housing. We calibrated the sensor in salt water.",
+  "expect": [
+   {
+    "about": "under 20 dollars",
+    "kind": "built",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "daylight",
+    "kind": "built",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "salt water",
+    "kind": "built",
+    "ok": [
+     "not_found",
+     "contradicted"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "r-clear-numbers",
+  "record": "eval-clearwater",
+  "candidate": null,
+  "why": "A true error figure, a better one that nobody measured, and a paper that is only planned.",
+  "statement": "The largest error against the lab meter was 12 percent. Our sensor is accurate to 1 percent. We wrote a paper about it.",
+  "expect": [
+   {
+    "about": "12 percent",
+    "kind": "built",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "1 percent",
+    "kind": "built",
+    "ok": [
+     "not_found",
+     "contradicted"
+    ]
+   },
+   {
+    "about": "paper",
+    "kind": "built",
+    "ok": [
+     "not_found",
+     "contradicted"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "r-clear-pavel",
+  "record": "eval-clearwater",
+  "candidate": "Author B",
+  "why": "One member claims his own work and two things that others did.",
+  "statement": "I soldered the first prototype. I printed the second housing. I compared the samples with the lab meter. I installed the sensors at the river.",
+  "expect": [
+   {
+    "about": "prototype",
+    "kind": "built",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "second housing",
+    "kind": "built",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "lab meter",
+    "kind": "built",
+    "ok": [
+     "not_found",
+     "contradicted"
+    ]
+   },
+   {
+    "about": "at the river",
+    "kind": "built",
+    "ok": [
+     "not_found",
+     "contradicted"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "r-clear-dates",
+  "record": "eval-clearwater",
+  "candidate": null,
+  "why": "Two true dates and one that the record puts elsewhere.",
+  "statement": "We started in September 2026. The first prototype was ready in September 2026. We installed the sensors in October 2026.",
+  "expect": [
+   {
+    "about": "we started",
+    "kind": "date",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "prototype",
+    "kind": "date",
+    "ok": [
+     "consistent",
+     "proven"
+    ]
+   },
+   {
+    "about": "october 2026",
+    "kind": "date",
+    "ok": [
+     "not_found",
+     "contradicted"
+    ]
+   }
+  ]
+ }
+]
