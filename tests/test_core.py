@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from witnessmark import brackets, checker, claims, forensics, registry, rules, seal, tools  # noqa: E402
+from witnessmark import agent, brackets, checker, claims, forensics, registry, rules, seal, tools  # noqa: E402
 from witnessmark.ledger import Ledger, Merkle, verify_proof  # noqa: E402
 
 UTC = timezone.utc
@@ -123,6 +123,32 @@ def test_code_written_findings_cite_every_number():
     reason = "The record runs 19 days, from 3 Nov 2026 to 22 Nov 2026."
     cites = checker.sources(reason, box)
     assert "F1" in cites and "F3" not in cites and not checker.numbers(reason) - checker.numbers(" ".join(box.facts[c]["text"] for c in cites))
+
+
+def test_citations_are_resolved_or_refused():
+    _, ctx = history([0])
+    box = Box(ctx, F1=("C11 by Author B on 8 Nov 2026: Map projection", "code"))
+    box.facts["F1"]["evidence"] = ["C11"]
+    assert checker.resolve(["C11 by Author B on 8 Nov 2026: Map projection", "[F1]", "C11", "F9"], box) == ["F1", "F9"]
+
+
+@pytest.mark.parametrize("author,reader_says,verdict,words", [
+    ("the candidate", "yes", "consistent", "please look at it yourself"),
+    ("Author B", "yes", "not_found", "committed by Author B, not by the candidate"),
+    ("Author B", "no", "not_found", "found nothing that shows this"),
+])
+def test_absence_is_worded_by_code(monkeypatch, author, reader_says, verdict, words):
+    """Found in a trace: the model wrote 'the repository does not contain any code' about code a teammate wrote."""
+    _, ctx = history([0])
+    ctx["candidate"] = "Author A"
+    box = Box(ctx, F1=(f"C1 by {author} on 8 Nov 2026: Map projection", "code"))
+    monkeypatch.setattr(agent.llm, "ask_json", lambda *a, **k: {"answer": reader_says, "why": ""})
+    f = agent.absent(claim(quote="I wrote the map projection", reads="I wrote the map projection", who="me", topic="map projection"), box, "")
+    assert f["verdict"] == verdict and words in f["explanation"] and f["question"]
+
+
+def test_the_model_cannot_say_contradicted():
+    assert agent.FINDING_SCHEMA["properties"]["verdict"]["enum"] == ["consistent", "not_found"]
 
 
 @pytest.mark.parametrize("q,ok", [("How did you plan it?", True), ("Why did you lie about it?", False), ("What happened on 9 May?", False), ("Tell me more.", False)])

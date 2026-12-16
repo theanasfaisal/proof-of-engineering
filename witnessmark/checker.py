@@ -7,7 +7,7 @@ import os
 import re
 import warnings
 
-from . import config, rules
+from . import config
 from .tracing import span
 
 warnings.filterwarnings("ignore", message=".*NLI model not available.*")
@@ -61,6 +61,19 @@ def _missing(text: str, allowed: str) -> tuple[set, set]:
     return numbers(text) - numbers(allowed), months(text) - months(allowed)
 
 
+def resolve(cites: list, box) -> list:
+    """Small models cite "F3: the text", the text alone, or the commit behind it. Map each to the fact it names.
+    Anything that matches no fact is kept as it is, and then refused."""
+    out = []
+    for c in cites:
+        c = str(c).strip("[] .")
+        m = re.match(r"F\d+\b", c)
+        hit = m[0] if m else next((k for k, x in box.facts.items() if len(c) > 12 and (c in x["text"] or x["text"] in c)), None) \
+            or next((k for k, x in box.facts.items() if c in x["evidence"]), None)
+        out.append(hit or c)
+    return list(dict.fromkeys(out))
+
+
 def complete_citations(f: dict, box) -> list:
     """The model often takes a date from one fact and cites a neighbour about the same commit. When a fact
     it was given holds the missing number, and shares evidence with a fact it did cite, add that fact.
@@ -99,18 +112,16 @@ def check_question(q: str, allowed: str) -> str:
 
 
 def check_finding(f: dict, claim: dict, box) -> list:
-    """Checks a finding the model wrote, which is always about something that was built: dates, counts
-    and shares are settled in rules.py. -> list of problems, empty when the finding may stand."""
+    """Checks a finding the model wrote, which always says that something was built. Dates, counts and
+    shares are settled in rules.py, and what may be said when nothing is found in agent.absent. -> list of problems, empty when the finding may stand."""
     probs, facts = [], box.facts
     cites = [c for c in dict.fromkeys(f.get("citations") or [])]
     ghosts = [c for c in cites if c not in facts]
     if ghosts:
         probs.append(f"You cited {', '.join(ghosts)}, which no tool returned. Cite only ids from the fact list.")
     cited = [facts[c] for c in cites if c in facts]
-    text, v = f.get("explanation", ""), f.get("verdict")
-    if v not in rules.VERDICTS:
-        probs.append("Choose one of the listed verdicts.")
-    if v in ("proven", "consistent", "contradicted") and not cited:
+    text = f.get("explanation", "")
+    if not cited:
         probs.append("This verdict needs at least one cited fact.")
     allowed = " ".join(x["text"] for x in cited) + " " + claim["quote"]
     extra = numbers(text) - numbers(allowed)
@@ -120,18 +131,11 @@ def check_finding(f: dict, claim: dict, box) -> list:
         probs.append("Your explanation names a month that is not in the facts you cited.")
     if ACCUSING.search(text) or ACCUSING.search(f.get("question", "")):
         probs.append("Describe what the evidence shows. Do not accuse anyone.")
-    if v in ("proven", "consistent"):
-        code = [x for x in cited if x["kind"] in ("code", "file")]
-        if not code:
-            probs.append("Cite at least one fact about code or files that shows this was built.")
-        elif claim.get("who") == "me" and box.ctx.get("candidate") and not any("the candidate" in x["text"] for x in code):
-            probs.append("None of the cited code was written by the candidate, and the claim says they did it.")
-        if v == "proven":
-            ids = {e for x in code for e in x["evidence"]}
-            if not any(c["id"] in ids and c.get("signed") for c in box.ctx["commits"]):
-                probs.append("Use 'consistent', not 'proven': author names in git are typed by the author.")
-    if v == "contradicted" and not any(x["kind"] in ("code", "record", "witness") for x in cited):
-        probs.append("A contradiction needs a fact that conflicts with the claim. If you only failed to find it, use 'not_found'.")
+    code = [x for x in cited if x["kind"] in ("code", "file")]
+    if not code:
+        probs.append("Cite at least one fact about code or files that shows this was built.")
+    elif claim.get("who") == "me" and box.ctx.get("candidate") and not any("the candidate" in x["text"] for x in code):
+        probs.append("None of the cited code was written by the candidate, and the claim says they did it.")
     return probs
 
 
