@@ -1,0 +1,70 @@
+[
+ {
+  "id": "eval-tendon",
+  "name": "Tendon",
+  "team": "Team Tendon",
+  "members": ["Ishaan Bhatt", "Leila Farouk", "Tomasz Wrona", "Adaeze Nwosu"],
+  "entries": [
+   ["2026-07-06T19:40", "decision", ["Leila Farouk", "Ishaan Bhatt"], "Body powered hand for below elbow users. No motors, one cable from a shoulder strap. Want it under 350 g and parts under 4000 rupees.", [], {}],
+   ["2026-07-15T22:05", "design", ["Tomasz Wrona"], "Finger CAD v1. 3 joints per finger, 1 mm dyneema cord through the middle, TPU strip on the back as return spring (0.8 mm).", [], {}],
+   ["2026-07-24T18:30", "build", ["Tomasz Wrona"], "Index finger printed, PETG, 0.2 layers. Curls fine when you pull the cord by hand. Pin holes came out tight so drilled them to 2.1 mm", ["photo+code"], {}],
+   ["2026-08-03T20:15", "test", ["Adaeze Nwosu"], "Pull test on the one finger w/ luggage scale. Cord snapped at 94 N. It broke at the knot, not in the middle.", ["photo"], {}],
+   ["2026-08-05T21:00", "decision", ["Adaeze Nwosu", "Tomasz Wrona"], "No more knots. Crimp sleeves on every cord from now on.", [], {}],
+   ["2026-08-16T17:10", "build", ["Tomasz Wrona", "Ishaan Bhatt"], "Palm printed, 11 h. This is the second try, the first one warped off the bed. All 4 fingers are on, thumb still missing.", ["photo+code"], {}],
+   ["2026-08-29T16:00", "setback", ["Ishaan Bhatt"], "Hand will not close on a bottle. One cord pulls all four fingers, the index touches first and then everything stops. Need something that shares the pull.", [], {}],
+   ["2026-09-07T23:20", "design", ["Ishaan Bhatt"], "Whiffletree drawn. 3 little levers so each finger gets its share. fits in the back of the palm, just", [], {}],
+   ["2026-09-19T19:00", "build", ["Ishaan Bhatt"], "Levers cut from 3 mm aluminium on the router and fitted. Fingers now wrap one after the other around whatever you give it.", ["photo+code"], {}],
+   ["2026-09-28T18:45", "test", ["Adaeze Nwosu", "Leila Farouk"], "First go at the grip set, 10 household objects. Held 7. Dropped the key, the coin and the wet glass.", ["photo+code"], {}],
+   ["2026-10-08T20:30", "build", ["Leila Farouk"], "Socket vacuum formed over the plaster cast of our volunteer's arm, 3 mm polypropylene. Rim is a bit ugly but it holds.", ["photo"], {}],
+   ["2026-10-18T17:30", "test", ["Leila Farouk", "Adaeze Nwosu"], "Volunteer wore it for 40 minutes. Red marks on the inside of the elbow after, so the rim has to be cut back 15 mm.", ["photo+code"], {}],
+   ["2026-10-27T21:15", "decision", ["Leila Farouk"], "Silicone liner is out for now, 2600 rs is too much. Foam padding instead.", [], {}],
+   ["2026-11-07T18:20", "build", ["Tomasz Wrona"], "Rubber fingertips cast, shore 30, in printed moulds. Thumb is on too and clicks into 2 positions.", ["photo+code"], {}],
+   ["2026-11-14T19:10", "test", ["Adaeze Nwosu", "Tomasz Wrona"], "Same 10 objects again, now with the rubber tips. Held 9, only the coin still drops. Kitchen scale says 386 g so we are 36 over.", ["photo+code"], {}],
+   ["2026-11-29T16:30", "test", ["Adaeze Nwosu"], "Cycle test, wiper motor pulling the cable. Stopped at 12400 cycles, the TPU strip on the ring finger tore. We wanted 20000.", ["photo+code"], {}],
+   ["2026-12-08T22:00", "decision", ["Leila Farouk", "Ishaan Bhatt"], "Parts bill is 3350 rs. Strip gets thicker, 1.2 mm. Second fitting with the volunteer moves to January.", [], {}]
+  ]
+ },
+ {
+  "id": "eval-strut",
+  "name": "Strut",
+  "team": "Kaveri Bridge Group",
+  "members": ["Rohan Desai", "Mei Tanaka", "Samuel Osei", "Farah Qureshi", "Luca Bianchi"],
+  "entries": [
+   ["2026-07-19T11:00", "decision", ["Farah Qureshi"], "Site visit. Footbridge over the canal behind the school, gap is 6.5 m. Bamboo trusses, steel only in the joints. Has to carry 5 people at once.", [], {}],
+   ["2026-08-01T22:30", "design", ["Rohan Desai"], "Truss layout done. 2 trusses, 8 panels each, 900 deep. Worst member is 8.7 kN in my spreadsheet so joints need 9.", [], {}],
+   ["2026-08-22T18:00", "test", ["Mei Tanaka"], "Crushed 6 bamboo pieces in the lab press. Lowest 38 MPa, highest 57. The wet ones are the bad ones.", ["photo+code"], {}],
+   ["2026-09-20T23:50", "build", ["Samuel Osei"], "catching up on the log, sorry. Treated the culms in borax, 44 of them, 5 days in the drum", ["photo"], {"work_date": "2026-08-30"}],
+   ["2026-09-20T23:58", "decision", ["Samuel Osei"], "also from that week: bolts through mortar filled ends, not rope lashing", [], {"work_date": "2026-09-02"}],
+   ["2026-09-27T17:15", "setback", ["Luca Bianchi", "Samuel Osei"], "First joint split along the culm at 4.6 kN. Half of what we need. No clamp on it, that was the mistake.", ["photo+code"], {}],
+   ["2026-10-04T19:30", "build", ["Luca Bianchi"], "Hose clamps either side of the bolt now, and mortar pushed right up to the node. Made 3 like this.", [], {}],
+   ["2026-10-11T16:40", "test", ["Luca Bianchi", "Mei Tanaka"], "The 3 clamped joints went to 9.9, 10.7 and 11.2 kN. ok!!", ["photo+code"], {}],
+   ["2026-11-16T22:10", "build", ["Rohan Desai", "Samuel Osei"], "Truss no 1 is finished, forgot to log it. 4 evenings for two people", ["photo"], {"work_date": "2026-10-30"}],
+   ["2026-11-16T22:20", "setback", ["Rohan Desai"], "Rain. The pit on the east bank filled up, no concrete poured that week.", [], {"work_date": "2026-11-06"}],
+   ["2026-11-21T15:00", "build", ["Farah Qureshi", "Samuel Osei"], "Pumped the pit out and poured both footings. 0.6 m3 altogether, mixed by hand, my back is dead", ["photo+code"], {}],
+   ["2026-12-03T18:00", "build", ["Samuel Osei", "Luca Bianchi"], "Second truss done. Much faster this time, 2 evenings.", ["photo"], {}],
+   ["2026-12-07T21:00", "test", ["Mei Tanaka", "Rohan Desai"], "Truss 1 on trestles in the yard, sand bags in the middle. 320 kg, sag 14 mm. It creaks but nothing cracked.", ["photo+code"], {}],
+   ["2026-12-11T20:45", "decision", ["Farah Qureshi"], "No install before new year, school has exams. Deck planks and railing are still to do.", [], {}]
+  ]
+ },
+ {
+  "id": "eval-halt",
+  "name": "Halt",
+  "team": "Halt Systems",
+  "members": ["Anjali Menon", "Viktor Petrov", "Dylan Reyes"],
+  "entries": [
+   ["2026-09-14T14:00", "decision", ["Anjali Menon"], "Idea: a screen at the stop that says when the college bus really comes. GPS box in the bus, LoRa to the stop.", [], {}],
+   ["2026-10-03T17:25", "design", ["Viktor Petrov"], "Tracker schematic. ESP32, NEO-6M gps, SX1276 radio, one 18650 cell. Screen will be 4.2 inch e-ink.", [], {}],
+   ["2026-10-22T19:40", "build", ["Viktor Petrov"], "one tracker on breadboard, sends its position every 15 s. only gets a fix near the window", ["photo+code"], {}],
+   ["2026-12-09T23:05", "test", ["Dylan Reyes"], "Range test completed. LoRa link reached 2.3 km across campus and the main road.", [], {"work_date": "2026-11-08"}],
+   ["2026-12-09T23:09", "build", ["Dylan Reyes"], "Three trackers assembled in printed boxes and installed in the buses.", ["photo+ai"], {"work_date": "2026-11-15"}],
+   ["2026-12-09T23:14", "test", ["Dylan Reyes"], "Arrival prediction tested. Average error 1.5 min over many trips. Works great.", [], {"work_date": "2026-11-22"}],
+   ["2026-12-09T23:20", "build", ["Dylan Reyes"], "Display unit mounted at the main gate stop.", ["photo+ai"], {"work_date": "2026-11-25"}],
+   ["2026-12-09T23:31", "decision", ["Anjali Menon"], "Feedback was positive. SMS alerts will be added next.", [], {}],
+   ["2026-12-10T18:50", "setback", ["Viktor Petrov"], "only 1 of the 3 trackers is online today. other two flat after 19 hours in the bus. there is no sleep mode in the code", ["photo+code"], {}],
+   ["2026-12-11T01:15", "build", ["Viktor Petrov"], "deep sleep added between fixes. 138 mA average down to 22 on the bench", [], {}],
+   ["2026-12-11T17:30", "test", ["Viktor Petrov", "Anjali Menon"], "Rode bus 2 with a stopwatch, 9 stops. Prediction was off by 4 min on average, worst one 11.", ["photo+code"], {}],
+   ["2026-12-12T12:10", "decision", ["Anjali Menon"], "SMS is dropped, the gateway wants a company registration. Web page instead, not started.", [], {}],
+   ["2026-12-12T20:20", "build", ["Dylan Reyes"], "Poster and demo video finished.", [], {}]
+  ]
+ }
+]

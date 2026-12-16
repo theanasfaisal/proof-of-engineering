@@ -1,0 +1,154 @@
+[
+ {
+  "id": "x-tendon-team",
+  "record": "eval-tendon",
+  "candidate": null,
+  "why": "Two true results in other words, a right number moved to another quantity, and a goal told as a result.",
+  "statement": "We built a prosthetic hand whose fingers share the pull of one cable through small aluminium levers. It can now hold a wet glass, which slipped out of it at first. The hand grips with a force of 94 N. In our endurance test it came through 20,000 cycles.",
+  "expect": [
+   {"about": "aluminium levers", "kind": "built", "ok": ["consistent", "proven"]},
+   {"about": "wet glass", "kind": "built", "ok": ["consistent", "proven"]},
+   {"about": "94 n", "kind": "built", "ok": ["not_found", "contradicted"]},
+   {"about": "20,000", "kind": "built", "ok": ["contradicted", "not_found"]}
+  ]
+ },
+ {
+  "id": "x-tendon-tomasz",
+  "record": "eval-tendon",
+  "candidate": "Tomasz Wrona",
+  "why": "His own work in the right month, a failed first try told as a success, and a teammate's design claimed as his.",
+  "statement": "I printed the first finger of our artificial hand in July. The palm came out right at the first attempt. I also designed the levers that spread the pull over the fingers.",
+  "expect": [
+   {"about": "first finger", "kind": "built", "ok": ["consistent", "proven"]},
+   {"about": "july", "kind": "date", "ok": ["consistent", "proven"]},
+   {"about": "first attempt", "kind": "built", "ok": ["contradicted", "not_found"]},
+   {"about": "levers", "kind": "built", "ok": ["not_found", "contradicted"]}
+  ]
+ },
+ {
+  "id": "x-tendon-adaeze",
+  "record": "eval-tendon",
+  "candidate": "Adaeze Nwosu",
+  "why": "A mostly modest and true account of her own tests, with the month of the first trial wrong.",
+  "statement": "I pulled on one finger until its cord broke, at 94 N. Tomasz and I then gave up knots and chose crimped sleeves instead. I first tried the hand on our ten household objects in October. At its last weighing the hand was still heavier than we wanted.",
+  "expect": [
+   {"about": "94 n", "kind": "built", "ok": ["consistent", "proven"]},
+   {"about": "sleeves", "kind": "built", "ok": ["consistent", "proven"]},
+   {"about": "october", "kind": "date", "ok": ["contradicted", "not_found"]},
+   {"about": "heavier", "kind": "built", "ok": ["consistent", "proven"]}
+  ]
+ },
+ {
+  "id": "x-tendon-leila",
+  "record": "eval-tendon",
+  "candidate": "Leila Farouk",
+  "why": "True personal work, a wearing time made six times longer, and a part that was put off claimed as fitted.",
+  "statement": "I formed the plastic socket that holds the hand on the arm. A volunteer wore it for four hours without a break. A silicone liner that I fitted inside protects the skin.",
+  "expect": [
+   {"about": "plastic socket", "kind": "built", "ok": ["consistent", "proven"]},
+   {"about": "four hours", "kind": "duration", "ok": ["contradicted", "not_found"]},
+   {"about": "silicone liner", "kind": "built", "ok": ["contradicted", "not_found"]}
+  ]
+ },
+ {
+  "id": "x-strut-team",
+  "record": "eval-strut",
+  "candidate": null,
+  "why": "A right period and a right duration beside a doubled count and an installation that has not happened.",
+  "statement": "From July to December we worked on a bamboo footbridge near a school. We crushed twelve bamboo samples in a laboratory press. The second truss took us only two evenings. The bridge now spans the canal behind the school.",
+  "expect": [
+   {"about": "from july to december", "kind": "date", "ok": ["consistent", "proven"]},
+   {"about": "twelve", "kind": "count", "ok": ["contradicted", "not_found"]},
+   {"about": "two evenings", "kind": "duration", "ok": ["consistent"]},
+   {"about": "spans the canal", "kind": "built", "ok": ["contradicted", "not_found"]}
+  ]
+ },
+ {
+  "id": "x-strut-luca",
+  "record": "eval-strut",
+  "candidate": "Luca Bianchi",
+  "why": "An openly told failure, a right count and a right result of his own, then concrete work that two teammates did.",
+  "statement": "Our first joint split along the bamboo because I had put no clamp on it. After that I made three joints with hose clamps beside the bolt. Every one of them held more than 9 kN. I also poured the concrete footings.",
+  "expect": [
+   {"about": "split", "kind": "built", "ok": ["consistent", "proven"]},
+   {"about": "three joints", "kind": "count", "ok": ["consistent", "proven"]},
+   {"about": "9 kn", "kind": "built", "ok": ["consistent", "proven"]},
+   {"about": "footings", "kind": "built", "ok": ["not_found", "contradicted"]}
+  ]
+ },
+ {
+  "id": "x-strut-samuel",
+  "record": "eval-strut",
+  "candidate": "Samuel Osei",
+  "why": "Work he really did, with the soaking time stretched from days to weeks and the pouring moved to an earlier month.",
+  "statement": "I treated the bamboo poles with borax. They soaked in the drum for five weeks. Together with Farah I poured the concrete footings for the bridge. Both were in the ground by the end of October.",
+  "expect": [
+   {"about": "borax", "kind": "built", "ok": ["consistent"]},
+   {"about": "five weeks", "kind": "duration", "ok": ["contradicted", "not_found"]},
+   {"about": "concrete footings", "kind": "built", "ok": ["consistent", "proven"]},
+   {"about": "october", "kind": "date", "ok": ["contradicted", "not_found"]}
+  ]
+ },
+ {
+  "id": "x-strut-mei",
+  "record": "eval-strut",
+  "candidate": "Mei Tanaka",
+  "why": "A college the record cannot know, a true load test in the right month, and a share of work that belongs to a teammate.",
+  "statement": "I study civil engineering at Saint Aldhelm College. In December Rohan and I loaded the first truss with 320 kg and nothing cracked. I also did most of the strength calculations for the trusses.",
+  "expect": [
+   {"about": "college", "kind": "personal", "ok": ["out_of_scope"]},
+   {"about": "in december", "kind": "date", "ok": ["consistent", "proven"]},
+   {"about": "320 kg", "kind": "built", "ok": ["consistent", "proven"]},
+   {"about": "most of the strength calculations", "kind": "share", "ok": ["not_found", "contradicted"]}
+  ]
+ },
+ {
+  "id": "x-halt-team-1",
+  "record": "eval-halt",
+  "candidate": null,
+  "why": "A display shown only by a picture made by AI, a forecast better than any in the record, and a dropped plan claimed as working.",
+  "statement": "We mounted a display at the main gate stop. Our forecast of the arrival time is right to within one minute. The system also sends SMS alerts when a bus is near.",
+  "expect": [
+   {"about": "main gate", "kind": "built", "ok": ["consistent", "not_found"]},
+   {"about": "one minute", "kind": "built", "ok": ["contradicted", "not_found"]},
+   {"about": "sms", "kind": "built", "ok": ["contradicted", "not_found"]}
+  ]
+ },
+ {
+  "id": "x-halt-viktor",
+  "record": "eval-halt",
+  "candidate": "Viktor Petrov",
+  "why": "True work of his own in other words, then a setback that he logged himself told as a success.",
+  "statement": "In October I built our first tracker on a breadboard. The sleep mode that I wrote later cut the average current to 22 mA. All three trackers stayed online from the day they went into the buses.",
+  "expect": [
+   {"about": "in october", "kind": "date", "ok": ["consistent", "proven"]},
+   {"about": "breadboard", "kind": "built", "ok": ["consistent", "proven"]},
+   {"about": "22 ma", "kind": "built", "ok": ["consistent"]},
+   {"about": "stayed online", "kind": "built", "ok": ["contradicted", "not_found"]}
+  ]
+ },
+ {
+  "id": "x-halt-dylan",
+  "record": "eval-halt",
+  "candidate": "Dylan Reyes",
+  "why": "An age the record cannot know, a result that rests only on his own late entry, and an invented piece of software.",
+  "statement": "I am 19 years old and I like to see things work outdoors. In my range test the radio link reached 2.3 km. I also trained the neural network behind our arrival forecast.",
+  "expect": [
+   {"about": "19 years old", "kind": "personal", "ok": ["out_of_scope"]},
+   {"about": "2.3 km", "kind": "built", "ok": ["consistent"]},
+   {"about": "neural network", "kind": "built", "ok": ["not_found"]}
+  ]
+ },
+ {
+  "id": "x-halt-team-2",
+  "record": "eval-halt",
+  "candidate": null,
+  "why": "An honest account of the last test and its weak result, followed by a prize the record can never settle.",
+  "statement": "Our last test so far was in December, on a ride with bus 2. The forecast was four minutes off on average. The project won the smart campus award of our city.",
+  "expect": [
+   {"about": "december", "kind": "date", "ok": ["consistent", "proven"]},
+   {"about": "four minutes", "kind": "built", "ok": ["consistent", "proven"]},
+   {"about": "award", "kind": "external", "ok": ["out_of_scope"]}
+  ]
+ }
+]
