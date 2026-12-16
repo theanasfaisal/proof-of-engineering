@@ -59,7 +59,7 @@ If the date on a commit falls outside its window, the date is impossible. The na
 The model never has the last word on anything that can be computed, and it has no way to say that a claim is false.
 
 1. **Code does the arithmetic.** Dates, durations, counts and shares are worked out in `rules.py`, and the sentence the reader sees is written there too.
-2. **The model may only say "found", and must show where.** Every finding cites facts by id. The checker confirms that a tool really returned each one, that every number and month in the text appears in them, and that the code was written by the person who claims it.
+2. **The model may only say "found", and must show where.** Every finding cites facts by id. The checker confirms that a tool really returned each one, that every number and month in the text appears in them, and that the code was written by the person who claims it. When a claim names a technology, that name must appear in the source or package files.
 3. **A fresh reader checks the match.** A second model call sees only the claim and the cited facts.
 4. **"Not found" has to be earned.** Before the agent may say it, code makes sure that source lines, commit titles, file names and other records were all searched. If a teammate did the work, the finding says so.
 5. **Nothing is skipped silently.** Code walks the statement clause by clause. A claim that the model dropped is put back, and a clause with nothing to check is listed as not checked.
@@ -67,6 +67,8 @@ The model never has the last word on anything that can be computed, and it has n
 7. **Evidence is data.** Commit messages and code comments that try to instruct the reviewer are ignored and flagged.
 
 ## Results
+
+We tested on statements the agent had never seen. "Model alone" is the same 7B model with the same evidence and tools, and the checks switched off.
 
 <!-- results:start -->
 | | First held-out set, model alone | First held-out set, Witnessmark version 3 | Second held-out set, model alone | Second held-out set, Witnessmark version 4 |
@@ -80,12 +82,14 @@ The model never has the last word on anything that can be computed, and it has n
 | Verdicts with no source | 1 | 0 | 1 | 0 |
 <!-- results:end -->
 
-The full table, with every claim the agent still gets wrong, is in [evals/REPORT.md](evals/REPORT.md).
+Version 3 scored 42 of 43 on the set we had tuned it on, and then did no better than the model alone on the first held-out set. We fixed what that exposed, with a second held-out set already written and committed. Version 4 ran on that one once. [What the evals changed](docs/WHAT_THE_EVALS_CHANGED.md) tells the whole story, and [evals/REPORT.md](evals/REPORT.md) lists every claim it got wrong.
+
+The sets are small and we wrote them ourselves, so read these numbers as a direction and not as a guarantee.
 
 ## Future AGI
 
-1. **Observe.** Every model call, tool call, check and eval is a span, recorded through `fi-instrumentation-otel` and `traceAI-openai`. With `FI_API_KEY` and `FI_SECRET_KEY` in `.env` the traces go to the Future AGI dashboard. Without them the same spans are written to `data/traces/`, and the app shows them under "Every step the agent took".
-2. **Evaluate.** Each finding is scored with `ai-evaluation`'s `faithfulness` eval against the facts it cites. We use `augment=True`, because the default word-overlap heuristic gave 0.4 to true and false summaries alike.
+1. **Observe.** Every model call, tool call, check and eval is a span, recorded through `fi-instrumentation-otel` and `traceAI-openai`. With `FI_API_KEY` and `FI_SECRET_KEY` in `.env` the traces go to the Future AGI dashboard. Without them the same spans are written to `data/traces/`, and the app shows them under "Every step the agent took". [docs/sample-trace.jsonl](docs/sample-trace.jsonl) is one full run.
+2. **Evaluate.** Each finding that the model writes is scored with `ai-evaluation`'s `faithfulness` eval against the facts it cites. We use `augment=True`, because the default word-overlap heuristic gave 0.4 to true and false summaries alike.
 3. **Fix.** See [What the evals changed](docs/WHAT_THE_EVALS_CHANGED.md).
 
 ## Run it
@@ -112,6 +116,8 @@ python -m witnessmark audit simonw/datasette-lite "Work began in May 2022. It ha
 python -m witnessmark verify report.json
 pytest
 python evals/run.py --name final && python evals/run.py --report
+python evals/run.py --name mine --cases heldout2.json
+python evals/show.py "kalman"                    # every step the agent took on one claim
 python evals/field_test.py
 ```
 

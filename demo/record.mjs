@@ -117,7 +117,7 @@ try {
     await shot("rejected", "#side");
   }
   const nf = await js("return document.querySelector('#annotated .mark.not_found')?.dataset.n ?? null");
-  if (nf !== null) { await scroll("body", "start", 500); await click(`#annotated .mark[data-n="${nf}"]`); await say("No login code exists, so it says so and suggests a question for the interview. It does not call anyone a liar.", 6000); }
+  if (nf !== null) { await scroll("body", "start", 500); await click(`#annotated .mark[data-n="${nf}"]`); await say("No login code exists, so it says so and suggests a question for the interview. It never calls anyone a liar.", 6000); }
   const os_ = await js("return document.querySelector('#annotated .mark.out_of_scope')?.dataset.n ?? null");
   if (os_ !== null) { await click(`#annotated .mark[data-n="${os_}"]`); await say("A repository cannot prove a prize. The agent says that instead of guessing.", 4500); }
 
@@ -155,10 +155,12 @@ try {
   await shot("real", "#timeline");
   await go("/evals.html");
   await until("document.querySelector('h1')");
-  await say("On labelled claims, the checks take the same small local model from the first column to the last.", 6500);
+  const [now, alone] = await js("const { runs } = await (await fetch('/api/evals')).json(); return [runs['heldout2-v4'].summary, runs['heldout2-raw'].summary]");
+  await say(`On claims it had never seen: ${now.correct} of ${now.claims} right. The same model without the checks: ${alone.correct}.`, 7000);
   await shot("evals");
-  await js("document.querySelectorAll('main .sheet')[1]?.scrollIntoView({ block: 'start', behavior: 'smooth' })");
-  await say("Over 14,000 real commits from 10 public repositories. None wrongly flagged.", 6500);
+  const field = await js("return (await (await fetch('/api/evals')).json()).field");
+  await scroll("#field");
+  await say(`The date check, over ${field.commits.toLocaleString("en")} real commits from ${field.repos.length} public repositories: ${field.falsely_accused === 0 ? "none" : field.falsely_accused} wrongly flagged.`, 6000);
   await say("Witnessmark. Do not trust the date. Check the witnesses.", 4000);
 } finally {
   if (VIDEO) {

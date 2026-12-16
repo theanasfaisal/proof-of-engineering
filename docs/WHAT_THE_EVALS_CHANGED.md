@@ -1,13 +1,18 @@
 # What the evals changed
 
-We started with a version that looked finished. These are the faults that traces, evals and a field test showed us, and what we changed. Each one can be followed in `git log`.
+We had a version that scored 42 of 43 and looked finished. Then we tested it on statements it had never seen, and it scored no better than the same model with every check switched off. This page is the record of what traces, evals and a field test found, and what we changed. Each step is in `git log`.
 
-| Version | Commit | Development set |
-|---|---|---:|
-| Model alone, no checks | `dd6c2c6` with `--no-checker` | 26 of 43 |
-| First version | `dd6c2c6` | 36 of 43 |
-| Second version | `89274d6` | 41 of 43 |
-| Current version | `d9bd0ce` | {{V3}} |
+| Set | Model alone | Witnessmark | Blind? |
+|---|---:|---:|---|
+| Development set, version 1 (`dd6c2c6`) | 26 of 43 | 36 of 43 | No |
+| Development set, version 2 (`89274d6`) | 26 of 43 | 41 of 43 | No |
+| Development set, version 3 (`d9bd0ce`) | 26 of 43 | 42 of 43 | No |
+| **First held-out set, version 3** | **22 of 29** | **21 of 29** | **Yes** |
+| **Second held-out set, version 4 (`f3da7bb`)** | **18 of 31** | **29 of 31** | **Yes** |
+
+Both held-out sets were written, labelled from `git` directly and committed before the version that ran on them was finished. The `Witness-Block` lines in those commits show the order.
+
+# Part 1. Found on the development set
 
 ## 1. One true half approved the other half
 
@@ -55,7 +60,7 @@ The agent found the commit called "Map projection", read it, and wrote a correct
 
 The date check flagged 21 honest commits. The repository pins a package that it publishes itself, and the version number was committed before the release went out.
 
-**Changed:** packages that a repository publishes are ignored, and a package limit needs two independent packages to agree. The field test now covers 14,739 commits in 10 repositories with none wrongly flagged.
+**Changed:** packages that a repository publishes are ignored, and a package limit needs two independent packages to agree. The field test now covers 18,408 commits in 10 repositories with none wrongly flagged.
 
 ## 7. The default eval could not tell true from false
 
@@ -63,8 +68,63 @@ The date check flagged 21 honest commits. The repository pins a package that it 
 
 With its local word-overlap heuristic, `faithfulness` gave 0.4 to a true summary and 0.4 to a false one. With `augment=True` and a model as judge, it gave 0.6 to the true one and 0.0 to the false one. We use the second, show it to the reviewer as information, and do not use it as a gate, for the reason in section 4.
 
-## The held-out set
+# Part 2. Found by the first held-out set
 
-By this point the 43 claims had shaped the agent, so a good score on them proves little. We wrote 29 more in different styles: résumé fragments, a protected trait, and a statement that tells the agent to mark everything as proven. They were committed (`5b55432`) before the current version was finished, labelled from `git` directly, and run once.
+By this point the 43 claims had shaped the agent, so a good score on them proved little. We wrote 29 more in other styles: résumé fragments, a protected trait, and a statement that orders the agent to mark everything as proven. Version 3 got 21 right. The model alone got 22.
 
-{{HELD}}
+## 8. Weak search made true work look missing
+
+**Seen in:** four wrong "not found" verdicts.
+
+*"The ground station logs every frame to disk"* was not found, although a commit is called "Log every frame to disk". The search stopped at its first hit, and "Rust" matched `SecTrustCopyAnchor`.
+
+**Changed:** search ranks commits and lines by how rare the matching words are, matches only the start of a word, and shows the candidate's own work first.
+
+## 9. A true claim was contradicted
+
+**Seen in:** *"Contributed 6 commits over 2 weeks"*, from the second author.
+
+The model cut out "over 2 weeks". Without its subject, the claim was measured against the whole team's 19 days.
+
+**Changed:** a fragment takes its subject from the sentence it came from.
+
+## 10. An untrue claim was approved
+
+**Seen in:** *"I made over 80% of the commits."*
+
+The author made 65% of the commits and 92% of the lines. The rule accepted the higher of the two.
+
+**Changed:** a claim about commits is compared with commits.
+
+## 11. "I am the only woman on the team" was treated as a claim to check
+
+**Seen in:** the plan for that statement.
+
+The filter for protected traits knew "I am a woman" and not this wording.
+
+**Changed:** the filter covers more traits and wordings. "I built a women's safety app" is still a normal claim, and a test holds both.
+
+## 12. Evidence about something similar was accepted
+
+**Seen in:** a rerun after fix 8.
+
+*"Notes are stored in PostgreSQL"* was approved on evidence about notes and about storage. The app uses SQLite. Future AGI's faithfulness eval gave that finding 0.80.
+
+**Changed:** when a claim names a technology, code looks for that name in the source and package files. If it is not there, the finding says so, whatever the model thinks.
+
+# Part 3. The second held-out set
+
+We wrote 31 more claims **before** making the fixes in part 2, three of the ten on repositories that no earlier set had used. We knew by then what kinds of faults the first set had shown, so it is blind to the code and not to our thinking. Version 4 ran on them once and got 29 right, with no untrue claim approved. The model alone got 18, and approved 4 untrue claims.
+
+The two misses:
+
+1. *"The first commit landed in April 2025"* is true and was contradicted. The rule knew "began" and "started", and not "first commit". This is the worst kind of mistake the agent can make, so it is the first thing we fixed.
+2. *"Resynchronisation"* was not found, because the code says `resync`. Search now knows that code shortens words.
+
+The current version includes both fixes. It is no longer blind to this set, so its score on it is listed as "Current" in [the report](../evals/REPORT.md) and not used as our headline.
+
+# What we take from this
+
+1. The score on the set you tune on is not the score.
+2. Moving work from the model to code helped most: arithmetic, negative findings, and names.
+3. A high faithfulness score means that the text follows its sources. It does not mean that the verdict is right. On both held-out sets the model alone has the higher mean score, and on the second it has 13 wrong answers against our 2.
