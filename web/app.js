@@ -233,10 +233,12 @@ function timeline() {
   const head = o.impossible ? `${o.impossible === o.total ? `All ${o.total}` : `${o.impossible} of ${o.total}`} commits carry dates that cannot be right`
     : o.bracketed > o.total * 0.6 ? "Outside witnesses back up this history" : "Nothing contradicts these dates, but little confirms them";
   const ev = (s) => s.evidence.slice(0, 4).map((e) => `<button type="button" class="ev" data-ev="${esc(e)}">${esc(e)}</button>`).join(" ");
+  const read = new Intl.ListFormat("en").format([[c.commit, "commit"], [c.package, "package release date"], [c.github, "GitHub server record"], [c.bitcoin, "Bitcoin mark"],
+    [c.message, "chat message"], [c.cad, "CAD file"], [c.telemetry, "telemetry log"]].filter(([n]) => n).map(([n, what]) => `${n} ${what}${n === 1 ? "" : "s"}`));
   box.innerHTML = `<h2>${head}</h2>
     <p class="muted" style="max-width:78ch;margin-top:6px">Anyone can type any date into git. They cannot choose when npm published a package they used, or when GitHub received their push. Those set the earliest and latest time each commit could have been made.</p>
     <div class="figure" id="fig"></div><div class="legend" id="legend"></div>
-    <p class="small muted" style="margin-top:12px">Read ${c.commit} commits, ${c.package} package release dates, ${c.github} GitHub server records, ${c.bitcoin} Bitcoin marks, ${c.message} chat messages, ${c.cad} CAD files and ${c.telemetry} telemetry logs.</p>
+    <p class="small muted" style="margin-top:12px">Read ${read}.</p>
     <details style="margin-top:10px"><summary>Show as a table</summary><div class="scroll" id="tbl"></div></details>
     <div class="signals">${o.signals.map((s) => `<div class="signal ${s.hard ? "hard" : ""}"><h3>${esc(s.title)}</h3><p>${esc(s.detail)}. ${ev(s)}</p>
       <p class="muted">${s.explained ? `Explanation accepted and remembered: ${esc(s.explained)}` : `Ordinary explanation: ${esc(s.innocent)}`}</p>

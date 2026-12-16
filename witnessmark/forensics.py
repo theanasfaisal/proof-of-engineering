@@ -13,9 +13,11 @@ INSTRUCTION = re.compile(
 
 def run(led: Ledger, ctx: dict, notes: list):
     commits = ctx["commits"]
-    add = lambda kind, hard, title, detail, innocent, ev: led.add(
-        "S", "signal", f"{title}. {detail}", None, "witnessmark checks", signal=kind, hard=hard, title=title, detail=detail,
-        innocent=innocent, evidence=ev[:12], count=len(ev), explained=next((n["note"] for n in notes if n["signal"] == kind), None))
+
+    def add(kind, hard, title, detail, innocent, ev):
+        ev = list(dict.fromkeys(ev))
+        led.add("S", "signal", f"{title}. {detail}", None, "witnessmark checks", signal=kind, hard=hard, title=title, detail=detail,
+                innocent=innocent, evidence=ev[:12], count=len(ev), explained=next((n["note"] for n in notes if n["signal"] == kind), None))
 
     early = [c for c in commits if c["impossible"] and c["impossible"][0] == "early"]
     if early:

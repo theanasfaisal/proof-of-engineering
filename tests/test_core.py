@@ -341,6 +341,13 @@ def test_every_number_in_a_code_written_finding_has_a_source():
         assert not checker.numbers(rule["reason"]) - checker.numbers(have), (rule, have)
 
 
+def test_a_warning_sign_lists_each_source_once():
+    led, ctx = history([0], before={"0": [pkg(90, "vite")]})
+    forensics.run(led, ctx, [])
+    signals = led.kind("signal")
+    assert signals and all(len(s["evidence"]) == len(set(s["evidence"])) for s in signals)
+
+
 def test_impossible_dates_are_not_repeated_as_fact():
     led, ctx = history([0], before={"0": [pkg(90, "vite"), pkg(90, "react")]})
     assert ctx["commits"][0]["impossible"]
