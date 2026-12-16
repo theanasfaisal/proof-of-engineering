@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How well Witnessmark works</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M2 2v18M2 11h7M28 2v18M28 11h-7" stroke="#14202b" stroke-width="2.6" fill="none"/><circle cx="15" cy="11" r="3.6" fill="#2b45b8"/></svg>Witnessmark</a>
+  <nav><a href="/">Check a statement</a><a href="/verify">Verify a report</a><a href="/evals.html" aria-current="page">How well it works</a></nav>
+</header>
+<main id="m"><p class="muted">Loading results</p></main>
+<script type="module">
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const NAMES = { raw: "Model alone", v1: "First version", v2: "Second version", v3: "Third version", final: "Current version" };
+const ROWS = [["correct", "Claims judged correctly"], ["false_clearances", "Untrue claims approved"], ["false_accusations", "True claims called untrue"], ["missed_or_merged", "Claims missed or merged into another"], ["findings_with_stray_numbers", "Findings with a number not in their sources"], ["findings_with_invented_citations", "Findings citing a source that does not exist"], ["findings_without_evidence", "Verdicts with no source"], ["drafts_rejected_by_checker", "Drafts the checker sent back"], ["faithfulness_mean", "Future AGI faithfulness, mean"]];
+const LABEL = { proven: "Proven", consistent: "Consistent", contradicted: "Contradicted", not_found: "Not found", out_of_scope: "Cannot be checked", missed: "Missed" };
+const { runs, field } = await (await fetch("/api/evals")).json();
+const order = Object.keys(NAMES).filter((n) => runs[n]), last = runs[order.at(-1)];
+if (!last) document.getElementById("m").innerHTML = "<p>No results yet. Run <code>python evals/run.py --name final</code>.</p>";
+else {
+  const s = last.summary, total = s.claims;
+  document.getElementById("m").innerHTML = `
+  <div><h1>${s.correct} of ${total} claims judged correctly. The same model without checks: ${runs.raw?.summary.correct ?? "not run"}.</h1>
+  <p class="lead">Each statement below has a known answer. Some describe sample histories built for the purpose, others describe real public repositories.</p></div>
+  <div class="sheet scroll"><table><tr><th></th>${order.map((n) => `<th class="n">${NAMES[n]}</th>`).join("")}</tr>
+    ${ROWS.map(([k, l]) => `<tr><td>${l}</td>${order.map((n) => `<td class="n">${runs[n].summary[k] ?? ""}</td>`).join("")}</tr>`).join("")}</table></div>
+  ${field ? `<div class="sheet"><h2>${field.commits.toLocaleString("en")} real commits, ${field.falsely_accused} wrongly flagged</h2>
+    <p class="muted" style="max-width:78ch;margin:6px 0 16px">The date check, run over the full history of ${field.repos.length} public repositories that pin package versions. The right-hand columns show how many commits would be flagged if someone had backdated the same history.</p>
+    <div class="scroll"><table><tr><th>Repository</th><th class="n">Commits</th><th class="n">Wrongly flagged</th><th class="n">7 days back</th><th class="n">30 days</th><th class="n">90 days</th><th class="n">180 days</th></tr>
+    ${field.repos.map((r) => `<tr><td>${esc(r.repo)}</td><td class="n">${r.commits}</td><td class="n">${r.falsely_accused}</td>${["7", "30", "90", "180"].map((d) => `<td class="n">${r.caught[d]}</td>`).join("")}</tr>`).join("")}</table></div></div>` : ""}
+  <div class="sheet"><h2>Every claim in the test set</h2><div class="scroll" style="margin-top:14px"><table><tr><th>Statement</th><th>Claim</th><th>Right answer</th><th>Agent's answer</th></tr>
+    ${last.cases.map((c) => c.claims.map((x, i) => `<tr><td>${i ? "" : `<b>${esc(c.id)}</b><br><span class="small muted">${esc(c.why)}</span>`}</td><td>${esc(x.about)}</td><td>${x.ok.map((o) => LABEL[o]).join(" or ")}</td><td class="${x.pass ? "" : "error"}">${LABEL[x.got] ?? esc(x.got)}</td></tr>`).join("")).join("")}</table></div></div>`;
+}
+</script>
+</body>
+</html>

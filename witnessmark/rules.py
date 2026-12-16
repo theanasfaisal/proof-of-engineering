@@ -26,7 +26,12 @@ ENDED = re.compile(r"\b(finished|completed|ended|wrapped up)\b", re.I)
 def scope(claim: dict, ctx: dict) -> list:
     cand = ctx.get("candidate")
     own = claim.get("who") == "me" and cand
-    return [c for c in ctx["commits"] if not own or c["author"] == cand]
+    cs = [c for c in ctx["commits"] if not own or c["author"] == cand]
+    if claim.get("feature"):        # "I added login in March" is about the login commits, not the project
+        from .collect import topic_commits
+        hits = topic_commits(ctx, claim.get("topic") or "")
+        cs = [c for c in cs if c["sha"] in hits]
+    return cs
 
 
 def decide(claim: dict, ctx: dict) -> dict | None:
@@ -38,7 +43,7 @@ def decide(claim: dict, ctx: dict) -> dict | None:
     if kind not in DECIDABLE:
         return None
     if not cs:
-        return {"verdict": "not_found", "reason": "No commits by the candidate were found in this repository."}
+        return {"verdict": "not_found", "reason": "No commits matching this claim were found in this repository."}
     bad = [c for c in cs if c["impossible"]]
     sp = brackets.span(cs)
     if kind in ("duration", "date") and bad:
@@ -101,11 +106,14 @@ def decide(claim: dict, ctx: dict) -> dict | None:
         rec = f"The record shows {got} {label}"
         ok = got >= want * 0.9 if claim.get("at_least") else want * 0.8 <= got <= want * 1.25
         if unit == "people":
+            if got < want:      # people can contribute without committing, so a shortfall accuses nobody
+                return {"verdict": "not_found", "reason": f"{rec}, against {_n(want)} claimed. Others may have contributed without committing."}
             ok = got >= want if claim.get("at_least") else got == want
         if not ok:
             return {"verdict": "contradicted", "reason": f"{rec}, against {_n(want)} claimed."}
+        note = f" {len(bad)} of these commits carry impossible dates, so ask when they were really made." if bad else ""
         return {"verdict": "proven" if witnessed else "consistent", "reason": rec + (
-            ", and an outside party has seen them." if witnessed else ", but only the claimant's own record says so.")}
+            ", and an outside party has seen them." if witnessed else ", but only the claimant's own record says so.") + note}
 
     if kind == "share":
         want = claim.get("number")

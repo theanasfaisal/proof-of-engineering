@@ -40,7 +40,9 @@ def duration_days(text: str):
 
 
 def check_plan(claims: list, source: str) -> tuple[list, list]:
-    """Every planned claim must be a real quotation, and its parameters must come from that quotation."""
+    """Every planned claim must be a real quotation. Its numbers and dates are then read from that
+    quotation by claims.refine, never taken from the model."""
+    from .claims import refine
     good, problems = [], []
     flat = re.sub(r"\s+", " ", source).lower()
     for c in claims:
@@ -50,31 +52,9 @@ def check_plan(claims: list, source: str) -> tuple[list, list]:
             problems.append(f'"{q[:80]}" is not in the text. Copy the words exactly.')
             continue
         c["quote"] = q
-        if re.search(r"\b(\d+|" + "|".join(WORDS) + r")[\s-]+(years?[\s-]old)\b|\b(male|female|college|university|nationality)\b", q, re.I) and c["kind"] not in ("external", "date"):
-            c["kind"] = "personal"
-        if c["kind"] == "duration":
-            c["days"] = duration_days(q)
-            if not c["days"]:
-                c["kind"] = "built"
-        if c["kind"] == "date":
-            for side in ("start", "end"):
-                v = c.get(side) or ""
-                ok = re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) and v[:4] in q and (not months(q) or MONTHS[min(int(v[5:7]), 12) - 1] in months(q))
-                if v and not ok:
-                    problems.append(f'The {side} date {v} is not stated in "{q[:60]}".')
-                    c[side] = None
-            if not c.get("start") and not c.get("end"):
-                continue
-        if c["kind"] in ("count", "share"):
-            n = c.get("number")
-            if n is not None and str(int(n) if float(n).is_integer() else n) not in numbers(q):
-                problems.append(f'The number {n} is not in "{q[:60]}".')
-                c["number"] = None
-            if c["kind"] == "count" and not c.get("number"):
-                c["kind"] = "built"
-        c["who"] = "me" if re.search(r"\b(i|my|me|myself|i've|solo|single-handed\w*)\b", q, re.I) else c.get("who") or "team"
         good.append(c)
-    return good, problems
+    # Quotations are real; now separate compounds and read every number and date in code.
+    return refine(good), problems
 
 
 def check_finding(f: dict, claim: dict, box, rule: dict | None) -> list:

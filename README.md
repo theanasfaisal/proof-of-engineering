@@ -1,0 +1,137 @@
+# Witnessmark
+
+Witnessmark checks what someone says they built against evidence they cannot forge.
+
+Paste a candidate's statement, point to their repository, and an agent checks each claim, shows its sources, and suggests what to ask in the interview. A person reviews every finding. The signed report is then anchored in Bitcoin, so anyone can verify it later without trusting us.
+
+![The date check on a backfilled history](docs/timeline.png)
+
+**Track 03, Hiring and people.** Built for Future AGI Hacks.
+
+## The problem
+
+A recruiter, a hackathon judge or a grant committee has to trust engineering work they did not see. They look at the GitHub history, because a history feels like proof. It is not. This makes a commit from last March:
+
+```bash
+GIT_AUTHOR_DATE="2026-03-01" GIT_COMMITTER_DATE="2026-03-01" git commit -m "Build the parser"
+```
+
+An AI tool can write the code and a script can spread it over three weeks of believable commits. Putting that history on a blockchain does not help. It only makes the lie permanent.
+
+## The idea
+
+Do not trust the date. Bracket it with witnesses who have no reason to lie.
+
+1. **Not before.** A lockfile pins exact package versions, and npm and PyPI publish the moment each version was released. A commit that contains `vite 8.4.2` cannot be older than `vite 8.4.2`.
+2. **Not after.** GitHub's own servers record when they ran a workflow, merged a pull request or received a push. The author cannot choose those times.
+3. **Both limits travel.** Every commit contains the hash of its parent. So a "not before" limit passes down to every later commit, and a "not after" limit passes up to every earlier one. A few witnesses can bound a whole history.
+
+If the date on a commit falls outside its window, the date is impossible. The name comes from the marks a machinist reads on a part to tell how it was really made.
+
+**Does it hold up on real projects?** We ran the date check over 14,739 commits from 10 public repositories. It flagged none of them wrongly. When the same histories were shifted back by 7 days, it caught all 10. These are repositories that pin package versions. Without a lockfile the check has less to work with, and the report says so.
+
+## What the agent does
+
+| Step | Who does it | What happens |
+|---|---|---|
+| 1. Intake | Code | Reads commits, package release dates, GitHub records, Discord exports, STEP files and telemetry logs into a numbered evidence ledger |
+| 2. Plan | Model, then code | Splits the statement into claims. Code checks that each one is a real quotation, separates compounds, and reads every number and date itself |
+| 3. Investigate | Model | Picks from seven tools for each claim: timeline, authorship, code search, commit search, read a commit, search the other records, warning signs |
+| 4. Check | Code | Rejects a finding that cites a source the model was never shown, states a number not in its sources, or disagrees with the arithmetic. It goes back with the reason, twice at most. After that, code writes the finding |
+| 5. Second look | Model, fresh context | Sees only the claim and the cited facts, and says whether they match |
+| 6. Review | A person | Agrees with or changes every verdict. The server refuses to sign until each one has a decision |
+| 7. Seal | Code | Merkle root over all evidence, Ed25519 signature, OpenTimestamps anchor in Bitcoin |
+
+**Memory.** When a reviewer accepts an explanation for a warning sign, such as "they rebased before the demo", the agent remembers it for that repository. It also remembers the last commit it saw, so a history that is rewritten after an audit shows up in the next one.
+
+**Verdicts.** There are five, because "true" and "false" are not enough:
+
+| Verdict | Meaning |
+|---|---|
+| Proven | An outside party confirms it |
+| Consistent, not proven | The record agrees, but only the claimant vouches for the record |
+| Contradicted | The evidence rules it out |
+| Not found | The repository should show it and does not |
+| Cannot be checked here | Prizes, users and rankings. The agent says so and does not guess |
+
+## How it avoids hallucinating
+
+The model never has the last word on anything that can be computed. Dates, durations, counts and shares are settled by code, and a verdict that disagrees is sent back. Every finding must cite facts by id, and the checker confirms that each id was really returned by a tool and that each number in the text appears in those facts. Claims about what was built get a second reading by a fresh model call that sees only the claim and the cited facts. If a finding fails three times, code writes a plain one and marks it for a person. Claims that a repository cannot settle are labelled that way, not answered. Text inside commits and messages is treated as data, and commit messages that try to instruct the reviewer are flagged.
+
+## Results
+
+<!-- results:start -->
+<!-- results:end -->
+
+The full table, with every claim the agent still gets wrong, is in [evals/REPORT.md](evals/REPORT.md).
+
+## Future AGI
+
+1. **Observe.** Every model call, tool call, check and eval is a span, recorded through `fi-instrumentation-otel` and `traceAI-openai`. With `FI_API_KEY` and `FI_SECRET_KEY` in `.env` the traces go to the Future AGI dashboard. Without them the same spans are written to `data/traces/`, and the app shows them under "Every step the agent took".
+2. **Evaluate.** Each finding is scored with `ai-evaluation`'s `faithfulness` eval against the facts it cites. We use `augment=True`, because the default word-overlap heuristic gave 0.4 to true and false summaries alike.
+3. **Fix.** See [What the evals changed](docs/WHAT_THE_EVALS_CHANGED.md).
+
+## Run it
+
+You need Python 3.11 or later, Git, and [Ollama](https://ollama.com). No API key is needed, and the repository you check is never sent to a model provider.
+
+```bash
+git clone <this repository> && cd witnessmark
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt        # Windows: .venv\Scripts\pip
+ollama pull qwen2.5:7b
+.venv/bin/python demo/build_samples.py           # Windows: .venv\Scripts\python
+.venv/bin/python run.py
+```
+
+Open http://localhost:8200 and pick a sample. A check takes about a minute on an 8 GB laptop GPU.
+
+To use a hosted model, set `WM_BASE_URL`, `WM_MODEL` and `WM_API_KEY` in `.env`. Any OpenAI-compatible endpoint should work. We have tested it with Ollama only.
+
+From the command line:
+
+```bash
+python -m witnessmark audit simonw/datasette-lite "Work began in May 2022. It has more than 100 commits."
+python -m witnessmark verify report.json
+pytest
+python evals/run.py --name final && python evals/run.py --report
+python evals/field_test.py
+```
+
+## Prove your own work as you go
+
+```bash
+python -m witnessmark hook path/to/your/repo
+```
+
+This installs two git hooks. One writes the newest Bitcoin block hash into each commit message. Nobody can know a block hash before it is mined, so the commit must be younger than that block. The other sends the commit's hash to the public OpenTimestamps calendars, which write it into Bitcoin, so the commit must be older than that. Each commit is pinned to a window of a few hours, for free, with no wallet. Only a hash leaves your machine.
+
+This repository was built with the hook on. Look at the `Witness-Block` line in `git log`.
+
+## What it does not do
+
+1. It dates commits, not effort. Someone can paste last year's code into a new commit. The report warns when most of the code arrives at once.
+2. It cannot tell whether a person or an AI wrote the code.
+3. Author names in git are typed by the author, so authorship is "consistent" at best unless GitHub verified a signature.
+4. A careful forger who pins old package versions and pushes nothing to GitHub will not be caught. They will not be called proven either. They get "consistent, not proven", which is the correct answer.
+5. The signature shows which key signed a report. You still have to confirm whose key it is.
+
+## Fairness
+
+Names and e-mail addresses are replaced with "Author A" before the model sees anything. Claims about age, gender, nationality or college are refused by code. Every warning sign is shown with its ordinary explanation. Findings that accuse anyone are rejected. Nothing is decided without a person, and the report gives the reviewer a question to ask, not a score to rank by.
+
+## Layout
+
+```
+witnessmark/   collect, registry, brackets    evidence and the date check
+               claims, tools, agent, checker  the agent and what keeps it honest
+               rules, forensics               verdicts and warning signs that code decides
+               seal, ots, hook                signing and Bitcoin anchoring
+               memory, tracing, server        memory, Future AGI, the app's API
+web/           the reviewer app and the standalone verifier (verify.html works from any host)
+demo/          builds four sample histories with known truth
+evals/         labelled claims, runner, field test, results
+tests/         fast tests, no model and no network
+```
+
+MIT licence. The Barlow typeface is under the SIL Open Font Licence.

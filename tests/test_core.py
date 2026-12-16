@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from witnessmark import brackets, checker, forensics, registry, rules, seal, tools  # noqa: E402
+from witnessmark import brackets, checker, claims, forensics, registry, rules, seal, tools  # noqa: E402
 from witnessmark.ledger import Ledger, Merkle, verify_proof  # noqa: E402
 
 UTC = timezone.utc
@@ -188,3 +188,32 @@ def test_unknown_tools_and_arguments_do_not_crash():
     box = tools.Toolbox(led, ctx, claim())
     assert "no tool called" in box.call("delete_repo", {})
     assert box.call("read_commit", {"id": "C99"}) == "Nothing found."
+
+
+def kinds(text):
+    return [(c["kind"], c["quote"]) for c in claims.refine([{"quote": text, "topic": ""}])]
+
+
+def test_compound_claims_are_separated():
+    assert kinds("I wrote the telemetry parser and the Kalman filter, and did most of the coding") == [
+        ("built", "I wrote the telemetry parser"), ("built", "the Kalman filter"), ("share", "did most of the coding")]
+    assert [k for k, _ in kinds("We built it over three weeks in August 2026")] == ["date", "duration"]
+    assert [k for k, _ in kinds("I built the entire thing alone in 4 days")] == ["share", "duration"]
+
+
+@pytest.mark.parametrize("text,want", [
+    ("in August 2026", ("2026-08-01", "2026-08-31")), ("3 to 9 March 2025", ("2025-03-03", "2025-03-09")), ("from May to July 2024", ("2024-05-01", "2024-07-31")),
+    ("on 14 February 2024", ("2024-02-14", "2024-02-14")), ("during 2023", ("2023-01-01", "2023-12-31")), ("Nov 2025 to Jan 2026", ("2025-11-01", "2026-01-31")), ("HTTP/2 support", None)])
+def test_periods_are_read_by_code(text, want):
+    assert claims.period(text) == want
+
+
+def test_a_small_team_is_not_called_a_lie():
+    _, ctx = history([0, 1])
+    assert rules.decide(claim(kind="count", number=4, unit="people"), ctx)["verdict"] == "not_found"
+
+
+@pytest.mark.parametrize("text,kind", [("We placed 2nd nationally", "external"), ("I am 21 years old", "personal"), ("I have 5 years of experience", "external"),
+                                       ("The tool has 4,000 users", "external"), ("It has more than 100 commits", "count"), ("Added OAuth login", "built")])
+def test_kinds(text, kind):
+    assert kinds(text)[0][0] == kind

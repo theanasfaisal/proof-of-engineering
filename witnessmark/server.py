@@ -203,11 +203,9 @@ def trace(tid: str):
 
 @app.get("/api/evals")
 def evals():
-    out = {}
-    for f in sorted((ROOT / "evals" / "results").glob("*.json")):
-        d = json.loads(f.read_text(encoding="utf8"))
-        out[f.stem] = d
-    return out
+    read = lambda f: json.loads(f.read_text(encoding="utf8"))
+    field = ROOT / "evals" / "field_test.json"
+    return {"runs": {f.stem: read(f) for f in sorted((ROOT / "evals" / "results").glob("*.json"))}, "field": read(field) if field.exists() else None}
 
 
 @app.get("/verify")

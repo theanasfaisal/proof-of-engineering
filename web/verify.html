@@ -49,16 +49,15 @@ async function readProof(bytes, digest) {
     const branch = async (tag) => {
       if (tag === 0) {
         const type = hex(take(8)), body = varbytes();
-        if (type === BITCOIN) { let v = 0, s = 0; for (const b of body) { v += (b & 127) * 2 ** s; s += 7; } found.push({ bitcoin: v, msg }); }
+        if (type === BITCOIN && msg) { let v = 0, s = 0; for (const b of body) { v += (b & 127) * 2 ** s; s += 7; } found.push({ bitcoin: v, msg }); }
         else if (type === PENDING) found.push({ pending: new TextDecoder().decode(body.slice(1)) });
         return;
       }
-      let next;
-      if (tag === 0xf0) next = cat(msg, varbytes());
-      else if (tag === 0xf1) next = cat(varbytes(), msg);
-      else if (tag === 0x08) next = await hash(msg);
-      else if (tag === 0x02) next = await hash(msg, "SHA-1");
-      else throw new Error("The timestamp uses an operation this page does not know");
+      let next = null;                             // null: a branch this page cannot follow, and will not count
+      if (tag === 0xf0 || tag === 0xf1) { const arg = varbytes(); next = msg && (tag === 0xf0 ? cat(msg, arg) : cat(arg, msg)); }
+      else if (tag === 0x08) next = msg && await hash(msg);
+      else if (tag === 0x02) next = msg && await hash(msg, "SHA-1");
+      else if (![0x03, 0x67, 0xf2, 0xf3].includes(tag)) throw new Error("The timestamp proof is damaged");
       await node(next, depth + 1);
     };
     let tag = take(1)[0];

@@ -6,6 +6,7 @@
 """
 import argparse
 import json
+import os
 import statistics
 import sys
 import time
@@ -14,7 +15,7 @@ from pathlib import Path
 
 warnings.filterwarnings("ignore")
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, os.environ.get("WM_SRC", str(ROOT)))      # WM_SRC runs a frozen older version
 OUT = ROOT / "evals" / "results"
 
 
@@ -46,8 +47,11 @@ def score_case(case, result, checker):
 def run(name, check, only=None):
     from witnessmark import agent, checker
     cases = [c for c in json.loads((ROOT / "evals" / "cases.json").read_text(encoding="utf8")) if not only or c["id"] in only]
-    done, prepared = [], {}
+    part = ROOT / "data" / f"eval-{name}.partial.json"      # an interrupted run picks up where it stopped
+    done, prepared = json.loads(part.read_text(encoding="utf8")) if part.exists() and not only else [], {}
     for c in cases:
+        if c["id"] in {d["id"] for d in done}:
+            continue
         src = c["source"] if not c["source"].startswith("demo/") else str(ROOT / c["source"])
         key = (src, c.get("files"))
         files = ROOT / c["files"] if c.get("files") else None
@@ -58,10 +62,14 @@ def run(name, check, only=None):
         rows, shipped = score_case(c, r, checker)
         done.append({"id": c["id"], "why": c["why"], "seconds": round(time.time() - t), "trace": r["trace"], "claims": rows, "findings": shipped})
         print(f"{c['id']:24} {sum(x['pass'] for x in rows)}/{len(rows)}  " + "  ".join(f"{x['about']}={x['got']}" for x in rows if not x["pass"]), flush=True)
-    res = {"name": name, "checker": check, "model": r["model"], "summary": summary(done), "cases": done}
+        if not only:
+            part.write_text(json.dumps(done, ensure_ascii=False), encoding="utf8")
+    from witnessmark.llm import model as current
+    res = {"name": name, "checker": check, "model": current(), "summary": summary(done), "cases": done}
     OUT.mkdir(exist_ok=True)
     if not only:
         (OUT / f"{name}.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf8")
+        part.unlink(missing_ok=True)
     print(json.dumps(res["summary"], indent=1))
 
 

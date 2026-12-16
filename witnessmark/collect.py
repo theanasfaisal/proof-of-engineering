@@ -93,6 +93,22 @@ def collect_git(led: Ledger, repo: Path, progress=lambda s: None) -> dict:
             "root": commits[0]["sha"], "before": {}, "after": {}}
 
 
+def topic_commits(ctx: dict, topic: str) -> set:
+    """Commits whose message, file names or changed lines mention a topic."""
+    cache = ctx.setdefault("topics", {})
+    if topic not in cache:
+        words = [w for w in re.findall(r"[a-z0-9]{3,}", topic.lower())][:2]
+        hits = set()
+        for c in ctx["commits"]:
+            text = (c["message"] + " " + " ".join(f[0] for f in c["files"][:60])).lower()
+            if any(w in text for w in words):
+                hits.add(c["sha"])
+        for w in words:
+            hits |= set(git(ctx["repo"], "log", "HEAD", "-i", "--format=%H", f"-G{re.escape(w)}", f"-n{MAX_COMMITS}", check=False).split())
+        cache[topic] = hits
+    return cache[topic]
+
+
 def _letters(n: int) -> str:
     return chr(65 + n) if n < 26 else chr(64 + n // 26) + chr(65 + n % 26)
 

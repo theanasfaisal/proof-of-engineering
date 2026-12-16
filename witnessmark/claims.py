@@ -1,0 +1,142 @@
+"""Turns the model's rough claims into ones that can each be judged on their own.
+
+The first version let the model decide where one claim ended. It merged "I wrote the parser and did
+most of the coding" into one claim, proved the first half, and approved both. Now the model only
+proposes. Code splits compounds, and reads durations, periods, counts and shares itself.
+"""
+import calendar
+import re
+
+from .checker import MONTHS, WORDS, duration_days
+
+VERB = r"(?:wrote|built|did|made|added|implemented|designed|created|developed|led|handled|ran|fixed|set up|integrated|trained|deployed|shipped|finished|launched|placed|won|optimi[sz]ed|architected|managed|configured|migrated|contributed|tested|maintained|reviewed)"
+CLAUSE = re.compile(rf"(?:\s*[,;]\s*(?:and|but|then|while)?\s*|\s+(?:and|but|then|while)\s+)(?=(?:(?:i|we|also|the team|then)\s+)*{VERB}\b)", re.I)
+OBJECT = re.compile(rf"^(.*?\b{VERB}\s+(?:the|a|an|our|its|my)\s+[^,]+?)((?:,\s+(?:the|a|an|our|its|my)\s+[^,]+?)*),?\s+and\s+((?:the|a|an|our|its|my)\s+.+)$", re.I)
+NUM = r"(\d[\d,]*|" + "|".join(sorted((w for w in WORDS if w not in ("a", "an", "single", "couple", "zero")), key=len, reverse=True)) + r")\+?"
+UNITS = {"commit": "commits", "line": "lines", "people": "people", "person": "people", "developer": "people", "engineer": "people", "contributor": "people", "member": "people", "of us": "people"}
+COUNT = re.compile(rf"\b{NUM}\s+(?:\w+\s+){{0,2}}?(commits?|lines?|people|persons?|developers?|engineers?|contributors?|members?|of us)\b", re.I)
+AT_LEAST = re.compile(r"\b(more than|over|at least|upwards of|north of)\b|\d\+", re.I)
+SHARE = re.compile(r"\b(most of the (?:code|coding|work|project|development|programming)|the (?:majority|bulk) of|more than half|over half|half (?:of )?the|all (?:of )?the (?:code|coding|work)|(?:by myself|single-handed(?:ly)?|entirely myself|on my own|alone|solo)\b|(\d{1,3})\s*(?:%|percent)(?: of)?)", re.I)
+EXTERNAL = re.compile(r"\b(plac(?:ed|ing) (?:\d|first|second|third|in the top)|won\b|winner|winning|runner-up|finalists?|prize|award|ranked|(?:1st|2nd|3rd|\dth|first|second|third) (?:place|globally|worldwide|nationally|overall|position|at|in the)|users|customers|revenue|downloads|raised|funding|\$\s?\d|₹\s?\d|selected for|accepted (?:in)?to|published in|featured|years? of experience)\b", re.I)
+PERSONAL = re.compile(r"\b(years?[ -]old|i am (?:a )?(?:male|female|man|woman)|study(?:ing)? at|student at|graduate[d]? (?:of|from)|college|university|institute of|nationality|married|religion)\b", re.I)
+# Words that mean the claim is about the project as a whole rather than one feature of it.
+WHOLE = re.compile(r"\b(project|product|repositor(?:y|ies)|repo|code(?:base)?|whole|entire|everything|it|this|work|development|we (?:\w+ )?(?:built|made|shipped|launched|created|developed|finished|completed|delivered))\b", re.I)
+MONTH = r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+
+
+def period(text: str) -> tuple[str, str] | None:
+    """'March 2025', '3 to 9 March 2025', 'from May to July 2024', '2023' -> first and last day."""
+    t = text.lower()
+    mon = lambda s: MONTHS.index(s[:3]) + 1
+    last = lambda y, m: calendar.monthrange(y, m)[1]
+    if m := re.search(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s*(?:-|–|to|and)\s*(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?{MONTH}\.?,?\s+(\d{{4}})\b", t):
+        y, mo = int(m[4]), mon(m[3])
+        return _iso(y, mo, int(m[1])), _iso(y, mo, int(m[2]))
+    if m := re.search(rf"\b{MONTH}\.?\s*(\d{{4}})?\s*(?:-|–|to|and|through|until)\s*{MONTH}\.?,?\s+(\d{{4}})\b", t):
+        y2 = int(m[4])
+        y1 = int(m[2]) if m[2] else y2
+        return _iso(y1, mon(m[1]), 1), _iso(y2, mon(m[3]), last(y2, mon(m[3])))
+    if m := re.search(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?{MONTH}\.?,?\s+(\d{{4}})\b", t):
+        d = _iso(int(m[3]), mon(m[2]), int(m[1]))
+        return d, d
+    if m := re.search(rf"\b{MONTH}\s+(\d{{1,2}})(?:st|nd|rd|th)?,?\s+(\d{{4}})\b", t):
+        d = _iso(int(m[3]), mon(m[1]), int(m[2]))
+        return d, d
+    if m := re.search(rf"\b{MONTH}\.?,?\s+(\d{{4}})\b", t):
+        y, mo = int(m[2]), mon(m[1])
+        return _iso(y, mo, 1), _iso(y, mo, last(y, mo))
+    if m := re.search(r"\b(?:in|during|since|throughout|of|early|late|mid)[ -]((?:19|20)\d{2})\b", t):
+        return f"{m[1]}-01-01", f"{m[1]}-12-31"
+    return None
+
+
+def _iso(y, m, d):
+    return f"{y:04d}-{m:02d}-{max(1, min(d, calendar.monthrange(y, m)[1])):02d}"
+
+
+def pieces(quote: str) -> list[tuple[str, str]]:
+    """Split a compound into clauses, and 'the X and the Y' into X and Y.
+    -> [(verbatim piece, the same piece as a full sentence for the model to read)]"""
+    out = []
+    clauses = []
+    for clause in CLAUSE.split(quote):
+        m = SHARE.search(clause)        # "the parser and more than half of the code"
+        cut = m and re.search(r"\s+and\s+(?:about\s+|roughly\s+|nearly\s+)?$", clause[:m.start()], re.I)
+        clauses += [clause[:cut.start()], clause[cut.end():]] if cut else [clause]
+    for clause in clauses:
+        clause = clause.strip(" ,;")
+        m = OBJECT.match(clause)
+        # "the parser and the filter in 4 days" is one duration; only split plain lists of things built.
+        if m and not (duration_days(clause) or period(clause) or COUNT.search(clause) or SHARE.search(clause) or EXTERNAL.search(clause)):
+            lead = re.match(rf"^.*?\b{VERB}\b", clause, re.I)[0]
+            out.append((m[1], m[1]))
+            out += [(p, f"{lead} {p}") for p in [x.strip() for x in re.split(r",\s+", m[2]) if x.strip()] + [m[3]]]
+        elif len(clause) > 5:
+            out.append((clause, clause))
+    return out
+
+
+def topic_of(text: str) -> str:
+    """The thing that was built, for searching the code, when the model gave no usable topic."""
+    t = re.sub(rf"^.*?\b{VERB}\b", "", text, count=1, flags=re.I)
+    words = [w for w in re.findall(r"[A-Za-z][\w/.-]{2,}", t) if w.lower() not in STOP]
+    return " ".join(words[:2])
+
+
+STOP = set("the and for with our its that this from into when then also whole entire ground all own new using use uses can will which while code project feature system support supports over more than i've we've".split())
+
+
+def refine(claims: list) -> list:
+    """[model's claims] -> [claims with one checkable statement each]"""
+    out = []
+    for c in claims:
+        parts = pieces(c["quote"]) or [(c["quote"], c["quote"])]
+        own = bool(re.search(r"\b(i|my|me|myself|i've)\b", c["quote"], re.I))
+        for part, reads in parts:
+            team = bool(re.search(r"\b(we|our team|the team|us)\b", part, re.I))
+            # Résumé style drops the subject: "Designed the PCB" means "I designed the PCB".
+            own = own or bool(re.match(rf"{VERB}\b", part, re.I))
+            who = "me" if re.search(r"\b(i|my|me|myself|i've|solo|alone)\b", part, re.I) or (own and not team) else "team"
+            if who == "me" and not re.search(r"\b(i|my|myself|i've)\b", reads, re.I):
+                reads = f"I {reads[0].lower()}{reads[1:]}" if re.match(VERB, reads, re.I) else f"I wrote {reads}"
+            base = {"quote": part, "reads": reads, "who": who, "start": None, "end": None, "days": None, "number": None, "unit": None, "at_least": False, "solo": False,
+                    "topic": _topic(c.get("topic") or "", part, len(parts) == 1)}
+            found = _read(part, base)
+            if not found:
+                found = [{**base, "kind": "built", "topic": base["topic"] or topic_of(part)}]
+            out += found
+    return out
+
+
+def _topic(given: str, part: str, whole: bool) -> str:
+    """Keep the model's search word when it really comes from this piece of the sentence."""
+    if given and (any(w in part.lower() for w in re.findall(r"[a-z0-9/.-]{3,}", given.lower())) or (whole and len(given) < 30)):
+        return given
+    return topic_of(part)
+
+
+def _read(q: str, base: dict) -> list:
+    if PERSONAL.search(q):
+        return [{**base, "kind": "personal"}]
+    if EXTERNAL.search(q):
+        return [{**base, "kind": "external"}]
+    found = []
+    feature = not WHOLE.search(q) and base["who"] == "me"
+    if m := SHARE.search(q):
+        w, n = m[0].lower(), m[2]
+        solo = bool(re.search(r"myself|single|own|alone|solo|\ball\b", w))
+        found.append({**base, "kind": "share", "solo": solo, "number": int(n) if n else 100 if solo else 50})
+    if m := COUNT.search(q):
+        n = m[1].replace(",", "").lower()
+        unit = next(v for k, v in UNITS.items() if m[2].lower().startswith(k))
+        found.append({**base, "kind": "count", "number": int(n) if n.isdigit() else WORDS[n], "unit": unit, "at_least": bool(AT_LEAST.search(q))})
+    if p := period(q):
+        found.append({**base, "kind": "date", "start": p[0], "end": p[1], "feature": feature})
+    if (d := duration_days(q)) and not re.search(r"\bevery (?:\w+ )?(?:day|week|month|hour)|\byears? of experience\b", q, re.I):
+        found.append({**base, "kind": "duration", "days": d, "feature": feature})
+    if feature and any(f.get("feature") for f in found):
+        topic = base["topic"] or topic_of(q)
+        for f in found:
+            f["topic"] = topic
+        found.append({**base, "kind": "built", "topic": topic})
+    return found
