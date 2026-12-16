@@ -193,7 +193,7 @@ def test_merkle_proofs(n):
 def sealed():
     led, ctx = history([0, 1])
     ctx.update(head="1", root="0", candidate="Author A")
-    f = {"n": 0, "quote": "2 commits", "verdict": "consistent", "explanation": "2 commits", "citations": ["F1"],
+    f = {"n": 0, "kind": "date", "quote": "2 commits", "verdict": "consistent", "explanation": "2 commits", "citations": ["F1"],
          "facts": [{"id": "F1", "text": "2 commits", "evidence": ["C1", "C2"]}], "decision": None}
     return {"ledger": led, "ctx": ctx, "findings": [f], "overview": {"source": "demo"}, "at": "2026-01-01T00:00:00Z", "model": "m"}
 
