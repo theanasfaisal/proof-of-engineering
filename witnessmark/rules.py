@@ -1,7 +1,7 @@
 """Verdicts that code can decide, decided by code.
 
-The model reads language and chooses what to look at. Dates, durations, counts and shares are
-settled here, and the model's verdict is rejected if it disagrees.
+The model reads language and code. Dates, durations, counts and shares are settled here, and the
+sentence the reader sees is the one written here, so the model has no chance to get a number wrong.
 
 proven       an outside party confirms it
 consistent   the record agrees, but the record is the claimant's own word
@@ -118,7 +118,7 @@ def decide(claim: dict, ctx: dict) -> dict | None:
     if kind == "share":
         want = claim.get("number")
         if not ctx.get("candidate"):
-            return None
+            return {"verdict": "not_found", "reason": "This claim is about one person. Choose which author the candidate is, then check again."}
         by = authorship(ctx["commits"])
         n, l = by.get(ctx["candidate"], (0, 0))
         N, T = sum(v[0] for v in by.values()), sum(v[1] for v in by.values())

@@ -2,8 +2,9 @@
 
   intake       collectors fill the ledger; brackets and warning signs are computed (no model)
   plan         the model splits the statement into checkable claims; code verifies every quotation
-  investigate  per claim, the model picks tools and reads facts, then writes a finding
-  check        code rejects findings with bad citations, stray numbers or wrong arithmetic
+  investigate  dates, counts and shares: code works out the answer and writes the sentence
+               things that were built: the model picks tools, reads facts and writes a finding
+  check        code rejects findings with bad citations, stray numbers or someone else's code
   second look  for claims about what was built, a fresh model call sees only the cited facts
   report       a person reviews every finding before anything is signed
 """
@@ -101,6 +102,14 @@ verdict:
 explanation: one or two plain sentences for a hiring manager. Use only numbers and dates that appear in the facts you cite. Do not mention fact ids. Do not accuse anyone.
 question: one friendly, open question to ask the candidate about this claim in an interview."""
 
+QUESTION_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["question"], "properties": {"question": {"type": "string"}}}
+ASK = """A candidate said: "{quote}"
+What the repository shows: {reason}
+
+Write one friendly, open interview question that lets them explain this in their own words. Do not accuse them, do not hint at an answer and do not state any number or date."""
+QUESTIONS = {"duration": "Could you walk me through the timeline, from the first line of code to the last?", "date": "When did you start on this, and what did the first version do?",
+             "count": "How did you split the work into commits?", "share": "Who else worked on this, and how did you divide it?"}
+
 SECOND = {"type": "object", "additionalProperties": False, "required": ["answer", "why"], "properties": {
     "why": {"type": "string"}, "answer": {"type": "string", "enum": ["yes", "partly", "no"]}}}
 
@@ -191,6 +200,17 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
                  "question": "Do you have a link to the official results or a certificate for this?" if claim["kind"] == "external" else ""}
             return _done(n, claim, f, box, trail, rejected, emit, sp, None)
 
+        if rule:        # arithmetic, so the model is not asked for the verdict or for the sentence
+            if claim.get("feature"):
+                use("search_commits", {"query": claim["topic"]})
+            use(REQUIRED[claim["kind"]], {})
+            f = {"verdict": rule["verdict"], "explanation": rule["reason"], "citations": checker.sources(rule["reason"], box), "written_by": "rules"}
+            with span("write question", "CHAIN", claim["reads"]) as g:
+                q = llm.ask_json([{"role": "user", "content": ASK.format(quote=claim["reads"], reason=red.hide(rule["reason"]))}], QUESTION_SCHEMA).get("question", "")
+                f["question"] = checker.check_question(q, claim["quote"] + " " + rule["reason"]) or QUESTIONS[claim["kind"]]
+                g.out({"drafted": q, "used": f["question"]})
+            return _done(n, claim, f, box, trail, rejected, emit, sp, None)
+
         msgs = [{"role": "system", "content": INVESTIGATOR},
                 {"role": "user", "content": f'Claim: "{claim["reads"]}"\nKind: {claim["kind"]}. Topic: {claim.get("topic") or "none"}.'
                  + (" The claim is about the candidate personally." if claim["who"] == "me" else " The claim is about the whole team.")}]
@@ -209,19 +229,11 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
                 out = "You already called this. Use the facts you have." if sig in used else use(c.function.name, args)
                 used.add(sig)
                 msgs.append({"role": "tool", "tool_call_id": c.id, "content": out})
-        if check:
-            if claim.get("feature"):
-                use("search_commits", {"query": claim["topic"]})
-            need = REQUIRED.get(claim["kind"])
-            if need and need not in {t["tool"] for t in trail}:
-                use(need, {})
-            if claim["kind"] == "built" and not any(t["tool"] == "search_code" for t in trail) and claim.get("topic"):
-                use("search_code", {"query": claim["topic"]})
+        if check and claim.get("topic") and not any(x["kind"] == "code" for x in box.facts.values()):
+            use("search_code", {"query": claim["topic"]})
 
         facts = "\n".join(f"[{k}] {f['text']}" for k, f in box.facts.items()) or "(no tool found anything)"
         ask = [{"role": "system", "content": INVESTIGATOR}, {"role": "user", "content": WRITE.format(quote=claim["reads"], facts=facts)}]
-        if rule:
-            ask[1]["content"] += f"\n\nThe dates and counts have already been worked out for you: {rule['reason']}"
         f = {}
         for attempt in range(1 + (MAX_REWRITES if check else 0)):
             f = llm.ask_json(ask, FINDING_SCHEMA)
@@ -229,18 +241,18 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
             if not check:
                 break
             with span("check finding", "GUARDRAIL", f) as g:
-                probs = checker.check_finding(f, claim, box, rule)
+                added = checker.complete_citations(f, box)
+                probs = checker.check_finding(f, claim, box)
                 if not probs and claim["kind"] == "built" and f["verdict"] in ("proven", "consistent"):
                     probs = second_look(claim, [box.facts[c] for c in f["citations"]])
-                g.out(probs or "passed")
+                g.out(probs or ("passed" + (f", after adding the source {', '.join(added)}" if added else "")))
             if not probs:
                 break
             rejected.append({"draft": f.get("explanation", ""), "verdict": f.get("verdict"), "problems": probs})
             emit({"type": "reject", "claim": n, "draft": f.get("explanation", ""), "problems": probs})
             ask += [{"role": "assistant", "content": json.dumps(f)}, {"role": "user", "content": "That finding was rejected:\n- " + "\n- ".join(probs) + "\nWrite it again."}]
         else:
-            f = fallback(claim, rule, box)
-        f["basis"] = rule["reason"] if rule else ""
+            f = fallback()
         cited = [box.facts[c] for c in f.get("citations", []) if c in box.facts]
         score = checker.faithfulness(f.get("explanation", ""), cited) if cited else None
         return _done(n, claim, f, box, trail, rejected, emit, sp, score)
@@ -257,12 +269,8 @@ def second_look(claim, cited) -> list:
     return []
 
 
-def fallback(claim, rule, box) -> dict:
-    """The model failed the checker every time. Code writes a plain finding and flags it for a person."""
-    if rule:
-        cites = [k for k, x in box.facts.items() if x["kind"] in ("witness", "record")][:4]
-        return {"verdict": rule["verdict"], "explanation": rule["reason"], "citations": cites, "written_by": "rules",
-                "question": "Could you walk me through the timeline of this project?"}
+def fallback() -> dict:
+    """The model failed the checker every time, so nothing is concluded and a person is asked to look."""
     return {"verdict": "not_found", "explanation": "The agent could not support a conclusion on this claim from the evidence it found. Please look at it yourself.",
             "citations": [], "written_by": "rules", "needs_person": True, "question": "Could you show me where this lives in the code?"}
 
@@ -271,7 +279,7 @@ def _done(n, claim, f, box, trail, rejected, emit, sp, score):
     out = {"n": n, "quote": claim["quote_shown"], "kind": claim["kind"], "who": claim["who"], "verdict": f.get("verdict", "not_found"),
            "explanation": f.get("explanation", ""), "question": f.get("question", ""), "citations": [c for c in f.get("citations", [])],
            "facts": list(box.facts.values()), "trail": trail, "rejected": rejected, "written_by": f.get("written_by", "model"),
-           "needs_person": bool(f.get("needs_person")), "basis": f.get("basis", ""), "faithfulness": None if score is None else f"{score:.2f}", "decision": None}
+           "needs_person": bool(f.get("needs_person")), "faithfulness": None if score is None else f"{score:.2f}", "decision": None}
     sp.out({k: out[k] for k in ("verdict", "explanation", "citations", "faithfulness")})
     sp.set_attribute("witnessmark.verdict", out["verdict"])
     sp.set_attribute("witnessmark.rejections", len(rejected))

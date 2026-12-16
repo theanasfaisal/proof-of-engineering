@@ -1,7 +1,7 @@
 """The checker. It stands between the model and the report, and the model cannot talk its way past it.
 
 A finding is returned to the model, with the reason, when it cites a fact it was never given, states a
-number that is not in its sources, or reaches a verdict that the arithmetic does not support.
+number that is not in its sources, or credits the candidate with somebody else's code.
 """
 import os
 import re
@@ -15,7 +15,7 @@ warnings.filterwarnings("ignore", message=".*NLI model not available.*")
 WORDS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
 WORDS |= {"a": 1, "an": 1, "couple": 2, "single": 1, "thirty": 30, "forty": 40, "fifty": 50, "hundred": 100}
 MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
-ACCUSING = re.compile(r"\b(fraud\w*|fak(e|ed|ing)|l(ied|ying|iar)|cheat\w*|dishonest\w*|forg(ed|ery)|fabricat\w*|decei\w*)\b", re.I)
+ACCUSING = re.compile(r"\b(fraud\w*|fak(e|ed|ing)|l(ie|ies|ied|ying|iars?)|cheat\w*|dishonest\w*|forg(ed|ery)|fabricat\w*|decei\w*)\b", re.I)
 UNIT_DAYS = {"hour": 1 / 24, "day": 1, "night": 1, "week": 7, "fortnight": 14, "month": 30.4, "year": 365, "weekend": 2}
 
 
@@ -57,8 +57,50 @@ def check_plan(claims: list, source: str) -> tuple[list, list]:
     return refine(good), problems
 
 
-def check_finding(f: dict, claim: dict, box, rule: dict | None) -> list:
-    """-> list of problems, empty when the finding may stand."""
+def _missing(text: str, allowed: str) -> tuple[set, set]:
+    return numbers(text) - numbers(allowed), months(text) - months(allowed)
+
+
+def complete_citations(f: dict, box) -> list:
+    """The model often takes a date from one fact and cites a neighbour about the same commit. When a fact
+    it was given holds the missing number, and shares evidence with a fact it did cite, add that fact.
+    -> ids added. A number found nowhere is still refused."""
+    cites, added = [c for c in dict.fromkeys(f.get("citations") or []) if c in box.facts], []
+    ground = {e for c in cites for e in box.facts[c]["evidence"]}
+    for k, x in box.facts.items():
+        n, m = _missing(f.get("explanation", ""), " ".join(box.facts[c]["text"] for c in cites + added))
+        if not n and not m:
+            break
+        if k not in cites and ground & set(x["evidence"]) and (n & numbers(x["text"]) or m & months(x["text"])):
+            added.append(k)
+    f["citations"] = list(f.get("citations") or []) + added
+    return added
+
+
+def sources(text: str, box, most=4) -> list:
+    """For a sentence written by code: the facts that show its numbers, fewest first."""
+    facts = {k: x for k, x in box.facts.items() if x["kind"] in ("witness", "record")}
+    picked = []
+    for _ in range(most):
+        n, m = _missing(text, " ".join(facts[k]["text"] for k in picked))
+        gain = lambda k: len(n & numbers(facts[k]["text"])) + len(m & months(facts[k]["text"]))
+        best = max((k for k in facts if k not in picked), key=gain, default=None)
+        if best is None or (picked and not gain(best)):
+            break
+        picked.append(best)
+    # Claims about dates always show what outsiders know about them.
+    return sorted(picked + [k for k in facts if facts[k]["kind"] == "witness" and k not in picked][:max(0, most - len(picked))], key=lambda k: int(k[1:]))
+
+
+def check_question(q: str, allowed: str) -> str:
+    """A follow-up question may not smuggle in a number, a month or an accusation."""
+    n, m = _missing(q, allowed)
+    return "" if n or m or ACCUSING.search(q) or not q.strip().endswith("?") else q.strip()
+
+
+def check_finding(f: dict, claim: dict, box) -> list:
+    """Checks a finding the model wrote, which is always about something that was built: dates, counts
+    and shares are settled in rules.py. -> list of problems, empty when the finding may stand."""
     probs, facts = [], box.facts
     cites = [c for c in dict.fromkeys(f.get("citations") or [])]
     ghosts = [c for c in cites if c not in facts]
@@ -78,9 +120,7 @@ def check_finding(f: dict, claim: dict, box, rule: dict | None) -> list:
         probs.append("Your explanation names a month that is not in the facts you cited.")
     if ACCUSING.search(text) or ACCUSING.search(f.get("question", "")):
         probs.append("Describe what the evidence shows. Do not accuse anyone.")
-    if rule and v != rule["verdict"]:
-        probs.append(f"The verdict must be '{rule['verdict']}': {rule['reason']}")
-    if not rule and v in ("proven", "consistent"):
+    if v in ("proven", "consistent"):
         code = [x for x in cited if x["kind"] in ("code", "file")]
         if not code:
             probs.append("Cite at least one fact about code or files that shows this was built.")
@@ -90,7 +130,7 @@ def check_finding(f: dict, claim: dict, box, rule: dict | None) -> list:
             ids = {e for x in code for e in x["evidence"]}
             if not any(c["id"] in ids and c.get("signed") for c in box.ctx["commits"]):
                 probs.append("Use 'consistent', not 'proven': author names in git are typed by the author.")
-    if not rule and v == "contradicted" and not any(x["kind"] in ("code", "record", "witness") for x in cited):
+    if v == "contradicted" and not any(x["kind"] in ("code", "record", "witness") for x in cited):
         probs.append("A contradiction needs a fact that conflicts with the claim. If you only failed to find it, use 'not_found'.")
     return probs
 

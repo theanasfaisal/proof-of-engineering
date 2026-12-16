@@ -101,21 +101,40 @@ def finding(**k):
 ])
 def test_checker_catches(change, expect):
     _, ctx = history([0])
-    probs = checker.check_finding(finding(**change), claim(quote="more than 20 commits"), Box(ctx, F1=("24 commits on 18 days", "code")), None)
+    probs = checker.check_finding(finding(**change), claim(quote="more than 20 commits"), Box(ctx, F1=("24 commits on 18 days", "code")))
     assert (not probs) if expect is None else any(expect in p for p in probs), probs
 
 
-def test_checker_overrules_wrong_arithmetic():
+def test_a_date_from_a_neighbouring_fact_is_cited_not_refused():
+    """Found in a trace: a correct finding was thrown away because its date came from an uncited fact."""
     _, ctx = history([0])
-    rule = {"verdict": "contradicted", "reason": "The record runs 19 days."}
-    assert any("must be 'contradicted'" in p for p in checker.check_finding(finding(), claim(quote="20 commits"), Box(ctx, F1=("24 commits", "record")), rule))
+    box = Box(ctx, F1=("C11 by the candidate on 8 Nov 2026: Map projection", "code"), F2=("C11 adds lines such as: function project", "code"))
+    f = finding(citations=["F2"], explanation="The candidate added the projection on 8 Nov 2026.")
+    assert checker.complete_citations(f, box) == ["F1"] and not checker.check_finding(f, claim(quote="the map projection"), box)
+    box.facts["F1"]["evidence"] = ["C40"]       # a date about some other commit is not a source for this one
+    f = finding(citations=["F2"], explanation="The candidate added the projection on 8 Nov 2026.")
+    assert checker.complete_citations(f, box) == [] and checker.check_finding(f, claim(quote="the map projection"), box)
+
+
+def test_code_written_findings_cite_every_number():
+    _, ctx = history([0])
+    box = Box(ctx, F1=("15 commits on 9 different days, from 3 Nov 2026 to 22 Nov 2026, a span of 19 days", "record"),
+              F2=("The first commit C1 is dated 3 Nov 2026", "witness"), F3=("app.js line 4", "code"))
+    reason = "The record runs 19 days, from 3 Nov 2026 to 22 Nov 2026."
+    cites = checker.sources(reason, box)
+    assert "F1" in cites and "F3" not in cites and not checker.numbers(reason) - checker.numbers(" ".join(box.facts[c]["text"] for c in cites))
+
+
+@pytest.mark.parametrize("q,ok", [("How did you plan it?", True), ("Why did you lie about it?", False), ("What happened on 9 May?", False), ("Tell me more.", False)])
+def test_questions_carry_no_accusation_or_new_number(q, ok):
+    assert bool(checker.check_question(q, "I built it in 4 days")) is ok
 
 
 def test_credit_for_someone_elses_code_is_refused():
     _, ctx = history([0])
     ctx["candidate"] = "Author B"
     box = Box(ctx, F1=("kalman.js line 1, written by Author A in C13", "code"))
-    assert any("None of the cited code" in p for p in checker.check_finding(finding(explanation="It exists."), claim(quote="I wrote the filter", who="me"), box, None))
+    assert any("None of the cited code" in p for p in checker.check_finding(finding(explanation="It exists."), claim(quote="I wrote the filter", who="me"), box))
 
 
 def test_plan_quotes_must_be_real():

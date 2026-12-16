@@ -182,12 +182,11 @@ function finding(box, f) {
   box.innerHTML = `
     <div><p class="verdict ${f.verdict}"><svg viewBox="0 0 26 26" aria-hidden="true">${GLYPH[f.verdict]}</svg>${LABEL[f.verdict]}</p><p class="quote">Claim ${f.n + 1} of ${total}: ${esc(f.quote)}</p></div>
     <p class="said">${esc(f.explanation)}</p>
-    ${f.basis && f.basis !== f.explanation ? `<p><b>Worked out by code:</b> ${esc(f.basis)}</p>` : ""}
     ${cited.length ? `<div><h3 style="margin-bottom:8px">Sources</h3><ul class="facts">${cited.map(fact).join("")}</ul></div>` : ""}
     ${f.question ? `<div><h3>Ask them</h3><p class="ask">${esc(f.question)}</p></div>` : ""}
     ${f.rejected.length ? `<details><summary>The checker sent back ${f.rejected.length} draft${f.rejected.length > 1 ? "s" : ""}</summary>${f.rejected.map((r) => `<div class="sent"><s>${esc(r.draft)}</s><ul>${r.problems.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></div>`).join("")}</details>` : ""}
     ${rest.length ? `<details><summary>${rest.length} other fact${rest.length > 1 ? "s" : ""} it looked at</summary><ul class="facts" style="margin-top:8px">${rest.map(fact).join("")}</ul></details>` : ""}
-    <p class="small muted">${f.written_by === "model" ? "Written by the model and passed by the checker" : "Written by code"}${f.faithfulness ? `. Future AGI faithfulness score: ${f.faithfulness}` : ""}</p>
+    <p class="small muted">${f.written_by === "model" ? "Written by the model and passed by the checker" : "Worked out and written by code, not by the model"}${f.faithfulness ? `. Future AGI faithfulness score: ${f.faithfulness}` : ""}</p>
     <div class="decide"><h3>Your decision</h3>
       ${d ? `<p class="done-note">${d.verdict === f.verdict ? "You agreed" : `You changed this to "${LABEL[d.verdict]}"`}${d.note ? `: ${esc(d.note)}` : ""}</p>` : ""}
       <div class="row"><button class="btn ${d ? "" : "main"}" id="agree">Agree</button>
