@@ -44,9 +44,9 @@ def score_case(case, result, checker):
     return rows, shipped
 
 
-def run(name, check, only=None):
+def run(name, check, only=None, cases_file="cases.json"):
     from witnessmark import agent, checker
-    cases = [c for c in json.loads((ROOT / "evals" / "cases.json").read_text(encoding="utf8")) if not only or c["id"] in only]
+    cases = [c for c in json.loads((ROOT / "evals" / cases_file).read_text(encoding="utf8")) if not only or c["id"] in only]
     part = ROOT / "data" / f"eval-{name}.partial.json"      # an interrupted run picks up where it stopped
     done, prepared = json.loads(part.read_text(encoding="utf8")) if part.exists() and not only else [], {}
     for c in cases:
@@ -65,7 +65,7 @@ def run(name, check, only=None):
         if not only:
             part.write_text(json.dumps(done, ensure_ascii=False), encoding="utf8")
     from witnessmark.llm import model as current
-    res = {"name": name, "checker": check, "model": current(), "summary": summary(done), "cases": done}
+    res = {"name": name, "checker": check, "model": current(), "cases_file": cases_file, "summary": summary(done), "cases": done}
     OUT.mkdir(exist_ok=True)
     if not only:
         (OUT / f"{name}.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf8")
@@ -90,10 +90,11 @@ if __name__ == "__main__":
     ap.add_argument("--name", default="latest")
     ap.add_argument("--no-checker", action="store_true")
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--cases", default="cases.json", help="heldout.json holds statements written after the agent was frozen")
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()
     if a.report:
         from report import build
         build()
     else:
-        run(a.name, not a.no_checker, a.only)
+        run(a.name, not a.no_checker, a.only, a.cases)
