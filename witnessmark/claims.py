@@ -148,6 +148,21 @@ def complete(statement: str, have: list) -> tuple[list, list]:
     return add, skipped
 
 
+GENERIC = set("i ui ux api cad ai ml cli sdk mvp pc id it qa os app web team author".split()) | {d + "day" for d in "mon tues wednes thurs fri satur sun".split()}
+
+
+def names_in(quote: str) -> list:
+    """Technologies and products a claim names: PostgreSQL, OAuth, HTTP/2, Stripe. Words that merely
+    start the sentence do not count, unless they have a capital or a digit further in."""
+    out, words = [], re.findall(r"[A-Za-z][\w+#./-]*", quote)
+    for i, w in enumerate(words):
+        w = w.rstrip("./-")
+        inner = bool(re.search(r"[A-Z0-9#+]", w[1:]))
+        if (inner or (w[0].isupper() and i)) and w.lower() not in GENERIC and w.lower()[:3] not in MONTHS and not re.match(r"[A-Z]$", w):
+            out.append(w)
+    return list(dict.fromkeys(out))
+
+
 def _topic(given: str, part: str, whole: bool) -> str:
     """Keep the model's search word when it really comes from this piece of the sentence."""
     given = re.sub(r"[^\w\s./+#-]", "", given).strip()

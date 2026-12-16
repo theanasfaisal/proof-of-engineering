@@ -26,6 +26,11 @@ SCHEMAS = [
 ]
 
 
+LANGUAGES = {"python": ".py", "rust": ".rs", "javascript": (".js", ".jsx", ".mjs"), "typescript": (".ts", ".tsx"), "java": ".java", "go": ".go", "golang": ".go", "swift": ".swift",
+             "kotlin": ".kt", "ruby": ".rb", "php": ".php", "html": ".html", "css": (".css", ".scss"), "sql": ".sql", "c++": (".cpp", ".cc", ".hpp"), "c#": ".cs", "dart": ".dart",
+             "scala": ".scala", "julia": ".jl", "lua": ".lua", "arduino": ".ino", "matlab": ".m", "verilog": ".v", "bash": ".sh"}
+ALIASES = {"postgresql": ["postgres"], "mongodb": ["mongo"], "kubernetes": ["kubernetes", "k8s"]}
+MANIFEST = re.compile(r"(^|/)(package\.json|requirements[\w.-]*\.txt|pyproject\.toml|setup\.(py|cfg)|Cargo\.toml|go\.mod|pom\.xml|build\.gradle(\.kts)?|Gemfile|composer\.json|Dockerfile|docker-compose\.ya?ml|[\w.-]+\.(prisma|tf))$")
 STOP = set("the and for with our its that this from into when then also whole entire all own new using use uses can will which while over more than was were has have had are not "
            "made make built build wrote write written added adds did does done created designed implemented developed app project code coding system feature support supports supported "
            "includes included who what where how after before first one two through like such they them their team tool job part".split())
@@ -48,9 +53,13 @@ def stems(text: str) -> list:
     return list(dict.fromkeys(out))[:8]
 
 
+def words_apart(text: str) -> str:
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", text)       # TelemetryParser -> Telemetry Parser
+
+
 def found(words: list, text: str) -> set:
     """Which stems begin a word, or a part of a camelCase name. 'rust' is not found in 'SecTrustCopy'."""
-    parts = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", text).lower()
+    parts = words_apart(text).lower()
     joined = text.lower()
     return {w for w in words if re.search(rf"(?<![a-z]){re.escape(w)}", parts) or re.search(rf"(?<![a-z]){re.escape(w)}", joined)}
 
@@ -175,6 +184,50 @@ class Toolbox:
         if added:
             out.append(self.fact(f"{c['id']} adds lines such as: {' | '.join(added)[:420]}", [c["id"]], "code"))
         return out
+
+    def find_name(self, name: str) -> str:
+        """Where a named technology appears: "code" (source, file names or package manifests), "title" (only in
+        a commit title, which is just a statement) or "". For a personal claim it also looks for a line that
+        the candidate touched. Run by code, not by the model."""
+        ext = LANGUAGES.get(name.lower())
+        if ext:
+            files = [f for f in git(self.ctx["repo"], "ls-tree", "-r", "--name-only", "HEAD").splitlines() if f.lower().endswith(ext) and not NOT_AUTHORED.search(f)]
+            if files:
+                self.fact(f"{len(files)} files here are written in {name}, for example {files[0]}", [], "code")
+            return "code" if files else ""
+        # NextAuth also matches next-auth, and HTTP/2 matches http2.
+        split = lambda n: [b for b in re.split(r"[-_./ ]+|(?<=[a-z])(?=[A-Z])|(?<=[A-Za-z])(?=\d)", n) if b]
+        pattern = "(" + "|".join(r"[-_./ ]?".join(re.escape(b) for b in split(n)) for n in ALIASES.get(name.lower(), [name])) + ")"
+        starts = re.compile(rf"(?<![A-Za-z]){pattern}", re.I)
+        hit = lambda t: starts.search(t) or starts.search(words_apart(t))
+        raw = git(self.ctx["repo"], "grep", "-n", "-i", "-I", "-E", "--max-count=3", "-e", pattern, "HEAD", check=False)
+        rows = [r for r in (h.split(":", 3) for h in raw.splitlines()[:4000]) if len(r) == 4 and hit(r[1] + " " + r[3]) and not NOT_AUTHORED.search(r[1])]
+        rows = [r for r in rows if CODE.search(r[1])][:12] + [r for r in rows if MANIFEST.search(r[1])][:3]
+        hits = []
+        for _, path, line, text in rows[:12]:
+            sha = git(self.ctx["repo"], "blame", "-l", "-L", f"{line},{line}", "HEAD", "--", path, check=False).split(" ", 1)[0].lstrip("^")
+            c = self.ctx["by_sha"].get(sha) or next((v for k, v in self.ctx["by_sha"].items() if sha and k.startswith(sha)), None)
+            if c:
+                hits.append((f"{path} line {line}, written by {self._who(c)} in {c['id']}: {text.strip()[:120]}", c))
+        where = "code" if hits else ""
+        if not where:
+            paths = [f for f in git(self.ctx["repo"], "ls-tree", "-r", "--name-only", "HEAD").splitlines() if hit(f) and not NOT_AUTHORED.search(f)]
+            if paths:
+                self.fact(f"The repository holds {len(paths)} files named after {name}, for example {paths[0]}", [], "code")
+                where = "code"
+        title = lambda c: (c["message"].splitlines() or [""])[0]
+        for c in self.ctx["commits"]:
+            if len(hits) < 18 and (m := starts.search(title(c))):      # show the words around the match, not just the start of a long title
+                at = max(0, m.start() - 60) if m.end() > 110 else 0
+                hits.append((f"{c['id']} by {self._who(c)} on {day(c['time'])}: {'...' if at else ''}{title(c)[at:at + 130]}", c))
+        if self.claim.get("who") == "me" and (cand := self.ctx.get("candidate")) and hits and not any(c["author"] == cand for _, c in hits):
+            touched = git(self.ctx["repo"], "log", "HEAD", "-i", "--format=%H", "-E", f"-G{pattern}", check=False).split()
+            c = next((c for sha in touched if (c := self.ctx["by_sha"].get(sha)) and c["author"] == cand), None)
+            if c:
+                hits.insert(0, (f"{c['id']} by the candidate on {day(c['time'])} changed lines that mention {name}: {title(c)[:90]}", c))
+        for text, c in self._first_mine(hits, 3):
+            self.fact(text, [c["id"]], "code")
+        return where or ("title" if hits else "")
 
     def t_search_files(self, query=""):
         hits = rank(self.led.kind("message", "cad", "telemetry"), stems(query), lambda i: i["summary"])

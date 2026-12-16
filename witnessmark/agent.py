@@ -244,6 +244,17 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
             for name in ("search_commits", "search_code", *(["search_files"] if led.kind("message", "cad", "telemetry") else [])):
                 use(name, {"query": claim["quote"]})
 
+            # A claim that names PostgreSQL needs PostgreSQL in the evidence, not just something about storage.
+            missing = []
+            with span("look for names", "GUARDRAIL", claim["quote"]) as g:
+                names = claim_rules.names_in(claim["quote"])
+                where = {x: box.find_name(x) for x in names}
+                missing = [x for x in names if where[x] != "code"]
+                g.out(where)
+            if missing:
+                f = absent(claim, box, "", missing)
+                return _done(n, claim, f, box, trail, rejected, emit, sp, None)
+
         shown = [x for _, x in tools.rank(list(box.facts.values()), words, lambda x: x["text"])] if check else []
         shown += [x for x in box.facts.values() if x not in shown]
         facts = "\n".join(f"[{x['id']}] {x['text']}" for x in shown[:14]) or "(no tool found anything)"
@@ -257,7 +268,7 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
             if f.get("verdict") == "not_found":
                 f = absent(claim, box, f.get("question", ""))
                 break
-            f["citations"], f["explanation"] = checker.resolve(f.get("citations") or [], box), checker.without_line_numbers(f.get("explanation", ""))
+            f["citations"], f["explanation"] = checker.resolve(f.get("citations") or [], box), checker.tidy(f.get("explanation", ""))
             with span("check finding", "GUARDRAIL", f) as g:
                 added = checker.complete_citations(f, box)
                 probs = checker.check_finding(f, claim, box) or second_look(claim, [box.facts[c] for c in f["citations"]])
@@ -274,7 +285,7 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
         return _done(n, claim, f, box, trail, rejected, emit, sp, score)
 
 
-def absent(claim, box, question) -> dict:
+def absent(claim, box, question, missing=()) -> dict:
     """The model says it is not there, or could not support a finding. Code decides what may be said about
     that, because a wrong "this does not exist" is as unfair to a person as a wrong accusation."""
     best = tools.rank([x for x in box.facts.values() if x["kind"] in ("code", "file")], tools.stems(claim["quote"]), lambda x: x["text"])
@@ -283,6 +294,10 @@ def absent(claim, box, question) -> dict:
     own = {k: x for k, x in code.items() if not personal or "the candidate" in x["text"]}
     out = {"verdict": "not_found", "citations": [], "written_by": "rules",
            "question": checker.check_question(question, claim["quote"]) or "Could you show me where this lives in the code?"}
+    if missing:
+        told = {k: x for k, x in code.items() if tools.found([missing[0].lower()], x["text"])}
+        said = " It comes up only in a commit title." if told else ""
+        return {**out, "citations": list(told)[:2], "explanation": f"Nothing in the code or the package files mentions {' or '.join(missing)}.{said}", "question": f"Where does {missing[0]} come in? Could you show me that part?"}
     if own and not second_look(claim, list(own.values())[:6], strict=True):
         ids = [k for k in own][:3]
         where = sorted({e for k in ids for e in own[k]["evidence"]}, key=lambda e: int(e[1:]))

@@ -323,8 +323,27 @@ def test_a_history_too_long_to_read_is_not_judged():
     assert rules.decide(claim(kind="count", quote="5000 commits", number=5000, unit="commits"), ctx)["verdict"] == "not_found"
 
 
+def test_names_in_a_claim():
+    """Found in a trace: 'notes are stored in PostgreSQL' was approved on evidence about notes and storage."""
+    assert claims.names_in("Notes are stored in PostgreSQL") == ["PostgreSQL"]
+    assert claims.names_in("The library supports HTTP/2") == ["HTTP/2"]
+    assert claims.names_in("I also added OAuth login for the pilots in March") == ["OAuth"]
+    assert claims.names_in("Payments run on Stripe") == ["Stripe"] and claims.names_in("Designed the live telemetry page") == []
+
+
+def test_names_are_looked_up_in_the_repository():
+    repo = Path(__file__).resolve().parent.parent
+    led = Ledger()
+    from witnessmark import collect
+    ctx = collect.collect_git(led, repo)
+    ctx["candidate"] = None
+    box = tools.Toolbox(led, ctx, claim(quote="x", who="team"))
+    assert box.find_name("OpenTimestamps") == box.find_name("FastAPI") == box.find_name("Python") == "code"
+    assert not box.find_name("Cobolscript" + "9000") and not box.find_name("Haskell" + "Stack")
+
+
 def test_line_numbers_are_dropped():
-    assert checker.without_line_numbers("The code in server/a.js (lines 3, 10, and 14) and b.js line 1 shows it.") == "The code in server/a.js and b.js shows it."
+    assert checker.tidy("The code in server/a.js (lines 3, 10, and 14) and b.js line 1 (F9, F2) shows it.") == "The code in server/a.js and b.js shows it."
 
 
 def test_old_records_survive_a_refused_request(tmp_path, monkeypatch):

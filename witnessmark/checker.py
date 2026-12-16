@@ -74,8 +74,9 @@ def resolve(cites: list, box) -> list:
     return list(dict.fromkeys(out))
 
 
-def without_line_numbers(text: str) -> str:
-    """Line numbers mean nothing to a recruiter, and models muddle them."""
+def tidy(text: str) -> str:
+    """Line numbers and fact ids mean nothing to a recruiter, and models muddle them."""
+    text = re.sub(r"\s*[(\[]F\d+(?:(?:,| and|, and)\s*F\d+)*[)\]]", "", text)
     text = re.sub(r"\s*\(?\b(?:on |at |in )?lines? \d+(?:(?:,| and|, and| to|-|–)\s*\d+)*\)?", "", text)
     return re.sub(r"\s+([.,;])", r"\1", text).strip()
 
