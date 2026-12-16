@@ -28,7 +28,7 @@ Do not trust the date. Bracket it with witnesses who have no reason to lie.
 
 If the date on a commit falls outside its window, the date is impossible. The name comes from the marks a machinist reads on a part to tell how it was really made.
 
-**Does it hold up on real projects?** We ran the date check over 14,739 commits from 10 public repositories. It flagged none of them wrongly. When the same histories were shifted back by 7 days, it caught all 10. These are repositories that pin package versions. Without a lockfile the check has less to work with, and the report says so.
+**Does it hold up on real projects?** We ran the date check over 18,408 commits from 10 public repositories. It flagged none of them wrongly. When the same histories were shifted back by 7 days, it caught all 10. These are repositories that pin package versions. Without a lockfile the check has less to work with, and the report says so.
 
 ## What the agent does
 

@@ -14,7 +14,7 @@
   },
   {
    "repo": "pallets/flask",
-   "commits": 4000,
+   "commits": 5566,
    "bounded": 641,
    "falsely_accused": 0,
    "caught": {
@@ -54,22 +54,22 @@
    "bounded": 209,
    "falsely_accused": 0,
    "caught": {
-    "7": 79,
-    "30": 160,
-    "90": 208,
+    "7": 207,
+    "30": 209,
+    "90": 209,
     "180": 209
    }
   },
   {
    "repo": "tiangolo/asyncer",
    "commits": 966,
-   "bounded": 784,
+   "bounded": 947,
    "falsely_accused": 0,
    "caught": {
-    "7": 128,
-    "30": 327,
-    "90": 426,
-    "180": 555
+    "7": 492,
+    "30": 581,
+    "90": 611,
+    "180": 741
    }
   },
   {
@@ -90,10 +90,10 @@
    "bounded": 748,
    "falsely_accused": 0,
    "caught": {
-    "7": 67,
-    "30": 118,
-    "90": 206,
-    "180": 447
+    "7": 300,
+    "30": 562,
+    "90": 685,
+    "180": 741
    }
   },
   {
@@ -110,18 +110,18 @@
   },
   {
    "repo": "future-agi/ai-evaluation",
-   "commits": 4000,
-   "bounded": 3341,
+   "commits": 6103,
+   "bounded": 6101,
    "falsely_accused": 0,
    "caught": {
-    "7": 368,
-    "30": 3147,
-    "90": 3235,
-    "180": 3239
+    "7": 301,
+    "30": 4553,
+    "90": 6073,
+    "180": 6078
    }
   }
  ],
- "commits": 14739,
+ "commits": 18408,
  "falsely_accused": 0,
  "repos_caught": {
   "7": 10,

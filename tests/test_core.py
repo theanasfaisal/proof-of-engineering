@@ -279,6 +279,7 @@ def test_search_matches_word_starts_and_ranks_rare_words():
     assert tools.stems("The ground station logs every frame to disk") == ["ground", "station", "log", "every", "frame", "disk"]
     assert tools.found(["rust"], "SecTrustCopyAnchorCertificates") == set() and tools.found(["rust"], "RUST_LOG=1") == {"rust"}
     assert tools.found(["parser"], "new TelemetryParser(") == {"parser"}
+    assert tools.found(tools.stems("resynchronisation authentication"), "// resync on noise, then auth") == set(tools.stems("resynchronisation authentication"))
     hits = tools.rank(["log a", "log b", "log c", "log every frame to disk"], ["log", "disk"], lambda t: t)
     assert hits[0][1] == "log every frame to disk"
 
@@ -315,6 +316,13 @@ def test_protected_traits(text, kind):
 def test_a_bare_duration_is_about_all_of_the_work():
     assert [c["kind"] for c in claims.refine([{"quote": "Built over a weekend"}])] == ["duration"]
     assert {c["kind"] for c in claims.refine([{"quote": "I added login in March 2025"}])} == {"date", "built"}
+
+
+@pytest.mark.parametrize("quote", ["The first commit landed in August 2026", "Work began in August 2026", "It dates back to August 2026"])
+def test_a_start_date_speaks_only_about_the_start(quote):
+    """Found by the second held-out set: a true start date was contradicted because the project went on for years."""
+    _, ctx = history([0, 60, 150])
+    assert rules.decide(claims.refine([{"quote": quote}])[0], ctx)["verdict"] == "consistent"
 
 
 def test_a_history_too_long_to_read_is_not_judged():

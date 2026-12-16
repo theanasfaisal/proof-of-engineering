@@ -108,7 +108,7 @@ try {
   await scroll("body", "start");
   await say("Each claim gets its own verdict, with sources. The timeline is contradicted. The code is real.", 6500);
   await shot("findings");
-  const rej = await js(`for (const b of document.querySelectorAll('#annotated .mark')) { b.click(); await new Promise((r) => setTimeout(r, 60)); if ([...document.querySelectorAll('#side summary')].some((s) => s.textContent.startsWith('The checker'))) return b.dataset.n; } return null;`);
+  const rej = await js(`const n = document.querySelectorAll('#annotated .mark').length; for (let i = 0; i < n; i++) { const b = document.querySelectorAll('#annotated .mark')[i], id = b.dataset.n; b.click(); await new Promise((r) => setTimeout(r, 60)); if ([...document.querySelectorAll('#side summary')].some((s) => s.textContent.startsWith('The checker'))) return id; } return null;`);
   if (rej !== null) {
     await js("const d = [...document.querySelectorAll('#side details')].find((d) => d.querySelector('summary').textContent.startsWith('The checker')); d.open = true;");
     await sleep(300);

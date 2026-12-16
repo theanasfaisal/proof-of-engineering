@@ -60,8 +60,10 @@ def words_apart(text: str) -> str:
 def found(words: list, text: str) -> set:
     """Which stems begin a word, or a part of a camelCase name. 'rust' is not found in 'SecTrustCopy'."""
     parts = words_apart(text).lower()
-    joined = text.lower()
-    return {w for w in words if re.search(rf"(?<![a-z]){re.escape(w)}", parts) or re.search(rf"(?<![a-z]){re.escape(w)}", joined)}
+    joined, short = text.lower(), {p for p in re.findall(r"[a-z]{4,}", parts)}
+    # Code shortens words: "resynchronisation" is resync, "authentication" is auth, "configuration" is config.
+    brief = lambda w: any(w[:n] in short for n in range(max(4, len(w) // 2), len(w)))
+    return {w for w in words if re.search(rf"(?<![a-z]){re.escape(w)}", parts) or re.search(rf"(?<![a-z]){re.escape(w)}", joined) or (len(w) > 6 and brief(w))}
 
 
 def rank(items, words: list, text, title=None) -> list:
@@ -149,7 +151,7 @@ class Toolbox:
         words = stems(query)
         if not words:
             return []
-        raw = git(self.ctx["repo"], "grep", "-n", "-i", "-I", "-F", "--max-count=40", *[x for w in words for x in ("-e", w)], "HEAD", check=False)
+        raw = git(self.ctx["repo"], "grep", "-n", "-i", "-I", "-F", "--max-count=40", *[x for w in words for x in ("-e", w if len(w) < 7 else w[:max(4, len(w) // 2)])], "HEAD", check=False)
         rows = [h.split(":", 3) for h in raw.splitlines()[:20000]]
         rows = [(path, int(line), text.strip()) for _, path, line, text in (r for r in rows if len(r) == 4) if CODE.search(path) and not NOT_AUTHORED.search(path)]
         best, per_file = [], {}

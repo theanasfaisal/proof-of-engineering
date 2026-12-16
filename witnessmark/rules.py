@@ -19,8 +19,8 @@ from .ledger import UTC, day
 VERDICTS = ["proven", "consistent", "contradicted", "not_found", "out_of_scope"]
 DECIDABLE = ("duration", "date", "count", "share")
 DAY = timedelta(days=1)
-BEGAN = re.compile(r"\b(began|begun|started|start(ing)?|since|kicked off)\b", re.I)
-ENDED = re.compile(r"\b(finished|completed|ended|wrapped up)\b", re.I)
+BEGAN = re.compile(r"\b(began|begun|started|starts?|starting|begins?|since|kicked off|dates? (?:back|from)|(?:first|initial|earliest) (?:commit|release|version|line|prototype)|born|founded)\b", re.I)
+ENDED = re.compile(r"\b(finished|completed|ended|ends?|wrapped up|(?:last|latest|final) (?:commit|release|version))\b", re.I)
 
 
 def scope(claim: dict, ctx: dict) -> list:
@@ -48,7 +48,9 @@ def decide(claim: dict, ctx: dict) -> dict | None:
         return {"verdict": "not_found", "reason": f"This history is longer than the {len(ctx['commits'])} newest commits that were read, so this claim was not checked."}
     bad = [c for c in cs if c["impossible"]]
     sp = brackets.span(cs)
-    if kind in ("duration", "date") and bad:
+    # "Began in May" speaks only about the first commit, "finished in May" only about the last.
+    edge = None if kind != "date" else sp["first"] if BEGAN.search(claim["quote"]) else sp["last"] if ENDED.search(claim["quote"]) else None
+    if kind in ("duration", "date") and (edge["impossible"] if edge else bad):
         return {"verdict": "contradicted", "reason":
                 f"{len(bad)} of the {len(cs)} commits involved carry dates that outside evidence rules out, so the stated timeline cannot be right."}
 
@@ -74,8 +76,6 @@ def decide(claim: dict, ctx: dict) -> dict | None:
         lo, hi = lo or datetime.min.replace(tzinfo=UTC), (hi or datetime.max.replace(tzinfo=UTC) - 2 * DAY) + DAY
         pad = DAY
         a, b = sp["first"], sp["last"]
-        # "Began in May" speaks only about the first commit, "finished in May" only about the last.
-        edge = a if BEGAN.search(claim["quote"]) else b if ENDED.search(claim["quote"]) else None
         if edge:
             word = "first" if edge is a else "last"
             rec = f"The {word} commit is dated {day(edge['time'])}"

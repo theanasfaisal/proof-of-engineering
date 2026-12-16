@@ -4,8 +4,14 @@ import json
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-NAMES = {"raw": "Model alone", "v1": "First version", "v2": "Second version", "v3": "Current version", "final": "Your run"}
-HELD = {"heldout-raw": "Model alone", "heldout-v3": "Current version"}
+SETS = [
+    ("dev", "Development set", "cases.json", {"raw": "Model alone", "v1": "Version 1", "v2": "Version 2", "v3": "Version 3", "v4": "Current", "final": "Your run"},
+     "Four sample histories with known truth and four real public repositories. The agent was improved by reading its failures here, so its own score here proves little."),
+    ("a", "First held-out set", "heldout.json", {"heldout-raw": "Model alone", "heldout-v3": "Version 3", "heldout-v4": "Current"},
+     "Written and committed before version 3 was finished. Version 3 ran on it once and did no better than the same model with the checks off. We then fixed what it exposed, so only the version 3 column is a blind result."),
+    ("b", "Second held-out set", "heldout2.json", {"heldout2-raw": "Model alone", "heldout2-v4": "Current"},
+     "Written and committed before any of those fixes. The current version ran on it once, and nothing was changed after seeing the result. This is the fairest number here."),
+]
 ROWS = [("correct", "Claims judged correctly"), ("false_clearances", "Untrue claims approved"), ("false_accusations", "True claims called untrue"),
         ("missed_or_merged", "Claims missed or merged into another"), ("findings_with_stray_numbers", "Findings stating a number not in their sources"),
         ("findings_with_invented_citations", "Findings citing a source that does not exist"), ("findings_without_evidence", "Verdicts with no source"),
@@ -30,17 +36,19 @@ def wrong(run):
 
 
 def build():
-    res, held, ft = load(NAMES), load(HELD), json.loads((HERE / "field_test.json").read_text(encoding="utf8"))
-    last, n = list(res.values())[-1], len(list(res.values())[-1]["cases"])
-    model = last["model"].replace("witnessmark-", "")
-    L = ["# Eval results", "", f"Model: {model}, running locally on a laptop. \"Model alone\" is the same model with the same tools and evidence, and every check switched off.",
-         "", "## Development set", "", f"{last['summary']['claims']} labelled claims in {n} statements, over four sample histories with known truth and four real public repositories. "
-         "We fixed the agent by reading its failures on this set, so the last column is flattered by that.", "", *table(res, NAMES), "", "Still wrong in the current version:", "", *wrong(last)]
-    if held:
-        h = list(held.values())[-1]
-        L += ["", "## Held-out set", "", f"{h['summary']['claims']} labelled claims in {len(h['cases'])} statements ([heldout.json](heldout.json)). They were written and committed before the current version was finished, "
-              "labelled from `git` directly, and run once. Nothing was changed after seeing the result.", "", *table(held, HELD), "", "Wrong in the current version:", "", *wrong(h)]
-    L += ["", "## Field test of the date check", "", "Real repositories that pin package versions, full history up to 4,000 commits. No model involved. Rebuild with `python evals/field_test.py`.", "",
+    ft, got = json.loads((HERE / "field_test.json").read_text(encoding="utf8")), {}
+    for key, title, file, names, note in SETS:
+        got[key] = load(names)
+    model = next(r["model"] for r in got["dev"].values()).replace("witnessmark-", "")
+    L = ["# Eval results", "", f"Model: {model}, running locally on a laptop. \"Model alone\" is the same model with the same evidence and tools, and the checks switched off. "
+         "Statements, labels and raw results are in this folder."]
+    for key, title, file, names, note in reversed(SETS):
+        res = got[key]
+        if not res:
+            continue
+        last = list(res.values())[-1]
+        L += ["", f"## {title}", "", f"{last['summary']['claims']} labelled claims in {len(last['cases'])} statements ([{file}]({file})). {note}", "", *table(res, names), "", "Wrong in the last column:", "", *wrong(last)]
+    L += ["", "## Field test of the date check", "", "Real repositories that pin package versions, full history. No model involved. Rebuild with `python evals/field_test.py`.", "",
           "| Repository | Commits | Wrongly flagged | Flagged if backdated 7 days | 30 days | 90 days | 180 days |", "|---|---:|---:|---:|---:|---:|---:|"]
     L += [f"| {r['repo']} | {r['commits']} | {r['falsely_accused']} | " + " | ".join(str(r["caught"][s]) for s in ("7", "30", "90", "180")) + " |" for r in ft["repos"]]
     L += ["", f"Across {ft['commits']:,} real commits, {ft['falsely_accused']} were wrongly flagged. Backdated by 7 days, {ft['repos_caught']['7']} of {len(ft['repos'])} repositories would have been caught.",
@@ -52,9 +60,9 @@ def build():
 
     readme = HERE.parent / "README.md"
     text, a, b = readme.read_text(encoding="utf8"), "<!-- results:start -->", "<!-- results:end -->"
-    both = {k: v for k, v in {"raw": res.get("raw"), "v3": last, **held}.items() if v}
-    heads = {"raw": "Development set, model alone", "v3": "Development set, Witnessmark", "heldout-raw": "Held-out set, model alone", "heldout-v3": "Held-out set, Witnessmark"}
-    block = "\n".join([f"Both columns of each pair use the same model ({model}, on a laptop) with the same tools. The only difference is the checking.", "", *table(both, heads, ROWS[:6])])
+    both = {k: v for k, v in {"b0": got["b"].get("heldout2-raw"), "b1": got["b"].get("heldout2-v4"), "a0": got["a"].get("heldout-raw"), "a1": got["a"].get("heldout-v4")}.items() if v}
+    heads = {"b0": "Second held-out set, model alone", "b1": "Second held-out set, Witnessmark", "a0": "First held-out set, model alone", "a1": "First held-out set, Witnessmark after fixes"}
+    block = "\n".join(table(both, heads, ROWS[:7]))
     readme.write_text(text[:text.index(a) + len(a)] + "\n" + block + "\n" + text[text.index(b):], encoding="utf8", newline="\n")
     print("\n".join(L))
 
