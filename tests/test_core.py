@@ -236,3 +236,13 @@ def test_a_small_team_is_not_called_a_lie():
                                        ("The tool has 4,000 users", "external"), ("It has more than 100 commits", "count"), ("Added OAuth login", "built")])
 def test_kinds(text, kind):
     assert kinds(text)[0][0] == kind
+
+
+def test_claims_the_model_drops_are_put_back():
+    """Found in a trace: the model left out 'did most of the coding' and nothing said so."""
+    text = "Ground station engineer. I wrote the telemetry parser and the Kalman filter, and did most of the coding. The team made more than 20 commits."
+    have = claims.refine([{"quote": "I wrote the telemetry parser and the Kalman filter"}, {"quote": "The team made more than 20 commits"}])
+    added, skipped = claims.complete(text, have)
+    assert [(c["quote"], c["kind"], c["who"]) for c in added] == [("did most of the coding", "share", "me")]
+    assert skipped == ["Ground station engineer"]
+    assert claims.complete(text, have + added)[0] == []

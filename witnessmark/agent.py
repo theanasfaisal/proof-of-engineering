@@ -14,6 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import brackets, checker, collect, forensics, llm, memory, rules, tools
+from . import claims as claim_rules
 from .ledger import UTC, Ledger, day, iso, parse_time
 from .tracing import current_trace_id, flush, span
 
@@ -167,14 +168,14 @@ def plan(statement: str, red: Redactor, emit, check=True) -> tuple[list, list]:
             if not any(o["kind"] == c["kind"] and o["quote"].lower() in c["quote"].lower() for o in uniq):
                 c["quote_shown"] = red.show(c["quote"])
                 uniq.append(c)
-        uniq.sort(key=lambda c: (text.lower().find(c["quote"].lower()), c["kind"]))
-        # Nothing is skipped silently: sentences without a claim are reported as not checked.
-        covered = " ".join(c["quote"].lower() for c in uniq)
-        unchecked = []
-        for sent in re.split(r"(?<=[.!?])\s+|\n+", text):
-            s1 = sent.strip()
-            if len(s1) > 12 and not any(c["quote"].lower().rstrip(".") in re.sub(r"\s+", " ", s1.lower()) for c in uniq) and s1.lower().rstrip(".") not in covered:
-                unchecked.append(red.show(s1))
+        # The model decides nothing about what may be left out. Code adds every claim it dropped, and
+        # whatever holds no claim is reported as not checked.
+        dropped, unchecked = claim_rules.complete(text, uniq) if check else ([], [])
+        for c in dropped:
+            c["quote_shown"] = red.show(c["quote"])
+        s.set_attribute("witnessmark.claims_added_by_code", len(dropped))
+        uniq = sorted(uniq + dropped, key=lambda c: (text.lower().find(c["quote"].lower()), c["kind"]))[:20]
+        unchecked = [red.show(u) for u in unchecked]
         s.out({"claims": uniq, "unchecked": unchecked})
     return uniq, unchecked
 

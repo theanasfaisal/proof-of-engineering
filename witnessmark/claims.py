@@ -108,6 +108,28 @@ def refine(claims: list) -> list:
     return out
 
 
+def complete(statement: str, have: list) -> tuple[list, list]:
+    """Walk the statement clause by clause and find what the model left out.
+    -> (claims to add, clauses with nothing to check, which the reader is told about)"""
+    flat = lambda t: re.sub(r"\s+", " ", t).strip(" .,;!?").lower()
+    add, skipped = [], []
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", statement):
+        sentence = re.sub(r"\s+", " ", sentence).strip().rstrip(".!?")
+        for c in refine([{"quote": sentence}]) if len(sentence) > 5 else []:
+            q = flat(c["quote"])
+            touching = [h for h in have + add if flat(h["quote"]) in q or q in flat(h["quote"])]
+            if c["kind"] == "built":        # any claim about these words covers them
+                if touching:
+                    continue
+                if not re.search(rf"\b(?:{VERB}|can|runs?|supports?|includes?|uses?)\b", c["reads"], re.I):
+                    skipped.append(c["quote"])
+                    continue
+            elif any(h["kind"] == c["kind"] for h in touching):
+                continue
+            add.append(c)
+    return add, skipped
+
+
 def _topic(given: str, part: str, whole: bool) -> str:
     """Keep the model's search word when it really comes from this piece of the sentence."""
     if given and (any(w in part.lower() for w in re.findall(r"[a-z0-9/.-]{3,}", given.lower())) or (whole and len(given) < 30)):
