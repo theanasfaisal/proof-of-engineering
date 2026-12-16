@@ -325,6 +325,19 @@ def test_a_start_date_speaks_only_about_the_start(quote):
     assert rules.decide(claims.refine([{"quote": quote}])[0], ctx)["verdict"] == "consistent"
 
 
+def test_every_number_in_a_code_written_finding_has_a_source():
+    _, ctx = history([0, 1, 40])
+    led = Ledger()
+    for c in (claim(kind="count", quote="12 people", number=12, unit="people"), claim(kind="count", quote="9000 lines", number=9000, unit="lines"),
+              claim(kind="date", quote="in September 2026", start="2026-09-01", end="2026-09-30")):
+        rule, box = rules.decide(c, ctx), tools.Toolbox(led, ctx, c)
+        box.call("timeline", {})
+        if rule.get("working"):
+            box.fact(rule["working"], rule["ids"])
+        have = " ".join(box.facts[k]["text"] for k in checker.sources(rule["reason"], box)) + c["quote"]
+        assert not checker.numbers(rule["reason"]) - checker.numbers(have), (rule, have)
+
+
 def test_a_history_too_long_to_read_is_not_judged():
     _, ctx = history([0, 1])
     ctx["unread"] = True

@@ -14,9 +14,9 @@
 <script type="module">
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const SETS = [
-  { title: "Second held-out set", runs: { "heldout2-raw": "Model alone", "heldout2-v4": "Current" }, note: "Written and committed before the last round of fixes, then run once. Nothing was changed after seeing the result. This is the fairest number here." },
-  { title: "First held-out set", runs: { "heldout-raw": "Model alone", "heldout-v3": "Version 3", "heldout-v4": "Current" }, note: "Version 3 ran on this set once and did no better than the model alone. The faults it exposed were then fixed, so only the version 3 column is a blind result." },
-  { title: "Development set", runs: { raw: "Model alone", v1: "Version 1", v2: "Version 2", v3: "Version 3", v4: "Current", final: "Your run" }, note: "The agent was improved by reading its failures on these claims, so its own score here proves little." },
+  { title: "Second held-out set", blind: "heldout2-v4", runs: { "heldout2-raw": "Model alone", "heldout2-v4": "Version 4, blind", "heldout2-v5": "Current" }, note: "Written and committed before the last round of fixes. Version 4 ran on it once. That column is the fairest number here. Its two misses were fixed afterwards, which gives the last column." },
+  { title: "First held-out set", runs: { "heldout-raw": "Model alone", "heldout-v3": "Version 3, blind", "heldout-v5": "Current" }, note: "Version 3 ran on this set once and did no better than the model alone. The faults it exposed were then fixed, so the last column is not a blind result." },
+  { title: "Development set", runs: { raw: "Model alone", v1: "Version 1", v2: "Version 2", v3: "Version 3", v5: "Current", final: "Your run" }, note: "The agent was improved by reading its failures on these claims, so its own score here proves little." },
 ];
 const ROWS = [["correct", "Claims judged correctly"], ["false_clearances", "Untrue claims approved"], ["false_accusations", "True claims called untrue"], ["missed_or_merged", "Claims missed or merged into another"], ["findings_with_stray_numbers", "Findings with a number not in their sources"], ["findings_with_invented_citations", "Findings citing a source that does not exist"], ["findings_without_evidence", "Verdicts with no source"], ["drafts_rejected_by_checker", "Drafts the checker sent back"], ["faithfulness_mean", "Future AGI faithfulness, mean"]];
 const LABEL = { proven: "Proven", consistent: "Consistent", contradicted: "Contradicted", not_found: "Not found", out_of_scope: "Cannot be checked", missed: "Missed" };
@@ -28,7 +28,7 @@ const sets = SETS.map((x) => ({ ...x, cols: Object.entries(x.runs).filter(([n]) 
 const fair = sets[0], m = document.getElementById("m");
 if (!fair) m.innerHTML = "<p>No results yet. Run <code>python evals/run.py --name final</code>.</p>";
 else {
-  const now = runs[fair.cols.at(-1)[0]].summary, alone = runs[fair.cols[0][0]].summary;
+  const now = (runs[fair.blind] ?? runs[fair.cols.at(-1)[0]]).summary, alone = runs[fair.cols[0][0]].summary;
   m.innerHTML = `
   <div><h1>${now.correct} of ${now.claims} unseen claims judged correctly</h1>
   <p class="lead">The same model with the checks switched off gets ${alone.correct}. It approves ${alone.false_clearances} untrue claim${alone.false_clearances === 1 ? "" : "s"} and calls ${alone.false_accusations} true one${alone.false_accusations === 1 ? "" : "s"} untrue. With the checks, those are ${now.false_clearances} and ${now.false_accusations}.</p></div>

@@ -35,7 +35,8 @@ def scope(claim: dict, ctx: dict) -> list:
 
 
 def decide(claim: dict, ctx: dict) -> dict | None:
-    """-> {verdict, reason} or None when the claim needs reading, not arithmetic."""
+    """-> {verdict, reason} or None when the claim needs reading, not arithmetic. `working` is a count that
+    no tool reports, so that the reader finds every number of the reason among the sources."""
     kind, cs = claim["kind"], scope(claim, ctx)
     if kind in ("external", "personal"):
         return {"verdict": "out_of_scope", "reason": "Build records cannot show this. Ask for the organiser's or issuer's own record."
@@ -91,7 +92,8 @@ def decide(claim: dict, ctx: dict) -> dict | None:
             if not inside:
                 return {"verdict": "contradicted", "reason": f"{rec}. No commit falls inside the stated period."}
             if len(inside) < 0.8 * len(cs):
-                return {"verdict": "contradicted", "reason": f"{rec}. Only {len(inside)} of {len(cs)} commits fall inside the stated period."}
+                return {"verdict": "contradicted", "reason": f"{rec}. Only {len(inside)} of {len(cs)} commits fall inside the stated period.",
+                        "working": f"{len(inside)} of {len(cs)} commits are dated from {day(lo)} to {day(hi - DAY)}", "ids": [c["id"] for c in (inside or cs)[:3]]}
         if a["not_before"] and b["not_after"] and a["not_before"][0] >= lo - pad * 3 and b["not_after"][0] <= hi + pad * 3:
             return {"verdict": "proven", "reason": f"{rec}. Outside evidence confirms both ends of that period."}
         return {"verdict": "consistent", "reason": f"{rec}. That matches the claim, but no outside party confirms both ends."}
@@ -106,16 +108,19 @@ def decide(claim: dict, ctx: dict) -> dict | None:
                "days": len({c["time"].date() for c in cs})}[unit]
         label = {"commits": "commits", "lines": "lines of code added", "people": "people who committed", "days": "days with commits"}[unit]
         rec = f"The record shows {got} {label}"
+        who = sorted({c["author"] for c in ctx["commits"]}, key=lambda a: (len(a), a))
+        shown = {"people": {"working": f"{got} different people committed: {', '.join(who[:8])}{' and others' if len(who) > 8 else ''}", "ids": [cs[0]["id"], cs[-1]["id"]]},
+                 "lines": {"working": f"{got} lines of source code were added in {len(cs)} commits", "ids": [cs[0]["id"], cs[-1]["id"]]}}.get(unit, {})
         ok = got >= want * 0.9 if claim.get("at_least") else want * 0.8 <= got <= want * 1.25
         if unit == "people":
             if got < want:      # people can contribute without committing, so a shortfall accuses nobody
-                return {"verdict": "not_found", "reason": f"{rec}, against {_n(want)} claimed. Others may have contributed without committing."}
+                return {"verdict": "not_found", "reason": f"{rec}, against {_n(want)} claimed. Others may have contributed without committing.", **shown}
             ok = got >= want if claim.get("at_least") else got == want
         if not ok:
-            return {"verdict": "contradicted", "reason": f"{rec}, against {_n(want)} claimed."}
+            return {"verdict": "contradicted", "reason": f"{rec}, against {_n(want)} claimed.", **shown}
         note = f" {len(bad)} of these commits carry impossible dates, so ask when they were really made." if bad else ""
         return {"verdict": "proven" if witnessed else "consistent", "reason": rec + (
-            ", and an outside party has seen them." if witnessed else ", but only the claimant's own record says so.") + note}
+            ", and an outside party has seen them." if witnessed else ", but only the claimant's own record says so.") + note, **shown}
 
     if kind == "share":
         want = claim.get("number")

@@ -69,6 +69,15 @@ The model never has the last word on anything that can be computed, and it has n
 ## Results
 
 <!-- results:start -->
+| | First held-out set, model alone | First held-out set, Witnessmark version 3 | Second held-out set, model alone | Second held-out set, Witnessmark version 4 |
+|---|---:|---:|---:|---:|
+| Claims judged correctly | 22 of 29 | 21 of 29 | 18 of 31 | 29 of 31 |
+| Untrue claims approved | 1 | 1 | 4 | 0 |
+| True claims called untrue | 1 | 1 | 1 | 1 |
+| Claims missed or merged into another | 3 | 2 | 0 | 0 |
+| Findings stating a number not in their sources | 4 | 3 | 3 | 2 |
+| Findings citing a source that does not exist | 1 | 0 | 3 | 0 |
+| Verdicts with no source | 1 | 0 | 1 | 0 |
 <!-- results:end -->
 
 The full table, with every claim the agent still gets wrong, is in [evals/REPORT.md](evals/REPORT.md).

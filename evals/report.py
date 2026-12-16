@@ -5,12 +5,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SETS = [
-    ("dev", "Development set", "cases.json", {"raw": "Model alone", "v1": "Version 1", "v2": "Version 2", "v3": "Version 3", "v4": "Current", "final": "Your run"},
+    ("dev", "Development set", "cases.json", {"raw": "Model alone", "v1": "Version 1", "v2": "Version 2", "v3": "Version 3", "v5": "Current", "final": "Your run"},
      "Four sample histories with known truth and four real public repositories. The agent was improved by reading its failures here, so its own score here proves little."),
-    ("a", "First held-out set", "heldout.json", {"heldout-raw": "Model alone", "heldout-v3": "Version 3", "heldout-v4": "Current"},
-     "Written and committed before version 3 was finished. Version 3 ran on it once and did no better than the same model with the checks off. We then fixed what it exposed, so only the version 3 column is a blind result."),
-    ("b", "Second held-out set", "heldout2.json", {"heldout2-raw": "Model alone", "heldout2-v4": "Current"},
-     "Written and committed before any of those fixes. The current version ran on it once, and nothing was changed after seeing the result. This is the fairest number here."),
+    ("a", "First held-out set", "heldout.json", {"heldout-raw": "Model alone", "heldout-v3": "Version 3, blind", "heldout-v5": "Current"},
+     "Written and committed before version 3 was finished. Version 3 ran on it once and did no better than the same model with the checks off. We then fixed what it exposed, so the last column is not a blind result."),
+    ("b", "Second held-out set", "heldout2.json", {"heldout2-raw": "Model alone", "heldout2-v4": "Version 4, blind", "heldout2-v5": "Current"},
+     "Written and committed before any of the fixes that followed the first held-out set. Version 4 ran on it once. That column is the fairest number here. Its two misses were fixed afterwards, which gives the last column."),
 ]
 ROWS = [("correct", "Claims judged correctly"), ("false_clearances", "Untrue claims approved"), ("false_accusations", "True claims called untrue"),
         ("missed_or_merged", "Claims missed or merged into another"), ("findings_with_stray_numbers", "Findings stating a number not in their sources"),
@@ -42,7 +42,7 @@ def build():
     model = next(r["model"] for r in got["dev"].values()).replace("witnessmark-", "")
     L = ["# Eval results", "", f"Model: {model}, running locally on a laptop. \"Model alone\" is the same model with the same evidence and tools, and the checks switched off. "
          "Statements, labels and raw results are in this folder."]
-    for key, title, file, names, note in reversed(SETS):
+    for key, title, file, names, note in SETS[1:] + SETS[:1]:
         res = got[key]
         if not res:
             continue
@@ -60,8 +60,8 @@ def build():
 
     readme = HERE.parent / "README.md"
     text, a, b = readme.read_text(encoding="utf8"), "<!-- results:start -->", "<!-- results:end -->"
-    both = {k: v for k, v in {"b0": got["b"].get("heldout2-raw"), "b1": got["b"].get("heldout2-v4"), "a0": got["a"].get("heldout-raw"), "a1": got["a"].get("heldout-v4")}.items() if v}
-    heads = {"b0": "Second held-out set, model alone", "b1": "Second held-out set, Witnessmark", "a0": "First held-out set, model alone", "a1": "First held-out set, Witnessmark after fixes"}
+    both = {k: v for k, v in {"a0": got["a"].get("heldout-raw"), "a1": got["a"].get("heldout-v3"), "b0": got["b"].get("heldout2-raw"), "b1": got["b"].get("heldout2-v4")}.items() if v}
+    heads = {"b0": "Second held-out set, model alone", "b1": "Second held-out set, Witnessmark version 4", "a0": "First held-out set, model alone", "a1": "First held-out set, Witnessmark version 3"}
     block = "\n".join(table(both, heads, ROWS[:7]))
     readme.write_text(text[:text.index(a) + len(a)] + "\n" + block + "\n" + text[text.index(b):], encoding="utf8", newline="\n")
     print("\n".join(L))

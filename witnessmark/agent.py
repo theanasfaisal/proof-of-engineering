@@ -211,6 +211,8 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
             if claim.get("feature"):
                 use("search_commits", {"query": claim["topic"]})
             use(REQUIRED[claim["kind"]], {})
+            if rule.get("working"):
+                box.fact(rule["working"], rule["ids"])
             f = {"verdict": rule["verdict"], "explanation": rule["reason"], "citations": checker.sources(rule["reason"], box), "written_by": "rules"}
             with span("write question", "CHAIN", claim["reads"]) as g:
                 q = llm.ask_json([{"role": "user", "content": ASK.format(quote=claim["reads"], reason=red.hide(rule["reason"]))}], QUESTION_SCHEMA).get("question", "")
