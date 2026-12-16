@@ -25,7 +25,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 
 .bar { display: flex; align-items: center; gap: 28px; padding: 14px clamp(16px, 3vw, 40px); border-bottom: 1px solid var(--line); }
-.brand { display: flex; align-items: center; gap: 10px; font: 700 21px/1 var(--head); color: var(--ink); text-decoration: none; }
+.brand { display: flex; flex: none; white-space: nowrap; align-items: center; gap: 10px; font: 700 21px/1 var(--head); color: var(--ink); text-decoration: none; }
 .brand svg { width: 30px; height: 22px; }
 .bar nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .bar nav a { color: var(--ink-2); text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }

@@ -38,7 +38,9 @@ async def same_origin(request: Request, call_next):
     origin = request.headers.get("origin")
     if request.method == "POST" and origin and origin.split("://")[-1] != request.headers.get("host"):
         return JSONResponse({"detail": "Cross-site request refused"}, 403)
-    return await call_next(request)
+    response = await call_next(request)
+    response.headers.setdefault("Cache-Control", "no-cache")     # ask for a newer page first, so an update shows at once
+    return response
 
 
 def _get(aid: str) -> dict:

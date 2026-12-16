@@ -95,15 +95,16 @@ try {
   await until("document.querySelector('#timeline h2') && document.querySelector('#check')");
   await scroll("#timeline");
   await say("Every commit says August 2026. Every one contains packages that npm first published in December.", 6000);
-  await say("The author typed the red dates. npm wrote the blue line. Git chains every commit to the one before, so the limit carries through.", 6500);
+  await say("The author typed the red dates. npm wrote the blue line. Git's hash chain carries that limit through every commit.", 6500);
   await shot("timeline", "#timeline");
   if (VIDEO) {
     const form = "#timeline form[data-signal]";
+    await say("Memory: when a person accepts an explanation, the agent keeps it for the next check of this repository.", 200);
     await scroll(form, "center", 900);
     await js(`const i = document.querySelector('${form} input'); i.focus(); for (const ch of 'The logger restarted twice') { i.value += ch; await new Promise((r) => setTimeout(r, 35)); }`);
     noted = await js(`const f = document.querySelector('${form}'); return new Promise((done) => { const real = window.fetch; window.fetch = (u, o) => { if (String(u).endsWith('/explain')) { window.fetch = real; done({ url: String(u), signal: f.dataset.signal }); } return real(u, o); }; f.querySelector('button').click(); })`);
     await sleep(400);
-    await say("Memory: when a person accepts an explanation, the agent keeps it for the next check of this repository.", 5000);
+    await sleep(3000);
   }
   await scroll("body", "start");
   await say("The model only ever sees Author A, never a name. It runs on this laptop.", 3500);
@@ -149,7 +150,7 @@ try {
 
   await go(`/verify#${id}`);
   await until("document.querySelector('#out h2')");
-  await say("Anyone can verify the report in their own browser, without trusting us.", 5000);
+  await say("Anyone can verify the report in their own browser, without trusting us.", 4000);
   await shot("verify");
   await js(`const b = await (await fetch('/api/seals/${id}')).json(); const c = b.attestation.claims.find((c) => c.verdict === 'contradicted') ?? b.attestation.claims[0]; c.verdict = 'proven'; const dt = new DataTransfer(); dt.items.add(new File([JSON.stringify(b)], 'edited.json')); const f = document.getElementById('file'); f.files = dt.files; f.dispatchEvent(new Event('change'));`);
   await until("document.querySelector('#out h2.error')");
@@ -165,23 +166,23 @@ try {
     await until("document.querySelector('#sealbox h2') && document.querySelector('.verdict')");
     speed = 1;
     await scroll("body", "start", 600);
-    await say("The order is flagged and ignored. Both false numbers are contradicted, and a teammate's work is not credited to the candidate.", 7000);
+    await say("The order is flagged and ignored. Both false numbers are contradicted. A teammate's work is not credited to them.", 6500);
   }
 
   await runSample(4);
   await click("#go");
   await until("document.querySelector('#timeline h2') && document.querySelector('#check')");
   await scroll("#timeline");
-  await say("A real public repository. Four years of work, boxed in by GitHub's own records. Honest work can be proven too.", 7000);
+  await say("A real public repository. Four years of work, boxed in by GitHub's own records. Honest work can be proven too.", 6000);
   await shot("real", "#timeline");
   await go("/evals.html");
   await until("document.querySelector('h1')");
   const [now, alone] = await js("const { runs } = await (await fetch('/api/evals')).json(); return [runs['heldout2-v4'].summary, runs['heldout2-raw'].summary]");
-  await say(`On claims it had never seen: ${now.correct} of ${now.claims} right. The same model without the checks: ${alone.correct}.`, 7000);
+  await say(`On claims it had never seen: ${now.correct} of ${now.claims} right. The same model without the checks: ${alone.correct}.`, 6000);
   await shot("evals");
   const field = await js("return (await (await fetch('/api/evals')).json()).field");
   await scroll("#field");
-  await say(`The date check, over ${field.commits.toLocaleString("en")} real commits from ${field.repos.length} public repositories: ${field.falsely_accused === 0 ? "none" : field.falsely_accused} wrongly flagged.`, 6000);
+  await say(`The date check, over ${field.commits.toLocaleString("en")} real commits from ${field.repos.length} public repositories: ${field.falsely_accused === 0 ? "none" : field.falsely_accused} wrongly flagged.`, 5000);
   await say("Proof of Engineering (PoE). Do not trust the date. Check the witnesses.", 4000);
 } finally {
   if (VIDEO) {
