@@ -62,13 +62,13 @@ def _missing(text: str, allowed: str) -> tuple[set, set]:
 
 
 def resolve(cites: list, box) -> list:
-    """Small models cite "F3: the text", the text alone, or the commit behind it. Map each to the fact it names.
+    """Small models cite "F3: the text", a bare "3", the text alone, or the commit behind it. Map each to the fact it names.
     Anything that matches no fact is kept as it is, and then refused."""
     out = []
     for c in cites:
         c = str(c).strip("[] .")
-        m = re.match(r"F\d+\b", c)
-        hit = m[0] if m else next((k for k, x in box.facts.items() if len(c) > 12 and (c in x["text"] or x["text"] in c)), None) \
+        m = re.match(r"F?(\d+)\b", c)
+        hit = f"F{m[1]}" if m and (c[0] == "F" or f"F{m[1]}" in box.facts) else next((k for k, x in box.facts.items() if len(c) > 12 and (c in x["text"] or x["text"] in c)), None) \
             or next((k for k, x in box.facts.items() if c in x["evidence"]), None)
         out.append(hit or c)
     return list(dict.fromkeys(out))

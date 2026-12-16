@@ -241,7 +241,6 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
         # Saying "not found" is only fair after looking everywhere. If the model stopped early, code finishes
         # the search: source lines, then commit titles and file names, then chat, CAD and telemetry.
         # The query is the claim itself. The search ranks rare words first, so it needs no clever keyword.
-        words = tools.stems(claim["quote"])
         if check:
             for name in ("search_commits", "search_code", *(["search_files"] if led.kind("message", "cad", "telemetry") else [])):
                 use(name, {"query": claim["quote"]})
@@ -257,7 +256,7 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
                 f = absent(claim, box, "", missing)
                 return _done(n, claim, f, box, trail, rejected, emit, sp, None)
 
-        shown = [x for _, x in tools.rank(list(box.facts.values()), words, lambda x: x["text"])] if check else []
+        shown = [x for _, x in tools.rank(list(box.facts.values()), claim["quote"], lambda x: x["text"])] if check else []
         shown += [x for x in box.facts.values() if x not in shown]
         facts = "\n".join(f"[{x['id']}] {x['text']}" for x in shown[:14]) or "(no tool found anything)"
         ask = [{"role": "system", "content": INVESTIGATOR}, {"role": "user", "content": WRITE.format(quote=claim["reads"], facts=facts, guide=GUIDE if check else RAW_GUIDE)}]
@@ -291,7 +290,7 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
 def absent(claim, box, question, missing=()) -> dict:
     """The model says it is not there, or could not support a finding. Code decides what may be said about
     that, because a wrong "this does not exist" is as unfair to a person as a wrong accusation."""
-    best = tools.rank([x for x in box.facts.values() if x["kind"] in ("code", "file")], tools.stems(claim["quote"]), lambda x: x["text"])
+    best = tools.rank([x for x in box.facts.values() if x["kind"] in ("code", "file")], claim["quote"], lambda x: x["text"])
     code = {x["id"]: x for _, x in best}
     personal = claim["who"] == "me" and box.ctx.get("candidate")
     own = {k: x for k, x in code.items() if not personal or "the candidate" in x["text"]}

@@ -4,6 +4,7 @@ import math
 import re
 
 from . import brackets
+from .claims import names_in
 from .collect import CODE, NOT_AUTHORED, git
 from .forensics import authorship
 from .ledger import day
@@ -39,9 +40,12 @@ STOP = set("the and for with our its that this from into when then also whole en
 def stems(text: str) -> list:
     """Search words from a phrase: 'logs every frame' -> log, every, frame. A stem matches the start of a word."""
     out = []
-    for w in re.findall(r"[A-Za-z][A-Za-z0-9]{2,}", text):
+    for w in re.findall(r"[A-Za-z][A-Za-z0-9]+[/.][A-Za-z0-9]+|[A-Za-z][A-Za-z0-9]{2,}", text):
         w = w.lower()
         if w in STOP:
+            continue
+        if not w.isalnum():         # HTTP/2 and Next.js stay whole
+            out.append(w)
             continue
         for end in ("isation", "ization", "ations", "ation", "ions", "ion", "ings", "ing", "ies", "ed", "es", "s"):
             if w.endswith(end) and len(w) - len(end) >= (5 if "ion" in end else 4 - (end == "s")):
@@ -66,11 +70,13 @@ def found(words: list, text: str) -> set:
     return {w for w in words if re.search(rf"(?<![a-z]){re.escape(w)}", parts) or re.search(rf"(?<![a-z]){re.escape(w)}", joined) or (len(w) > 6 and brief(w))}
 
 
-def rank(items, words: list, text, title=None) -> list:
-    """[(score, item)], best first. Rare words count for more, and so does a match in the title."""
+def rank(items, query: str, text, title=None) -> list:
+    """[(score, item)], best first. Rare words count for more, and so does a match in the title. A name in
+    the query, such as HTTP/2 or Stripe, outranks every other word."""
+    words, names = stems(query), set(stems(" ".join(names_in(query))))
     seen = [(found(words, text(i)), i) for i in items]
     seen = [(f, i) for f, i in seen if f]
-    weight = {w: 1 / (1 + math.log(1 + sum(w in f for f, _ in seen))) for w in words}
+    weight = {w: (3 if w in names else 1) / (1 + (0 if w in names else math.log(1 + sum(w in f for f, _ in seen)))) for w in words}
     score = lambda f, i: sum(weight[w] for w in f) + (sum(weight[w] for w in found(words, title(i))) if title else 0)
     return sorted(((score(f, i), i) for f, i in seen), key=lambda x: -x[0])
 
@@ -159,7 +165,7 @@ class Toolbox:
         rows = [h.split(":", 3) for h in raw.splitlines()[:20000]]
         rows = [(path, int(line), text.strip()) for _, path, line, text in (r for r in rows if len(r) == 4) if CODE.search(path) and not NOT_AUTHORED.search(path)]
         best, per_file = [], {}
-        for score, (path, line, text) in rank(rows, words, lambda r: f"{r[0]} {r[2]}"):
+        for score, (path, line, text) in rank(rows, query, lambda r: f"{r[0]} {r[2]}"):
             per_file[path] = per_file.get(path, 0) + 1
             if per_file[path] <= 2:
                 best.append((path, line, text))
@@ -175,9 +181,8 @@ class Toolbox:
         return [self.fact(f"{path} line {line}, written by {self._who(c)} in {c['id']}: {text[:120]}", [c["id"]], "code") for path, line, text, c in self._first_mine(hits)]
 
     def t_search_commits(self, query=""):
-        words = stems(query)
         title = lambda c: (c["message"].splitlines() or ["(no message)"])[0]
-        hits = rank(self.ctx["commits"], words, lambda c: title(c) + " " + " ".join(f[0] for f in c["files"][:40]), title)
+        hits = rank(self.ctx["commits"], query, lambda c: title(c) + " " + " ".join(f[0] for f in c["files"][:40]), title)
         return [self.fact(f"{c['id']} by {self._who(c)} {self._when(c)}: {title(c)[:110]}", [c["id"]], "code") for c, in self._first_mine([(c,) for _, c in hits])]
 
     def t_read_commit(self, id=""):
@@ -236,7 +241,7 @@ class Toolbox:
         return where or ("title" if hits else "")
 
     def t_search_files(self, query=""):
-        hits = rank(self.led.kind("message", "cad", "telemetry"), stems(query), lambda i: i["summary"])
+        hits = rank(self.led.kind("message", "cad", "telemetry"), query, lambda i: i["summary"])
         return [self.fact(f"{i['id']} on {i['time'][:10]}: {i['summary'][:200]}", [i["id"]], "file") for _, i in hits[:5]]
 
     def t_warning_signs(self):

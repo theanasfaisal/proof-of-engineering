@@ -129,7 +129,7 @@ def test_citations_are_resolved_or_refused():
     _, ctx = history([0])
     box = Box(ctx, F1=("C11 by Author B on 8 Nov 2026: Map projection", "code"))
     box.facts["F1"]["evidence"] = ["C11"]
-    assert checker.resolve(["C11 by Author B on 8 Nov 2026: Map projection", "[F1]", "C11", "F9"], box) == ["F1", "F9"]
+    assert checker.resolve(["C11 by Author B on 8 Nov 2026: Map projection", "[F1]", "1", "C11", "F9", "9"], box) == ["F1", "F9", "9"]
 
 
 @pytest.mark.parametrize("author,reader_says,verdict,words", [
@@ -277,11 +277,14 @@ def test_claims_the_model_drops_are_put_back():
 # ---- faults found by the first held-out set ----
 def test_search_matches_word_starts_and_ranks_rare_words():
     assert tools.stems("The ground station logs every frame to disk") == ["ground", "station", "log", "every", "frame", "disk"]
+    assert tools.stems("The library supports HTTP/2") == ["library", "http/2"]
     assert tools.found(["rust"], "SecTrustCopyAnchorCertificates") == set() and tools.found(["rust"], "RUST_LOG=1") == {"rust"}
     assert tools.found(["parser"], "new TelemetryParser(") == {"parser"}
     assert tools.found(tools.stems("resynchronisation authentication"), "// resync on noise, then auth") == set(tools.stems("resynchronisation authentication"))
-    hits = tools.rank(["log a", "log b", "log c", "log every frame to disk"], ["log", "disk"], lambda t: t)
+    hits = tools.rank(["log a", "log b", "log c", "log every frame to disk"], "log to disk", lambda t: t)
     assert hits[0][1] == "log every frame to disk"
+    hits = tools.rank(["fix library default", "HTTP/2 a", "HTTP/2 b", "HTTP/2 c"], "The library supports HTTP/2", lambda t: t)
+    assert "HTTP/2" in hits[0][1]       # named in the claim, so it wins although "library" is rarer
 
 
 @pytest.mark.parametrize("part,sentence,who", [

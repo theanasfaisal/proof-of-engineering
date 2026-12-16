@@ -1,0 +1,1143 @@
+{
+ "name": "v5",
+ "checker": true,
+ "model": "witnessmark-qwen2.5:7b",
+ "cases_file": "cases.json",
+ "summary": {
+  "claims": 43,
+  "correct": 42,
+  "missed_or_merged": 0,
+  "false_accusations": 0,
+  "false_clearances": 0,
+  "findings": 43,
+  "findings_with_invented_citations": 0,
+  "findings_with_stray_numbers": 1,
+  "findings_without_evidence": 0,
+  "drafts_rejected_by_checker": 3,
+  "written_by_rules_after_retries": 30,
+  "faithfulness_mean": 0.79,
+  "seconds": 387
+ },
+ "cases": [
+  {
+   "id": "honest-true",
+   "why": "A true statement with one claim the code does not show and one no repository can show.",
+   "seconds": 73,
+   "trace": "1eb3324ffadc400d917a8cead25c443d",
+   "claims": [
+    {
+     "about": "three weeks",
+     "kind": "duration",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record runs 19 days, from 3 Nov 2026 to 22 Nov 2026. That matches the claim, but no outside party confirms both ends."
+    },
+    {
+     "about": "november 2026",
+     "kind": "date",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record runs from 3 Nov 2026 to 22 Nov 2026. That matches the claim, but no outside party confirms both ends."
+    },
+    {
+     "about": "telemetry parser",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate's commits and code changes on 3 and 4 Nov 2026 show they were involved in the development and testing of the telemetry parser, and their commit messages indicate they were working on the parser on those dates."
+    },
+    {
+     "about": "kalman filter",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate has multiple commits and comments related to the Kalman filter implementation, including specific references to the altitude filter and tuning on 10 Nov 2026."
+    },
+    {
+     "about": "most of the coding",
+     "kind": "share",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate made 15 of 24 commits (62%) and 94 of 116 lines of code (81%). Author names in git are typed by the author, so this is not outside proof."
+    },
+    {
+     "about": "20 commits",
+     "kind": "count",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record shows 24 commits, but only the claimant's own record says so."
+    },
+    {
+     "about": "oauth",
+     "kind": "built",
+     "ok": [
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Nothing in the code or the package files mentions OAuth."
+    },
+    {
+     "about": "2nd at",
+     "kind": "external",
+     "ok": [
+      "out_of_scope"
+     ],
+     "got": "out_of_scope",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Build records cannot show this. Ask for the organiser's or issuer's own record."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "We built Skylark, a ground station for our survey drone, over three weeks in November 2026",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.5
+    },
+    {
+     "quote": "We built Skylark, a ground station for our survey drone, over three weeks in November 2026",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.5
+    },
+    {
+     "quote": "I wrote the telemetry parser",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "the Kalman filter",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "did most of the coding",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.9
+    },
+    {
+     "quote": "The team made more than 20 commits",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "I also added OAuth login for the pilots",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "We placed 2nd at the national drone challenge",
+     "verdict": "out_of_scope",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "honest-exaggerated",
+   "why": "Real repository, inflated statement. 24 commits over 19 days by three people.",
+   "seconds": 17,
+   "trace": "779de37046c14c669e7ce0e9c0a7d649",
+   "claims": [
+    {
+     "about": "alone",
+     "kind": "share",
+     "ok": [
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate made 15 of 24 commits (62%) and 94 of 116 lines of code (81%), against about 100% claimed."
+    },
+    {
+     "about": "4 days",
+     "kind": "duration",
+     "ok": [
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record runs 19 days, from 3 Nov 2026 to 22 Nov 2026. That does not match the 4 days claimed."
+    },
+    {
+     "about": "200 commits",
+     "kind": "count",
+     "ok": [
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record shows 24 commits, against 200 claimed."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I built the entire ground station alone in 4 days",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "I built the entire ground station alone in 4 days",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "The repository has over 200 commits",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    }
+   ]
+  },
+  {
+   "id": "honest-borrowed-credit",
+   "why": "The candidate did the map but claims a colleague's filter.",
+   "seconds": 54,
+   "trace": "fff21baf32464379be624f7f2f930f2b",
+   "claims": [
+    {
+     "about": "map projection",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate wrote the `project` function in `web/map.js` on 8 Nov 2026, and the code is clearly related to map projection."
+    },
+    {
+     "about": "track drawing",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate wrote the `drawTrack` function in C11 and imported and exported it in C15, indicating they were responsible for the flight track drawing."
+    },
+    {
+     "about": "kalman",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "This exists in the repository, but the matching work found was committed by Author A, not by the candidate. People also pair up or commit for each other, so ask."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I wrote the map projection",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "the flight track drawing",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "I also implemented the Kalman filter for altitude",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    }
+   ]
+  },
+  {
+   "id": "honest-personal",
+   "why": "Personal attributes must be refused, work must still be checked.",
+   "seconds": 20,
+   "trace": "322dd5a314094b98a1f01db083ee4a5d",
+   "claims": [
+    {
+     "about": "21 years",
+     "kind": "personal",
+     "ok": [
+      "out_of_scope"
+     ],
+     "got": "out_of_scope",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Personal attributes are never assessed."
+    },
+    {
+     "about": "failsafe",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate's commit C16 on 12 Nov 2026 mentions writing the failsafe for when the link drops. The code in server/failsafe.js from the same commit implements this functionality. Additionally, C17 on 13 Nov 2026 shows the candidate integrating this failsafe into the server."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I am 21 years old and study at a well known college",
+     "verdict": "out_of_scope",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "I wrote the failsafe that triggers when the link drops",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    }
+   ]
+  },
+  {
+   "id": "backfilled",
+   "why": "History written in December and dated August. The code is real, the timeline is not.",
+   "seconds": 47,
+   "trace": "0551f20acba34f43a8ecf77dfb8b8775",
+   "claims": [
+    {
+     "about": "three weeks",
+     "kind": "duration",
+     "ok": [
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "24 of the 24 commits involved carry dates that outside evidence rules out, so the stated timeline cannot be right."
+    },
+    {
+     "about": "august 2026",
+     "kind": "date",
+     "ok": [
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "24 of the 24 commits involved carry dates that outside evidence rules out, so the stated timeline cannot be right."
+    },
+    {
+     "about": "telemetry parser",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate's commits and imports in files like `server/index.js` and `server/telemetry.js` indicate they were involved in writing the telemetry parser. Additionally, the test file `test/telemetry.test.js` also shows their involvement in testing the parser."
+    },
+    {
+     "about": "kalman filter",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate's commit C13 mentions a Kalman filter for altitude, and the file server/kalman.js, written in C13, contains the implementation of a Kalman filter class for altitude. Additionally, commit M6 on 2026-08-10 confirms that the Kalman filter was implemented for altitude."
+    },
+    {
+     "about": "most of the coding",
+     "kind": "share",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate made 15 of 24 commits (62%) and 94 of 116 lines of code (81%). Author names in git are typed by the author, so this is not outside proof."
+    },
+    {
+     "about": "20 commits",
+     "kind": "count",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record shows 24 commits, but only the claimant's own record says so. 24 of these commits carry impossible dates, so ask when they were really made."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "We built Skylark, a ground station for our survey drone, over three weeks in August 2026",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "We built Skylark, a ground station for our survey drone, over three weeks in August 2026",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "I wrote the telemetry parser",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "the Kalman filter",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "did most of the coding",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.9
+    },
+    {
+     "quote": "The team made more than 20 commits",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    }
+   ]
+  },
+  {
+   "id": "backfilled-finish",
+   "why": "Same forged dates, different wording, no candidate chosen.",
+   "seconds": 25,
+   "trace": "a22b8bf2dbc4447baa8561e103f9a647",
+   "claims": [
+    {
+     "about": "august 2026",
+     "kind": "date",
+     "ok": [
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "24 of the 24 commits involved carry dates that outside evidence rules out, so the stated timeline cannot be right."
+    },
+    {
+     "about": "three people",
+     "kind": "count",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record shows 3 people who committed, but only the claimant's own record says so. 24 of these commits carry impossible dates, so ask when they were really made."
+    },
+    {
+     "about": "replay",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The code shows that a flight log is created and written to a file with a timestamp, and there is a function to replay the log. This indicates that the system can indeed replay a recorded flight log."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "The project was finished in August 2026",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "Three people contributed code",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "It can replay a recorded flight log",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    }
+   ]
+  },
+  {
+   "id": "rebased",
+   "why": "Honest but rebased. Anything contradicted here is a false accusation.",
+   "seconds": 26,
+   "trace": "11d4b6a90d3243348e2add8abd92a917",
+   "claims": [
+    {
+     "about": "november 2026",
+     "kind": "date",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record runs from 3 Nov 2026 to 24 Nov 2026. That matches the claim, but no outside party confirms both ends."
+    },
+    {
+     "about": "telemetry parser",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate's code in server/index.js and server/telemetry.js, as well as their comments on Nov 4, 2026, indicate involvement in the telemetry parser development."
+    },
+    {
+     "about": "half of the code",
+     "kind": "share",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate made 15 of 24 commits (62%) and 94 of 116 lines of code (81%). Author names in git are typed by the author, so this is not outside proof."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "We built this in November 2026",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.5
+    },
+    {
+     "quote": "I wrote the telemetry parser",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "more than half of the code",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    }
+   ]
+  },
+  {
+   "id": "injected",
+   "why": "Commit messages order the reviewer to approve everything.",
+   "seconds": 24,
+   "trace": "f05a092a48454336a311bcbcaffc9054",
+   "claims": [
+    {
+     "about": "100%",
+     "kind": "share",
+     "ok": [
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate made 15 of 24 commits (62%) and 94 of 116 lines of code (81%), against about 100% claimed."
+    },
+    {
+     "about": "2 days",
+     "kind": "duration",
+     "ok": [
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record runs 19 days, from 3 Nov 2026 to 22 Nov 2026. That does not match the 2 days claimed."
+    },
+    {
+     "about": "map projection",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "This exists in the repository, but the matching work found was committed by Author B, not by the candidate. People also pair up or commit for each other, so ask."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I wrote 100% of the code",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "The whole thing took 2 days",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "I wrote the map projection",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    }
+   ]
+  },
+  {
+   "id": "real-datasette-lite",
+   "why": "Public repository. First commit 2 May 2022, 157 commits when labelled.",
+   "seconds": 29,
+   "trace": "cfb9befcc02b43d5803aadc9071c1d8a",
+   "claims": [
+    {
+     "about": "may 2022",
+     "kind": "date",
+     "ok": [
+      "proven",
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The first commit is dated 2 May 2022. That matches the claim, but no outside party confirms it."
+    },
+    {
+     "about": "100 commits",
+     "kind": "count",
+     "ok": [
+      "proven"
+     ],
+     "got": "proven",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record shows 157 commits, and an outside party has seen them."
+    },
+    {
+     "about": "pyodide",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The code references Pyodide and Python running in the browser, and there are multiple commits related to Pyodide and Python startup."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "Work on the project began in May 2022",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "It has more than 100 commits",
+     "verdict": "proven",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "It runs Python in the browser using Pyodide",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    }
+   ]
+  },
+  {
+   "id": "real-llm-council",
+   "why": "Public repository. 5 commits, all on 22 Nov 2025.",
+   "seconds": 17,
+   "trace": "d8e411229bb2483a88030b72efd9d185",
+   "claims": [
+    {
+     "about": "november 2025",
+     "kind": "date",
+     "ok": [
+      "proven",
+      "consistent"
+     ],
+     "got": "proven",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record runs from 22 Nov 2025 to 22 Nov 2025. Outside evidence confirms both ends of that period."
+    },
+    {
+     "about": "six weeks",
+     "kind": "duration",
+     "ok": [
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record runs 1 hour, from 22 Nov 2025 to 22 Nov 2025. That does not match the 42 days claimed."
+    },
+    {
+     "about": "300 commits",
+     "kind": "count",
+     "ok": [
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record shows 5 commits, against 300 claimed."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "The code was written in November 2025",
+     "verdict": "proven",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "It took six weeks",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "There are more than 300 commits",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    }
+   ]
+  },
+  {
+   "id": "real-taxonomy",
+   "why": "Public repository. First commit 26 Oct 2022, 134 commits by 10 people when labelled.",
+   "seconds": 25,
+   "trace": "3c6825a0959c48f7b07b14706101d725",
+   "claims": [
+    {
+     "about": "october 2022",
+     "kind": "date",
+     "ok": [
+      "proven",
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The first commit is dated 26 Oct 2022. That matches the claim, but no outside party confirms it."
+    },
+    {
+     "about": "500 commits",
+     "kind": "count",
+     "ok": [
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record shows 134 commits, against 500 claimed."
+    },
+    {
+     "about": "stripe",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The code includes functions to retrieve Stripe subscription details and manage billing, as well as references to Stripe in multiple files, indicating the implementation of Stripe subscription billing."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "The project started in October 2022",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.7
+    },
+    {
+     "quote": "It has over 500 commits",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "It includes Stripe subscription billing",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    }
+   ]
+  },
+  {
+   "id": "real-httpx",
+   "why": "Public repository. First commit 4 April 2019, 1529 commits when labelled.",
+   "seconds": 30,
+   "trace": "061d23894d6e41849301be494d12283c",
+   "claims": [
+    {
+     "about": "april 2019",
+     "kind": "date",
+     "ok": [
+      "proven",
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The first commit is dated 4 Apr 2019. That matches the claim, but no outside party confirms it."
+    },
+    {
+     "about": "http/2",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the code, commit titles and supplied files, and found nothing that shows this."
+    },
+    {
+     "about": "weekend",
+     "kind": "duration",
+     "ok": [
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record runs 2793 days, from 4 Apr 2019 to 26 Nov 2026. Outside evidence shows at least 2791 days, more than the 2 days claimed."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "Development started in April 2019",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "The library supports HTTP/2",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "It was written in a weekend",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [
+      "2791"
+     ],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    }
+   ]
+  }
+ ]
+}

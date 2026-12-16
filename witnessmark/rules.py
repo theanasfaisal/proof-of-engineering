@@ -63,11 +63,13 @@ def decide(claim: dict, ctx: dict) -> dict | None:
         got, lo, hi = sp["claimed_days"], sp["min_days"], sp["max_days"]
         rec = f"The record runs {_d(got)}, from {day(sp['first']['time'])} to {day(sp['last']['time'])}"
         if lo > want + slack:
-            return {"verdict": "contradicted", "reason": f"{rec}. Outside evidence shows at least {_d(lo)}, more than the {_d(want)} claimed."}
+            return {"verdict": "contradicted", "reason": f"{rec}. Outside evidence shows at least {_d(lo)}, more than the {_d(want)} claimed.",
+                    "working": f"The outside limits on the first and the last commit are at least {_d(lo)} apart", "ids": [sp["first"]["id"], sp["last"]["id"]]}
         if got > want + slack or (want >= 4 and got < want * 0.5):
             return {"verdict": "contradicted", "reason": f"{rec}. That does not match the {_d(want)} claimed."}
         if hi is not None and hi <= want + slack:
-            return {"verdict": "proven", "reason": f"{rec}. Outside evidence confirms it took no more than {_d(hi)}."}
+            return {"verdict": "proven", "reason": f"{rec}. Outside evidence confirms it took no more than {_d(hi)}.",
+                    "working": f"The outside limits on the first and the last commit are at most {_d(hi)} apart", "ids": [sp["first"]["id"], sp["last"]["id"]]}
         return {"verdict": "consistent", "reason": f"{rec}. That matches the claim, but no outside party confirms both ends."}
 
     if kind == "date":
