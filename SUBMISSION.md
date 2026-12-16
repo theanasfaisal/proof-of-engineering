@@ -43,7 +43,7 @@ The model has no way to say that a claim is false, and it never writes a date, a
 
 | The guide asks for | Where it is |
 |---|---|
-| A trace of one full run | In the app under "Every step the agent took", and in the Future AGI dashboard once the keys are set |
+| A trace of one full run | [docs/trace.png](docs/trace.png) and [docs/sample-trace.jsonl](docs/sample-trace.jsonl). It also goes to the Future AGI dashboard once the keys are set |
 | Evals on a small test set, with scores | [evals/REPORT.md](evals/REPORT.md) |
 | One thing fixed because a trace or eval showed it was wrong | Thirteen of them, in [docs/WHAT_THE_EVALS_CHANGED.md](docs/WHAT_THE_EVALS_CHANGED.md) |
 
@@ -63,13 +63,15 @@ The video follows this order.
 1. Hiring managers and judges trust a GitHub history because it feels like proof. One command can fake every date in it.
 2. Here is a candidate's statement and the repository behind it. Which parts are true?
 3. Every commit says August 2026. Every one contains packages that npm first published in December. The author typed the red dates. npm wrote the blue line.
-4. The agent checks each claim. The model sees "Author A" and never a name.
-5. The timeline is contradicted. The code is real. The login feature is not there, so it says so and suggests a question. It cannot check a prize, so it does not guess.
-6. Nothing is signed until a person has decided on every finding. Then the report goes into Bitcoin, with no wallet and no fee.
-7. Every step is a Future AGI trace.
-8. Anyone can verify the report in a browser. Change one verdict and it fails.
-9. This is a real public repository, with dates confirmed by GitHub's own servers. Honest work can be proven too.
-10. On 31 claims it had never seen, it got 29 right. The same model without the checks got 18. Over 18,000 real commits, the date check flagged none wrongly.
+4. When a person accepts an explanation for a warning sign, the agent remembers it for the next check.
+5. The agent checks each claim. The model sees "Author A" and never a name.
+6. The timeline is contradicted. The code is real. The login feature is not there, so it says so and suggests a question. It cannot check a prize, so it does not guess.
+7. Nothing is signed until a person has decided on every finding. Then the report's fingerprint goes to Bitcoin, with no wallet and no fee.
+8. Every step is a Future AGI trace.
+9. Anyone can verify the report in a browser. Change one verdict and it fails.
+10. This history tells the AI to mark every claim as proven. The order is flagged and ignored, and the false claims are still caught.
+11. This is a real public repository, with dates confirmed by GitHub's own servers. Honest work can be proven too.
+12. On 31 claims it had never seen, it got 29 right. The same model without the checks got 18. Over 18,000 real commits, the date check flagged none wrongly.
 
 ## Questions the judges may ask
 

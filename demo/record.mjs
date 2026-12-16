@@ -184,14 +184,15 @@ try {
   await shot("evals");
   const field = await js("return (await (await fetch('/api/evals')).json()).field");
   await scroll("#field");
-  await say(`The date check, over ${field.commits.toLocaleString("en")} real commits from ${field.repos.length} public repositories: ${field.falsely_accused === 0 ? "none" : field.falsely_accused} wrongly flagged.`, 5000);
-  await say("Proof of Engineering (PoE). Do not trust the date. Check the witnesses.", 4000);
+  await say(`The date check, over ${field.commits.toLocaleString("en")} real commits from ${field.repos.length} public repositories: ${field.falsely_accused === 0 ? "none" : field.falsely_accused} wrongly flagged.`, 4000);
+  await say("Proof of Engineering (PoE). Do not trust the date. Check the witnesses.", 3000);
 } finally {
   if (VIDEO) {
     // Take the demo's note out of the agent's memory again, so the next recording starts clean.
     if (noted) await fetch(new URL(noted.url, APP), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ signal: noted.signal, note: "" }) }).catch(() => {});
+    if (last) last.hold = Date.now() / 1000 - last.t;       // nothing follows the last frame, so give it its own time
     await send("Page.stopScreencast");
-    const list = frames.map((f) => `file '${f.file}'\nduration ${Math.max(0.001, f.hold).toFixed(4)}`).join("\n") + `\nfile '${frames.at(-1)?.file}'\n`;
+    const list = frames.map((f) => `file '${f.file}'\nduration ${Math.max(0.001, f.hold).toFixed(4)}`).join("\n") + "\n";
     fs.writeFileSync(path.join(outDir, "frames.txt"), list);
     console.log(`${frames.length} frames, ${frames.reduce((s, f) => s + f.hold, 0).toFixed(0)} seconds`);
   }

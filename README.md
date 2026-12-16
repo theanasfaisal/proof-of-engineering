@@ -6,7 +6,7 @@ Paste a candidate's statement, point to their repository, and an agent checks ea
 
 ![The date check on a backfilled history](docs/timeline.png)
 
-**Track 03, Hiring and people.** Built for Future AGI Hacks.
+**Track 03, Hiring and people.** Built for Future AGI Hacks. [Watch the demo](demo/proof-of-engineering-demo.mp4) (3 minutes, captions, recorded from a live run).
 
 ## The problem
 
@@ -41,6 +41,8 @@ If the date on a commit falls outside its window, the date is impossible.
 | 5. Second look | Model, fresh context | Sees only the claim and the cited facts, and says whether they match |
 | 6. Review | A person | Agrees with or changes every verdict. The server refuses to sign until each one has a decision |
 | 7. Seal | Code | Merkle root over all evidence, Ed25519 signature, OpenTimestamps anchor in Bitcoin |
+
+![Each claim in the statement gets its own verdict, with sources](docs/findings.png)
 
 **Memory.** When a reviewer accepts an explanation for a warning sign, such as "they rebased before the demo", the agent remembers it for that repository. It also remembers the last commit it saw, so a history that is rewritten after an audit shows up in the next one.
 
@@ -88,7 +90,7 @@ The sets are small and we wrote them ourselves, so read these numbers as a direc
 
 ## Future AGI
 
-1. **Observe.** Every model call, tool call, check and eval is a span, recorded through `fi-instrumentation-otel` and `traceAI-openai`. With `FI_API_KEY` and `FI_SECRET_KEY` in `.env` the traces go to the Future AGI dashboard. Without them the same spans are written to `data/traces/`, and the app shows them under "Every step the agent took". [docs/sample-trace.jsonl](docs/sample-trace.jsonl) is one full run.
+1. **Observe.** Every model call, tool call, check and eval is a span, recorded through `fi-instrumentation-otel` and `traceAI-openai`. With `FI_API_KEY` and `FI_SECRET_KEY` in `.env` the traces go to the Future AGI dashboard. Without them the same spans are written to `data/traces/`, and the app shows them under "Every step the agent took". [docs/sample-trace.jsonl](docs/sample-trace.jsonl) is one full run, and [docs/trace.png](docs/trace.png) shows how the app draws it.
 2. **Evaluate.** Each finding that the model writes is scored with `ai-evaluation`'s `faithfulness` eval against the facts it cites. We use `augment=True`, because the default word-overlap heuristic gave 0.4 to true and false summaries alike.
 3. **Fix.** See [What the evals changed](docs/WHAT_THE_EVALS_CHANGED.md).
 
@@ -152,7 +154,7 @@ witnessmark/   collect, registry, brackets    evidence and the date check
                seal, ots, hook                signing and Bitcoin anchoring
                memory, tracing, server        memory, Future AGI, the app's API
 web/           the reviewer app and the standalone verifier (verify.html works from any host)
-demo/          builds four sample histories with known truth
+demo/          builds four sample histories with known truth, records the video
 evals/         labelled claims, runner, field test, results
 tests/         fast tests, no model and no network
 ```
