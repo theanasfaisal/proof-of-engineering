@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def main():
-    ap = argparse.ArgumentParser(prog="witnessmark", description="Checks engineering claims against evidence the claimant cannot forge.")
+    ap = argparse.ArgumentParser(prog="witnessmark", description="Proof of Engineering (PoE). Checks engineering claims against evidence the claimant cannot forge.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve", help="start the reviewer app")
     s.add_argument("--port", type=int, default=8200)

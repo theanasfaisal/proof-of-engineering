@@ -1,6 +1,6 @@
-# Witnessmark
+# Proof of Engineering (PoE)
 
-Witnessmark checks what someone says they built against evidence they cannot forge.
+Proof of Engineering checks what someone says they built against evidence they cannot forge.
 
 Paste a candidate's statement, point to their repository, and an agent checks each claim, shows its sources, and suggests what to ask in the interview. A person reviews every finding. The signed report is then anchored in Bitcoin, so anyone can verify it later without trusting us.
 
@@ -26,7 +26,7 @@ Do not trust the date. Bracket it with witnesses who have no reason to lie.
 2. **Not after.** GitHub's own servers record when they ran a workflow, merged a pull request or received a push. The author cannot choose those times.
 3. **Both limits travel.** Every commit contains the hash of its parent. So a "not before" limit passes down to every later commit, and a "not after" limit passes up to every earlier one. A few witnesses can bound a whole history.
 
-If the date on a commit falls outside its window, the date is impossible. The name comes from the marks a machinist reads on a part to tell how it was really made.
+If the date on a commit falls outside its window, the date is impossible.
 
 **Does it hold up on real projects?** We ran the date check over 18,408 commits from 10 public repositories. It flagged none of them wrongly. When the same histories were shifted back by 7 days, it caught all 10. These are repositories that pin package versions. Without a lockfile the check has less to work with, and the report says so.
 
@@ -71,7 +71,7 @@ The model never has the last word on anything that can be computed, and it has n
 We tested on statements the agent had never seen. "Model alone" is the same 7B model with the same evidence and tools, and the checks switched off.
 
 <!-- results:start -->
-| | First held-out set, model alone | First held-out set, Witnessmark version 3 | Second held-out set, model alone | Second held-out set, Witnessmark version 4 |
+| | First held-out set, model alone | First held-out set, PoE version 3 | Second held-out set, model alone | Second held-out set, PoE version 4 |
 |---|---:|---:|---:|---:|
 | Claims judged correctly | 22 of 29 | 21 of 29 | 18 of 31 | 29 of 31 |
 | Untrue claims approved | 1 | 1 | 4 | 0 |
@@ -97,7 +97,7 @@ The sets are small and we wrote them ourselves, so read these numbers as a direc
 You need Python 3.11 or later, Git, and [Ollama](https://ollama.com). No API key is needed, and the repository you check is never sent to a model provider.
 
 ```bash
-git clone <this repository> && cd witnessmark
+git clone <this repository> proof-of-engineering && cd proof-of-engineering
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt        # Windows: .venv\Scripts\pip
 ollama pull qwen2.5:7b
@@ -156,5 +156,7 @@ demo/          builds four sample histories with known truth
 evals/         labelled claims, runner, field test, results
 tests/         fast tests, no model and no network
 ```
+
+The code package keeps its working name, `witnessmark`, so commands, imports and the stamps in this history say that. A witness mark is a scratch a machinist reads on a part to tell how it was really made.
 
 MIT licence. The Barlow typeface is under the SIL Open Font Licence.

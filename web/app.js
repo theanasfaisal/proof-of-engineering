@@ -274,7 +274,7 @@ function sealbox() {
     try {
       const r = (S.sealed = await post(`/api/audits/${S.id}/seal`, { reviewer: S.reviewer }));
       box.innerHTML = `<div class="seal"><div class="stack"><h2>Signed</h2><p>${r.anchored ? "The public timestamp calendars accepted the fingerprint. It reaches the Bitcoin chain within a few hours, and the report updates itself when it does." : "The report is signed. The timestamp calendars did not answer, so it will be anchored the next time it is opened."}</p><p class="hash">${esc(r.digest)}</p>
-        <div class="row"><a class="btn main" href="/verify#${r.id}" target="_blank">Open the report</a><a class="btn" href="/api/seals/${r.id}" download="witnessmark-${r.id}.json">Download it</a></div></div><img class="qr" alt="QR code linking to the report" src="/api/seals/${r.id}/qr.svg"></div>`;
+        <div class="row"><a class="btn main" href="/verify#${r.id}" target="_blank">Open the report</a><a class="btn" href="/api/seals/${r.id}" download="proof-of-engineering-${r.id}.json">Download it</a></div></div><img class="qr" alt="QR code linking to the report" src="/api/seals/${r.id}/qr.svg"></div>`;
     } catch (err) {
       $("serr").textContent = err.message;
       b.disabled = false;

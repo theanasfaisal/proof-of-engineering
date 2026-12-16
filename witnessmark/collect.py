@@ -308,7 +308,8 @@ def collect_files(led: Ledger, folder: Path | None, progress=lambda s: None):
                 _telemetry(led, f)
         except (ValueError, KeyError, TypeError, csv.Error):
             progress(f"Could not read {f.name}; skipped")
-    progress(f"Read {len(led.kind('message'))} messages, {len(led.kind('cad'))} CAD files, {len(led.kind('telemetry'))} telemetry logs")
+    counts = [(len(led.kind(k)), name) for k, name in (("message", "message"), ("cad", "CAD file"), ("telemetry", "telemetry log"))]
+    progress("Read " + (", ".join(f"{n} {name}{'' if n == 1 else 's'}" for n, name in counts if n) or "nothing from the supplied files"))
 
 
 def _discord(led, f):

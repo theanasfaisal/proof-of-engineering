@@ -52,7 +52,7 @@ def seal(result: dict, statement: str, reviewer: str, anchor=True) -> dict:
         "subject": {"source": result["overview"]["source"], "head": ctx["head"], "root": ctx["root"], "commits": len(ctx["commits"]),
                     "candidate": ctx["people"][cand][0] if cand else ""},
         "statement_sha256": sha256(statement.encode("utf8")).hex(),
-        "audited_at": result["at"], "sealed_at": iso(datetime.now(UTC)), "reviewer": reviewer.strip(), "model": result["model"],
+        "audited_at": result["at"], "sealed_at": iso(datetime.now(UTC)), "reviewer": reviewer.strip(), "model": result["model"].removeprefix("poe-"),
         "claims": claims,
         "signals": [{"title": s["data"]["title"], "detail": s["data"]["detail"], "proof": s["data"]["hard"], "accepted_explanation": s["data"]["explained"] or ""} for s in led.kind("signal")],
         "ledger": {"root": tree.root, "items": len(led.items)},

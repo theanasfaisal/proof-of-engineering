@@ -39,7 +39,7 @@ def build():
     ft, got = json.loads((HERE / "field_test.json").read_text(encoding="utf8")), {}
     for key, title, file, names, note in SETS:
         got[key] = load(names)
-    model = next(r["model"] for r in got["dev"].values()).replace("witnessmark-", "")
+    model = next(r["model"] for r in got["dev"].values()).removeprefix("witnessmark-").removeprefix("poe-")
     L = ["# Eval results", "", f"Model: {model}, running locally on a laptop. \"Model alone\" is the same model with the same evidence and tools, and the checks switched off. "
          "Statements, labels and raw results are in this folder."]
     for key, title, file, names, note in SETS[1:] + SETS[:1]:
@@ -61,7 +61,7 @@ def build():
     readme = HERE.parent / "README.md"
     text, a, b = readme.read_text(encoding="utf8"), "<!-- results:start -->", "<!-- results:end -->"
     both = {k: v for k, v in {"a0": got["a"].get("heldout-raw"), "a1": got["a"].get("heldout-v3"), "b0": got["b"].get("heldout2-raw"), "b1": got["b"].get("heldout2-v4")}.items() if v}
-    heads = {"b0": "Second held-out set, model alone", "b1": "Second held-out set, Witnessmark version 4", "a0": "First held-out set, model alone", "a1": "First held-out set, Witnessmark version 3"}
+    heads = {"b0": "Second held-out set, model alone", "b1": "Second held-out set, PoE version 4", "a0": "First held-out set, model alone", "a1": "First held-out set, PoE version 3"}
     block = "\n".join(table(both, heads, ROWS[:7]))
     readme.write_text(text[:text.index(a) + len(a)] + "\n" + block + "\n" + text[text.index(b):], encoding="utf8", newline="\n")
     print("\n".join(L))

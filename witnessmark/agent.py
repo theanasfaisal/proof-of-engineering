@@ -132,7 +132,7 @@ def intake(source: str, files: Path | None, emit) -> tuple[Ledger, dict]:
             c = ctx["by_sha"].get(m["head"])
             if c:
                 t = parse_time(m["at"])
-                w = led.add("W", "audit", f"An earlier Witnessmark audit saw {c['id']} on {day(t)}", t, f"audit {m['audit']}", commit=c["id"], side="after")
+                w = led.add("W", "audit", f"An earlier PoE audit saw {c['id']} on {day(t)}", t, f"audit {m['audit']}", commit=c["id"], side="after")
                 collect._bound(ctx, "after", c["sha"], w, t)
             else:
                 ctx["rewritten_since"] = m
@@ -179,7 +179,7 @@ def plan(statement: str, red: Redactor, emit, check=True) -> tuple[list, list]:
         dropped, unchecked = claim_rules.complete(text, uniq) if check else ([], [])
         for c in dropped:
             c["quote_shown"] = red.show(c["quote"])
-        s.set_attribute("witnessmark.claims_added_by_code", len(dropped))
+        s.set_attribute("poe.claims_added_by_code", len(dropped))
         uniq = sorted(uniq + dropped, key=lambda c: (text.lower().find(c["quote"].lower()), c["kind"]))[:20]
         unchecked = [red.show(u) for u in unchecked]
         s.out({"claims": uniq, "unchecked": unchecked})
@@ -333,9 +333,9 @@ def _done(n, claim, f, box, trail, rejected, emit, sp, score):
            "read_as": {k: claim.get(k) for k in ("days", "number", "start", "end") if claim.get(k)},
            "needs_person": bool(f.get("needs_person")), "faithfulness": None if score is None else f"{score:.2f}", "decision": None}
     sp.out({k: out[k] for k in ("verdict", "explanation", "citations", "faithfulness")})
-    sp.set_attribute("witnessmark.claim_kind", claim["kind"])
-    sp.set_attribute("witnessmark.verdict", out["verdict"])
-    sp.set_attribute("witnessmark.rejections", len(rejected))
+    sp.set_attribute("poe.claim_kind", claim["kind"])
+    sp.set_attribute("poe.verdict", out["verdict"])
+    sp.set_attribute("poe.rejections", len(rejected))
     emit({"type": "finding", "finding": out})
     return out
 

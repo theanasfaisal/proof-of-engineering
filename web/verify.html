@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Verify a Witnessmark report</title>
+<title>Verify a Proof of Engineering (PoE) report</title>
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="bar">
-  <a class="brand" href="/"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M2 2v18M2 11h7M28 2v18M28 11h-7" stroke="#14202b" stroke-width="2.6" fill="none"/><circle cx="15" cy="11" r="3.6" fill="#2b45b8"/></svg>Witnessmark</a>
+  <a class="brand" href="/"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M2 2v18M2 11h7M28 2v18M28 11h-7" stroke="#14202b" stroke-width="2.6" fill="none"/><circle cx="15" cy="11" r="3.6" fill="#2b45b8"/></svg>Proof of Engineering (PoE)</a>
   <nav><a href="/">Check a statement</a><a href="/verify" aria-current="page">Verify a report</a><a href="/evals.html">How well it works</a></nav>
 </header>
 <main>
@@ -88,7 +88,7 @@ const row = (state, title, text) => `<li class="${state}"><svg viewBox="0 0 24 2
 async function show(b) {
   $("err").textContent = "";
   const a = b.attestation;
-  if (a?.type !== "witnessmark/attestation/v1") throw new Error("That file is not a Witnessmark report.");
+  if (a?.type !== "witnessmark/attestation/v1") throw new Error("That file is not a Proof of Engineering report.");
   const digest = await hash(enc.encode(canon(a)));
   const same = hex(digest) === b.digest;
   let signed = false, sigText = "The signature does not match. Do not rely on this report.";
@@ -115,7 +115,7 @@ async function show(b) {
 }
 
 const fail = (e) => { $("out").innerHTML = ""; $("err").textContent = e.message; };
-$("file").onchange = async (e) => { const f = e.target.files[0]; if (f) try { await show(JSON.parse(await f.text())); } catch (x) { fail(x instanceof SyntaxError ? new Error("That file is not a Witnessmark report.") : x); } };
+$("file").onchange = async (e) => { const f = e.target.files[0]; if (f) try { await show(JSON.parse(await f.text())); } catch (x) { fail(x instanceof SyntaxError ? new Error("That file is not a Proof of Engineering report.") : x); } };
 async function fromLink() {
   const id = location.hash.slice(1);
   if (!/^[0-9a-f]+$/.test(id)) return;

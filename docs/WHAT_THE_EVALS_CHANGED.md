@@ -2,7 +2,7 @@
 
 We had a version that scored 42 of 43 and looked finished. Then we tested it on statements it had never seen, and it scored no better than the same model with every check switched off. This page is the record of what traces, evals and a field test found, and what we changed. Each step is in `git log`.
 
-| Set | Model alone | Witnessmark | Blind? |
+| Set | Model alone | PoE | Blind? |
 |---|---:|---:|---|
 | Development set, version 1 (`dd6c2c6`) | 26 of 43 | 36 of 43 | No |
 | Development set, version 2 (`89274d6`) | 26 of 43 | 41 of 43 | No |

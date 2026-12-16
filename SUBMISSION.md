@@ -4,7 +4,7 @@ Everything the form asks for, ready to copy. Items marked **[you]** need a perso
 
 ## Project
 
-**Name:** Witnessmark
+**Name:** Proof of Engineering (PoE)
 
 **One line:** Checks what someone says they built against evidence they cannot forge.
 
@@ -12,7 +12,7 @@ Everything the form asks for, ready to copy. Items marked **[you]** need a perso
 
 **Repository:** **[you]** add the public GitHub link
 
-**Demo video:** **[you]** upload `demo/witnessmark-demo.mp4` and add the link
+**Demo video:** **[you]** upload `demo/proof-of-engineering-demo.mp4` and add the link
 
 **Team:** **[you]** names and roles
 

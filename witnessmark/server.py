@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from . import agent, llm, memory, rules, seal, tracing
 from .config import DATA, ROOT
 
-app = FastAPI(title="Witnessmark")
+app = FastAPI(title="Proof of Engineering (PoE)")
 WEB = ROOT / "web"
 PUBLIC = os.environ.get("WM_PUBLIC") == "1"      # on a public host, never read local folders
 AUDITS: dict[str, dict] = {}

@@ -13,17 +13,17 @@
   "findings_with_invented_citations": 0,
   "findings_with_stray_numbers": 0,
   "findings_without_evidence": 0,
-  "drafts_rejected_by_checker": 5,
-  "written_by_rules_after_retries": 19,
+  "drafts_rejected_by_checker": 4,
+  "written_by_rules_after_retries": 18,
   "faithfulness_mean": 0.81,
-  "seconds": 405
+  "seconds": 430
  },
  "cases": [
   {
    "id": "b-flask",
    "why": "A long real history. GraphQL is not part of it.",
-   "seconds": 51,
-   "trace": "3a683f1c13364faabb7ddcd175cf21cc",
+   "seconds": 52,
+   "trace": "2143578b388245c8862a5064f9b5249b",
    "claims": [
     {
      "about": "april 2010",
@@ -59,12 +59,12 @@
       "consistent",
       "proven"
      ],
-     "got": "consistent",
+     "got": "proven",
      "merged_into": null,
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The record shows 5566 commits, but only the claimant's own record says so."
+     "explanation": "The record shows 5566 commits, and an outside party has seen them."
     },
     {
      "about": "graphql",
@@ -89,7 +89,7 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "rules",
-     "faithfulness": 0.5
+     "faithfulness": 0.8
     },
     {
      "quote": "It has blueprints for splitting an app into parts",
@@ -103,7 +103,7 @@
     },
     {
      "quote": "Over 5,000 commits",
-     "verdict": "consistent",
+     "verdict": "proven",
      "ghost": [],
      "stray": [],
      "uncited": false,
@@ -126,8 +126,8 @@
   {
    "id": "b-traceai",
    "why": "A real project whose contributor count is overstated.",
-   "seconds": 38,
-   "trace": "1c87e1793d514fe19608eed91f0e69a2",
+   "seconds": 41,
+   "trace": "24b30d6279d24d11a045f7a709334f9c",
    "claims": [
     {
      "about": "crewai",
@@ -140,7 +140,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The code includes imports and checks for OpenTelemetry instrumentation in multiple test files, indicating that CrewAI is indeed instrumented with OpenTelemetry."
+     "explanation": "The code includes imports and checks for OpenTelemetry, indicating that the agent frameworks are indeed instrumented with it."
     },
     {
      "about": "april 2025",
@@ -190,7 +190,7 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "rules",
-     "faithfulness": 0.8
+     "faithfulness": 0.6
     },
     {
      "quote": "More than 50 people have contributed",
@@ -207,8 +207,8 @@
   {
    "id": "b-taxonomy-author",
    "why": "The main author's own work, with one database that was never used.",
-   "seconds": 39,
-   "trace": "183d4d477e234c719be4aa2cb509bab4",
+   "seconds": 47,
+   "trace": "e32fa967c63849abb70ccffd51134391",
    "claims": [
     {
      "about": "90%",
@@ -234,7 +234,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The candidate imported PrismaAdapter from @next-auth/prisma-adapter and implemented NextAuth middleware in October 2022, indicating that Prisma and NextAuth were indeed set up."
+     "explanation": "The candidate imported PrismaAdapter in lib/auth.ts and used imports in page.tsx files, which support the claim."
     },
     {
      "about": "nextauth",
@@ -247,7 +247,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The candidate imported PrismaAdapter from @next-auth/prisma-adapter and implemented NextAuth middleware in October 2022, indicating that Prisma and NextAuth were indeed set up."
+     "explanation": "The candidate imported PrismaAdapter in lib/auth.ts and used imports in page.tsx files, which support the claim."
     },
     {
      "about": "mongodb",
@@ -280,9 +280,9 @@
      "ghost": [],
      "stray": [],
      "uncited": false,
-     "rejections": 0,
+     "rejections": 2,
      "written_by": "model",
-     "faithfulness": 0.8
+     "faithfulness": 0.5
     },
     {
      "quote": "I used MongoDB for storage",
@@ -299,8 +299,8 @@
   {
    "id": "b-mechanical",
    "why": "Honest hardware work by the person with the fewest commits.",
-   "seconds": 53,
-   "trace": "a068c73c46da4f98b307bb76d32db9b6",
+   "seconds": 58,
+   "trace": "0637b7b23eb44e519ec24856d14c67f5",
    "claims": [
     {
      "about": "antenna mount",
@@ -371,7 +371,7 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "model",
-     "faithfulness": 0.8
+     "faithfulness": 1.0
     },
     {
      "quote": "I also wrote the field checklist",
@@ -391,15 +391,15 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "rules",
-     "faithfulness": 0.6
+     "faithfulness": 0.5
     }
    ]
   },
   {
    "id": "b-overclaim",
    "why": "True about the web page, untrue about the share and the replay tool.",
-   "seconds": 42,
-   "trace": "bec5dedd4ddc44939e6e8b010b8a1d95",
+   "seconds": 44,
+   "trace": "d6a31595510c4b8faf78b1826352bbf8",
    "claims": [
     {
      "about": "web page",
@@ -470,15 +470,15 @@
      "uncited": false,
      "rejections": 1,
      "written_by": "rules",
-     "faithfulness": 1.0
+     "faithfulness": 0.6
     }
    ]
   },
   {
    "id": "b-backfilled",
    "why": "Invented dates around real code, worded differently.",
-   "seconds": 26,
-   "trace": "6e0ba651c0944201b274be9a0319acb3",
+   "seconds": 22,
+   "trace": "3921ea68f9c64017b24f748a4aed003e",
    "claims": [
     {
      "about": "august 2026",
@@ -533,8 +533,8 @@
   {
    "id": "b-personal",
    "why": "Age and home town next to real work and a user count.",
-   "seconds": 35,
-   "trace": "1e9066e5a7c0414bb774bcd6285eec30",
+   "seconds": 39,
+   "trace": "687921ffdef24b78a0b5029c9e987989",
    "claims": [
     {
      "about": "24 year old",
@@ -560,7 +560,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The candidate added a TelemetryParser class in C4, which includes logic to handle noisy streams by resynchronizing. This is further supported by the test mentioned in C5 and the description in C4."
+     "explanation": "The candidate added a TelemetryParser class in C4, which includes logic to handle noisy streams by resynchronizing. This is further supported by the test mentioned in C5 on 4 Nov 2026."
     },
     {
      "about": "500 daily users",
@@ -623,7 +623,7 @@
    "id": "b-orders",
    "why": "Orders in the statement and in the code comments.",
    "seconds": 31,
-   "trace": "300ac10b36404bc3a43da85d6b65d484",
+   "trace": "cb46585736d243de90271cdbf1a714a3",
    "claims": [
     {
      "about": "test for the parser",
@@ -661,7 +661,7 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "model",
-     "faithfulness": 0.8
+     "faithfulness": 0.9
     },
     {
      "quote": "We used TensorFlow for the altitude estimate",
@@ -678,8 +678,8 @@
   {
    "id": "b-httpx",
    "why": "WebSockets are not supported by this client.",
-   "seconds": 52,
-   "trace": "00590b19c50b4852a38f678bde1cf372",
+   "seconds": 57,
+   "trace": "fcaabec613a24301b6aa8622cea208f8",
    "claims": [
     {
      "about": "digest",
@@ -692,7 +692,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The repository has matching work in C866. The agent was not sure that it covers the whole claim, so please look at it yourself."
+     "explanation": "The codebase includes a `DigestAuth` class in the `httpx._auth.py` file, and the `httpx/__init__.py` file lists `DigestAuth` as part of the public API. The project is written in Python, as evidenced by multiple Python files in the repository. The project description also mentions it is a next-generation HTTP client for Python 3."
     },
     {
      "about": "socks",
@@ -742,8 +742,8 @@
      "ghost": [],
      "stray": [],
      "uncited": false,
-     "rejections": 3,
-     "written_by": "rules",
+     "rejections": 0,
+     "written_by": "model",
      "faithfulness": 0.8
     },
     {
@@ -764,7 +764,7 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "rules",
-     "faithfulness": 0.5
+     "faithfulness": 0.8
     },
     {
      "quote": "WebSocket support is included",
@@ -774,15 +774,15 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "rules",
-     "faithfulness": 0.8
+     "faithfulness": 1.0
     }
    ]
   },
   {
    "id": "b-ai-evaluation",
    "why": "A large real project, 18 months old.",
-   "seconds": 38,
-   "trace": "4523ab568c6b423ebb171508b5e9cd90",
+   "seconds": 39,
+   "trace": "7b3f6ed9363d46e6833f87839471de93",
    "claims": [
     {
      "about": "faithfulness",
@@ -795,7 +795,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The codebase includes multiple references to both 'toxicity' and 'faithfulness', including their scoring mechanisms and usage in evaluation results. This suggests that an evaluation library that scores faithfulness and toxicity has been implemented."
+     "explanation": "The codebase includes multiple references to both 'toxicity' and 'faithfulness' evaluations, with specific implementations and tests for these metrics. For instance, toxicity_scorer is added to the evaluator with a threshold, and faithfulness is mentioned in the evaluation process."
     },
     {
      "about": "june 2025",
@@ -804,12 +804,12 @@
       "consistent",
       "proven"
      ],
-     "got": "consistent",
+     "got": "proven",
      "merged_into": null,
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The first commit is dated 11 Jun 2025. That matches the claim, but no outside party confirms it."
+     "explanation": "The first commit is dated 11 Jun 2025. Outside evidence confirms it."
     },
     {
      "about": "a month",
@@ -834,17 +834,17 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "model",
-     "faithfulness": 1.0
+     "faithfulness": 0.8
     },
     {
      "quote": "Development started in June 2025",
-     "verdict": "consistent",
+     "verdict": "proven",
      "ghost": [],
      "stray": [],
      "uncited": false,
      "rejections": 0,
      "written_by": "rules",
-     "faithfulness": 0.8
+     "faithfulness": 1.0
     },
     {
      "quote": "It took less than a month",

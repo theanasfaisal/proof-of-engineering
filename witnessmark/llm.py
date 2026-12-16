@@ -16,7 +16,7 @@ def model() -> str:
     if _model is None:
         _model = config.MODEL
         if ":11434" in config.BASE_URL:
-            name = "witnessmark-" + config.MODEL.replace("/", "-")
+            name = "poe-" + config.MODEL.replace("/", "-")
             try:
                 r = httpx.post(config.BASE_URL.replace("/v1", "") + "/api/create", timeout=120,
                                json={"model": name, "from": config.MODEL, "parameters": {"num_ctx": 12288}, "stream": False})

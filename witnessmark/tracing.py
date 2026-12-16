@@ -36,12 +36,12 @@ class LocalExporter(SpanExporter):
 
 
 if CLOUD:
-    provider = register(project_name="witnessmark", project_type=ProjectType.OBSERVE, verbose=False)
+    provider = register(project_name="proof-of-engineering", project_type=ProjectType.OBSERVE, verbose=False)
     provider.add_span_processor(SimpleSpanProcessor(LocalExporter()))
 else:
-    provider = register(project_name="witnessmark", project_type=ProjectType.OBSERVE, verbose=False, batch=False, span_exporter=LocalExporter())
+    provider = register(project_name="proof-of-engineering", project_type=ProjectType.OBSERVE, verbose=False, batch=False, span_exporter=LocalExporter())
 OpenAIInstrumentor().instrument(tracer_provider=provider)
-_tracer = provider.get_tracer("witnessmark")
+_tracer = provider.get_tracer("proof-of-engineering")
 
 
 @contextmanager
