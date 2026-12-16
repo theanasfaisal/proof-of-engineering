@@ -30,6 +30,7 @@ const waiting = new Map(), frames = [];
 ws.onmessage = (m) => {
   const d = JSON.parse(m.data);
   if (d.id) { waiting.get(d.id)?.(d); waiting.delete(d.id); return; }
+  if (d.method === "Network.loadingFailed" && !d.params.canceled) console.log("network error:", d.params.errorText, d.params.type);
   if (d.method === "Page.screencastFrame") {
     send("Page.screencastFrameAck", { sessionId: d.params.sessionId });
     const t = d.params.metadata.timestamp, file = `f${String(frames.length).padStart(5, "0")}.jpg`;
@@ -83,6 +84,7 @@ async function runSample(n) {
 try {
   await send("Page.enable");
   await send("Runtime.enable");
+  await send("Network.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: VIDEO ? 1.3334 : 1.5, mobile: false });
   await go("/");
   if (VIDEO) await send("Page.startScreencast", { format: "jpeg", quality: 92, everyNthFrame: 1 });

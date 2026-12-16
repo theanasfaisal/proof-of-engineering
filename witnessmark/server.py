@@ -105,6 +105,9 @@ async def check(aid: str, request: Request):
     a, body = _get(aid), await request.json()
     if not a["prepared"]:
         raise HTTPException(409, "The evidence is still being read.")
+    if a.get("checking"):           # the browser may repeat a request whose reply was lost
+        return {"ok": True}
+    a["checking"] = True
 
     def work():
         a["result"] = agent.audit(a["source"], a["statement"], body.get("candidate"), a["folder"], a["events"].append, prepared=a["prepared"])

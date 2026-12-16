@@ -396,3 +396,20 @@ def test_old_records_survive_a_refused_request(tmp_path, monkeypatch):
     assert net.get_json("https://api.github.com/x", max_age=0) == {"ok": 1}
     reply[0] = 403
     assert net.get_json("https://api.github.com/x", max_age=0) == {"ok": 1} and net.get_json("https://api.github.com/y", max_age=0) is None
+
+
+def test_a_repeated_check_request_runs_once(monkeypatch):
+    from fastapi.testclient import TestClient
+    from witnessmark import server
+    runs = []
+    monkeypatch.setattr(server.agent, "audit", lambda *a, **k: runs.append(1) or {"trace": [], "unchecked": []})
+    monkeypatch.setitem(server.AUDITS, "t", {"source": "x", "statement": "y", "folder": None, "events": [], "prepared": ("led", {}), "result": None})
+    web = TestClient(server.app)
+    for _ in range(3):
+        assert web.post("/api/audits/t/check", json={"candidate": None}).json() == {"ok": True}
+    for _ in range(50):
+        if any(e["type"] == "idle" for e in server.AUDITS["t"]["events"]):
+            break
+        __import__("time").sleep(0.02)
+    assert runs == [1]
+    assert web.get("/").headers["cache-control"] == "no-cache"

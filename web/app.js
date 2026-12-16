@@ -20,7 +20,17 @@ async function api(path, opts) {
   if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : `The server answered ${r.status}.`);
   return d;
 }
-const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+// A dropped connection is retried. Every call is safe to repeat except signing, which would make a second report.
+async function post(path, body, tries = path.endsWith("/seal") ? 1 : 3) {
+  try {
+    return await api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch (err) {
+    if (!(err instanceof TypeError)) throw err;         // the server answered, so this is its real reply
+    if (tries <= 1) throw new Error("Lost the connection to the app. Check that it is still running, then try again.");
+    await new Promise((r) => setTimeout(r, 600));
+    return post(path, body, tries - 1);
+  }
+}
 
 api("/api/health").then((h) => {
   $("status").textContent = h.ok ? `${h.model}${h.local ? ", running on this machine" : ""}. Future AGI traces: ${h.futureagi ? "dashboard" : "local"}` : `Model ${h.model} is not reachable. Start Ollama, or set WM_BASE_URL in .env.`;
