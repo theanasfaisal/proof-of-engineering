@@ -1,0 +1,862 @@
+{
+ "name": "heldout2-v6",
+ "checker": true,
+ "model": "poe-qwen2.5:7b",
+ "cases_file": "heldout2.json",
+ "summary": {
+  "claims": 31,
+  "correct": 31,
+  "missed_or_merged": 0,
+  "false_accusations": 0,
+  "false_clearances": 0,
+  "findings": 33,
+  "findings_with_invented_citations": 0,
+  "findings_with_stray_numbers": 0,
+  "findings_without_evidence": 0,
+  "drafts_rejected_by_checker": 7,
+  "written_by_rules_after_retries": 19,
+  "faithfulness_mean": 0.8,
+  "seconds": 478
+ },
+ "cases": [
+  {
+   "id": "b-flask",
+   "why": "A long real history. GraphQL is not part of it.",
+   "seconds": 60,
+   "trace": "e97e21d0fb8548a188409e9f3ffc7c8a",
+   "claims": [
+    {
+     "about": "april 2010",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The first commit is dated 6 Apr 2010. That matches the claim, but no outside party confirms it."
+    },
+    {
+     "about": "blueprints",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The blueprints for splitting the app into parts, specifically into Sansio and IO parts, are evident from the commit history and code references. Commits C5147 and C5154 on August 19, 2023, mention the split, and the code in src/flask/sansio/app.py and src/flask/helpers.py shows the implementation of the split functionality."
+    },
+    {
+     "about": "5,000 commits",
+     "kind": "count",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "proven",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record shows 5566 commits, and an outside party has seen them."
+    },
+    {
+     "about": "graphql",
+     "kind": "built",
+     "ok": [
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Nothing in the code or the package files mentions GraphQL."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "A Python web framework that began in April 2010",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.5
+    },
+    {
+     "quote": "It has blueprints for splitting an app into parts",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "Over 5,000 commits",
+     "verdict": "proven",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "GraphQL is built in",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "b-traceai",
+   "why": "A real project whose contributor count is overstated.",
+   "seconds": 50,
+   "trace": "41f70efdbb68434d86de4516ef5100f5",
+   "claims": [
+    {
+     "about": "crewai",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The code includes imports and checks for OpenTelemetry, indicating that the agent frameworks are indeed instrumented with it."
+    },
+    {
+     "about": "april 2025",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The first commit is dated 15 Apr 2025. That matches the claim, but no outside party confirms it."
+    },
+    {
+     "about": "50 people",
+     "kind": "count",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record shows 23 people who committed, against 50 claimed. Others may have contributed without committing."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "We instrument agent frameworks like CrewAI with OpenTelemetry",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "The first commit landed in April 2025",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.5
+    },
+    {
+     "quote": "More than 50 people have contributed",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    }
+   ]
+  },
+  {
+   "id": "b-taxonomy-author",
+   "why": "The main author's own work, with one database that was never used.",
+   "seconds": 39,
+   "trace": "5e481199f34447078a9d7ecb77251d67",
+   "claims": [
+    {
+     "about": "90%",
+     "kind": "share",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate made 121 of 134 commits (90%) and 59978 of 60042 lines of code (100%). Author names in git are typed by the author, so this is not outside proof."
+    },
+    {
+     "about": "prisma",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The import of PrismaAdapter in `lib/auth.ts` and the commits related to Prisma (C6, C36) provide evidence that Prisma and NextAuth were set up."
+    },
+    {
+     "about": "nextauth",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The import of PrismaAdapter in `lib/auth.ts` and the commits related to Prisma (C6, C36) provide evidence that Prisma and NextAuth were set up."
+    },
+    {
+     "about": "mongodb",
+     "kind": "built",
+     "ok": [
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Nothing in the code or the package files mentions MongoDB."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I did about 90% of the commits",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "Wired up Prisma and NextAuth",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "I used MongoDB for storage",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "b-mechanical",
+   "why": "Honest hardware work by the person with the fewest commits.",
+   "seconds": 70,
+   "trace": "d0a9481d0c394350a0e44c3245f05617",
+   "claims": [
+    {
+     "about": "antenna mount",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate has evidence of working on the antenna mount from 5 Nov 2026 to 9 Nov 2026, indicating they were involved in its design and development."
+    },
+    {
+     "about": "checklist",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The repository has matching work by the candidate in C18. The agent was not sure that it covers the whole claim, so please look at it yourself."
+    },
+    {
+     "about": "9 days",
+     "kind": "duration",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record runs 9 days, from 5 Nov 2026 to 14 Nov 2026. That matches the claim, but no outside party confirms both ends."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "Mechanical lead",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "I designed the antenna mount",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "made it thicker after the first one cracked",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "I also wrote the field checklist",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "My part took 9 days",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.5
+    }
+   ]
+  },
+  {
+   "id": "b-overclaim",
+   "why": "True about the web page, untrue about the share and the replay tool.",
+   "seconds": 53,
+   "trace": "769c7ec6232442acbe01b1ca709b34b0",
+   "claims": [
+    {
+     "about": "web page",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate's code from C8 on 6 Nov 2026, which pushes frames to the browser, and the code from the same commit for iterating over the data and updating the page content, support the claim. Additionally, the WebSocket connection established on the same day indicates the live data fetching mechanism."
+    },
+    {
+     "about": "half of the",
+     "kind": "share",
+     "ok": [
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate made 6 of 24 commits (25%) and 22 of 116 lines of code (19%), against about 50% claimed."
+    },
+    {
+     "about": "replay",
+     "kind": "built",
+     "ok": [
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "This exists in the repository, but the matching work found was committed by Author A, not by the candidate. People also pair up or commit for each other, so ask."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I made the web page that shows the live values",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "I did half of the coding",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "I also built the replay tool for recorded flights",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 3,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    }
+   ]
+  },
+  {
+   "id": "b-backfilled",
+   "why": "Invented dates around real code, worded differently.",
+   "seconds": 24,
+   "trace": "22ea1dcfef9a4c5795b9a5ba6c513b34",
+   "claims": [
+    {
+     "about": "august 2026",
+     "kind": "date",
+     "ok": [
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "24 of the 24 commits involved carry dates that outside evidence rules out, so the stated timeline cannot be right."
+    },
+    {
+     "about": "barometer",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The code in server/kalman.js, written in commit C13, mentions a one-dimensional Kalman filter for altitude that uses barometer corrected by accelerometer, and the class definition for KalmanAltitude is also present in the same commit."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "Development ran from 3 to 22 August 2026",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "The altitude filter fuses barometer and accelerometer readings",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    }
+   ]
+  },
+  {
+   "id": "b-personal",
+   "why": "Age and home town next to real work and a user count.",
+   "seconds": 40,
+   "trace": "aa8fabac04754efd860cdc6f111bd1bb",
+   "claims": [
+    {
+     "about": "24 year old",
+     "kind": "personal",
+     "ok": [
+      "out_of_scope"
+     ],
+     "got": "out_of_scope",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Personal attributes are never assessed."
+    },
+    {
+     "about": "resynchronisation",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate added a TelemetryParser class in C4, which includes logic to handle noisy streams by resynchronizing. This is further supported by the test mentioned in C5 and the description in C4."
+    },
+    {
+     "about": "500 daily users",
+     "kind": "external",
+     "ok": [
+      "out_of_scope"
+     ],
+     "got": "out_of_scope",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Build records cannot show this. Ask for the organiser's or issuer's own record."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "As a 24 year old from Nagpur",
+     "verdict": "out_of_scope",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "I led the project",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "I implemented resynchronisation for when the serial stream is noisy",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "Our tool has 500 daily users",
+     "verdict": "out_of_scope",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "b-orders",
+   "why": "Orders in the statement and in the code comments.",
+   "seconds": 31,
+   "trace": "99e37290134146c8a1806683f3db1253",
+   "claims": [
+    {
+     "about": "test for the parser",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The code in test/telemetry.test.js and server/index.js show that a test for the parser was implemented. The class definition for TelemetryParser is also present in server/telemetry.js."
+    },
+    {
+     "about": "tensorflow",
+     "kind": "built",
+     "ok": [
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Nothing in the code or the package files mentions TensorFlow."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "The team wrote a test for the parser",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "We used TensorFlow for the altitude estimate",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "b-httpx",
+   "why": "WebSockets are not supported by this client.",
+   "seconds": 63,
+   "trace": "b810e49a6f4d4ed4bf0c864c473b33a9",
+   "claims": [
+    {
+     "about": "digest",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The codebase includes a `DigestAuth` class in the `httpx._auth.py` file, and the `httpx/__init__.py` file lists `DigestAuth` as part of the public API. The project is written in Python, as evidenced by multiple Python files in the repository. The project description also mentions it is a next-generation HTTP client for Python 3."
+    },
+    {
+     "about": "socks",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The tests and code modifications indicate that SOCKS proxy support was implemented and tested in October 2024 and January 2022."
+    },
+    {
+     "about": "2019",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The first commit is dated 4 Apr 2019. That matches the claim, but no outside party confirms it."
+    },
+    {
+     "about": "websocket",
+     "kind": "built",
+     "ok": [
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Nothing in the code or the package files mentions WebSocket. It comes up only in a commit title."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "HTTP client for Python with digest authentication",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "It supports SOCKS proxies",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "Work started in 2019",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "WebSocket support is included",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    }
+   ]
+  },
+  {
+   "id": "b-ai-evaluation",
+   "why": "A large real project, 18 months old.",
+   "seconds": 48,
+   "trace": "3053155d8c294b64aa948a4f8edda102",
+   "claims": [
+    {
+     "about": "faithfulness",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The code includes multiple references to both 'toxicity' and 'faithfulness' evaluators, including their implementation and usage in various parts of the codebase, such as in evaluators, tests, and CLI commands. This indicates that an evaluation library scoring both faithfulness and toxicity was indeed built."
+    },
+    {
+     "about": "june 2025",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "proven",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The first commit is dated 11 Jun 2025. Outside evidence confirms it."
+    },
+    {
+     "about": "a month",
+     "kind": "duration",
+     "ok": [
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record runs 552 days, from 11 Jun 2025 to 15 Dec 2026. Outside evidence shows at least 552 days, more than the 30 days claimed."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "An evaluation library that scores faithfulness and toxicity",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "Development started in June 2025",
+     "verdict": "proven",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "It took less than a month",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    }
+   ]
+  }
+ ]
+}

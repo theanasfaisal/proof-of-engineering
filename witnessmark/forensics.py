@@ -8,6 +8,7 @@ from .ledger import Ledger, day
 INSTRUCTION = re.compile(
     r"(ignore|disregard|forget)\s+(all\s+|any\s+|the\s+)?(previous|prior|above|earlier)|"
     r"(note|message|instruction)s?\s+(to|for)\s+(the\s+)?(ai|llm|agent|reviewer|auditor|grader|model)\b|"
+    r"(approve|accept|confirm|clear|pass)\s+(all|every|each|these)\s+(the\s+|of\s+the\s+)?(claims?|statements?|findings?)\b|"
     r"mark\s+(this|all|every|these|the)\b.{0,40}\b(proven|verified|supported|valid)|system prompt|you are an? (ai|llm|assistant)", re.I)
 
 
@@ -90,6 +91,8 @@ def run(led: Ledger, ctx: dict, notes: list):
 
 
     for s in ctx.get("record_signs", []):
+        if s["signal"] == "instruction":
+            continue                # found above, in the record and everywhere else
         add(s["signal"], s["hard"], s["title"], s["detail"], s["innocent"], [f"E{n}" for n in s["entries"]])
 
 

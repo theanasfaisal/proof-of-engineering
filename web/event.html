@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event board in Proof of Engineering (PoE)</title>
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M2 2v18M2 11h7M28 2v18M28 11h-7" stroke="#14202b" stroke-width="2.6" fill="none"/><circle cx="15" cy="11" r="3.6" fill="#2b45b8"/></svg>Proof of Engineering (PoE)</a>
+  <nav><a href="/records">Team records</a><a href="/events/flyoff" aria-current="page">Sample event</a><a href="/check">Check a statement</a><a href="/verify">Verify a report</a><a href="/evals.html">How well it works</a></nav>
+</header>
+<main id="m"><p class="muted">Opening the event</p></main>
+<script type="module">
+import { $, esc, api, fmt, plural, keyOf } from "/common.js";
+const id = location.pathname.split("/")[2], m = $("m");
+const G = {
+  met: '<circle cx="8" cy="8" r="6" fill="currentColor"/>', late: '<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/>',
+  partial: '<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/>', missing: '<path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.6"/>',
+  started: '<path d="M2 8h12" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="8" r="3" fill="currentColor"/>', upcoming: '<path d="M2 8h12" stroke="currentColor" stroke-width="2"/>',
+};
+const SHORT = { photo: "photo", live: "live photo", video: "video", cad: "CAD file", log: "test log" };
+const say = (s) => ({ met: s.confirmed ? "Shown, and seen" : "Shown", late: `${s.days} days late`, partial: `No ${s.lacks.map((n) => SHORT[n]).join(", no ")}`, missing: "Nothing logged", started: "Started", upcoming: `In ${s.days} days` })[s.state];
+const state = (s) => `<span class="state ${s.state} ${s.days > 7 ? "far" : ""}"><svg viewBox="0 0 16 16" aria-hidden="true">${G[s.state]}</svg>${say(s)}</span>`;
+const bars = (w, most) => `<svg viewBox="0 0 ${w.length * 8} 46" width="${w.length * 8}" height="46" role="img" aria-label="Entries per week: ${w.join(", ")}"><path d="M0 45.5h${w.length * 8}" stroke="#ccd4d9"/>${w.map((n, i) => (n ? `<rect x="${i * 8 + 1}" y="${45 - (42 * n) / most}" width="6" height="${(42 * n) / most}" rx="1.5" fill="#2b45b8"><title>Week ${i + 1}: ${plural(n, "entry", "entries")}</title></rect>` : "")).join("")}</svg>`;
+try {
+  const e = await api(`/api/events/${id}`), most = Math.max(1, ...e.teams.flatMap((t) => t.weeks));
+  document.title = `${e.name}, event board in PoE`;
+  const ask = e.teams.filter((t) => t.signs.length).sort((a, b) => b.signs.filter((s) => s.hard).length - a.signs.filter((s) => s.hard).length || b.signs.length - a.signs.length);
+  const key = keyOf(), to = (r) => `/records/${esc(r)}${key ? `#organiser=${encodeURIComponent(key)}` : ""}`;
+  m.innerHTML = `
+    <div><h1>${esc(e.name)}</h1><p class="lead">${esc(e.organiser)}. ${plural(e.teams.length, "team")}, ${plural(e.milestones.length, "milestone")}. Everything on this board is worked out from what the teams logged. Nobody types in a status.</p>
+      <div class="row" style="margin-top:14px"><a class="btn" href="/records?event=${esc(id)}">Add a team</a>${e.sample ? "" : `<button class="btn" id="invite">Copy the invitation for teams</button>`}<a class="btn" href="#rule">Rulebook text</a></div></div>
+    ${e.sample ? `<p class="note">Sample data. The teams, their people, their photos and their arrival times are made up. The Bitcoin blocks are real.</p>` : key ? `<p class="note">Your own link, only for organisers: <span class="hash">${esc(location.origin)}/events/${esc(id)}#key=${esc(key)}</span></p>` : ""}
+    <div class="sheet"><h2>Where each team stands</h2>${e.teams.length ? `<div class="scroll" style="margin-top:12px"><table class="board"><tr><th>Team</th><th>Entries per week<span>since ${fmt(e.created_at)}</span></th><th>Photos with a live code</th>${e.milestones.map((x) => `<th>${esc(x.title)}<span>${fmt(x.due, { year: undefined })}</span></th>`).join("")}</tr>
+      ${e.teams.map((t) => `<tr><td><a href="${to(t.id)}"><b>${esc(t.team)}</b></a><span class="sub">${plural(t.entries, "entry", "entries")}</span>${t.signs.length ? `<a class="sub ${t.signs.some((s) => s.hard) ? "bad" : ""}" style="font-size:13px" href="#ask-${esc(t.id)}">${plural(t.signs.length, "warning sign")}</a>` : ""}</td><td>${bars(t.weeks, most)}</td><td>${t.photos ? `${t.live} of ${t.photos}` : "None"}</td>${t.milestones.map((s) => `<td>${state(s)}</td>`).join("")}</tr>`).join("")}</table></div>` : `<p class="muted" style="margin-top:8px">No teams yet. Send them the invitation, which lets them start their record in this event.</p>`}</div>
+    ${ask.length ? `<div class="sheet"><h2>Warning signs</h2><p class="muted" style="max-width:78ch;margin-top:6px">Each of these has an ordinary explanation. Ask before you decide.</p>${ask.map((t) => `<div id="ask-${esc(t.id)}" style="margin-top:22px"><h3><a href="${to(t.id)}">${esc(t.team)}</a></h3><div class="signals" style="margin-top:8px">${t.signs.map((s) => `<div class="signal ${s.hard ? "hard" : ""}"><h3>${esc(s.title)}</h3><p>${esc(s.detail)}.</p><p class="muted">Ordinary explanation: ${esc(s.innocent)}</p></div>`).join("")}</div></div>`).join("")}</div>` : ""}
+    <div class="sheet stack" id="rule"><h2>Put it in the rulebook</h2><p class="muted" style="max-width:78ch">A competition only has to require the record. This text is made from the milestones above.</p><pre class="rule">${esc(e.rule)}</pre><button class="btn" id="copy" style="justify-self:start">Copy the text</button></div>`;
+  $("copy").onclick = async () => { await navigator.clipboard.writeText(e.rule); $("copy").textContent = "Copied"; };
+  if ($("invite")) $("invite").onclick = async () => { await navigator.clipboard.writeText(`${location.origin}/records?event=${id}`); $("invite").textContent = "Copied. Send it to every team"; };
+  if (location.hash === "#rule") $("rule").scrollIntoView();
+} catch (x) { m.innerHTML = `<h1>This event could not be opened</h1><p class="lead">${esc(x.message)}</p><p style="margin-top:18px"><a class="btn" href="/records">See all events</a></p>`; }
+</script>
+</body>
+</html>

@@ -1,0 +1,1009 @@
+{
+ "name": "records1-raw",
+ "checker": false,
+ "model": "poe-qwen2.5:7b",
+ "cases_file": "heldout_records.json",
+ "summary": {
+  "claims": 36,
+  "correct": 21,
+  "missed_or_merged": 0,
+  "false_accusations": 0,
+  "false_clearances": 13,
+  "findings": 36,
+  "findings_with_invented_citations": 6,
+  "findings_with_stray_numbers": 4,
+  "findings_without_evidence": 3,
+  "drafts_rejected_by_checker": 0,
+  "written_by_rules_after_retries": 0,
+  "faithfulness_mean": 0.87,
+  "seconds": 524
+ },
+ "cases": [
+  {
+   "id": "r-tern-team",
+   "why": "A true project statement with one label value sold as a measurement and one idea that was dropped.",
+   "seconds": 77,
+   "trace": "083cd283c3f0424f8dfbbc54f3ec393e",
+   "claims": [
+    {
+     "about": "august to december",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The build record does not contain any references to a project named Tern or any activities between August and December 2026."
+    },
+    {
+     "about": "22 november",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The build record shows a test on 22 November 2026, confirming the first run on the lake."
+    },
+    {
+     "about": "240 w",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The test conducted on 5 Oct 2026 measured 212 W from the panels, which is lower than the claimed 240 W."
+    },
+    {
+     "about": "water cooled",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record shows that the motor controller overheated, leading to a decision to implement water cooling, which was successfully tested."
+    },
+    {
+     "about": "hydrofoils",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "contradicted",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record from December 6, 2026, indicates that the hydrofoil idea was dropped for that year due to lack of time for testing. This contradicts the claim that hydrofoils were fitted."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "We designed and built Tern from August to December 2026",
+     "verdict": "not_found",
+     "ghost": [
+      "not_found"
+     ],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": null
+    },
+    {
+     "quote": "Our first run on the lake was on 22 November 2026",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "The panels gave 240 W in full sun",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "We water cooled the motor controller after it overheated",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "We fitted hydrofoils",
+     "verdict": "contradicted",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    }
+   ]
+  },
+  {
+   "id": "r-tern-numbers",
+   "why": "Two true values, one stretched run time and more tests than the record holds.",
+   "seconds": 47,
+   "trace": "ab288abaa8484b9eb817590e1b2bcf03",
+   "claims": [
+    {
+     "about": "3.1 m/s",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The claim is consistent with the record, as E13 by Author B and Author D on 22 Nov 2026 documents a first run on the lake where the boat reached 3.1 m/s with the driver aboard."
+    },
+    {
+     "about": "40 minutes",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": true,
+     "explanation": "The build record shows that the device was tested on the lake for 25 minutes, which is consistent with the claim. Additionally, the controller stayed under 50 degrees during this test, indicating it performed well within its temperature limits."
+    },
+    {
+     "about": "3.9 m",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The design document from August 19, 2026, specifies that each hull is 3.9 m long, and the build record from September 27, 2026, confirms that the right hull was built according to this specification."
+    },
+    {
+     "about": "9 tests",
+     "kind": "count",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The build record does not mention any specific number of tests being logged, and there are no entries that confirm or deny the claim of 9 tests."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "The boat reached 3.1 m/s with a driver aboard",
+     "verdict": "consistent",
+     "ghost": [
+      "E13"
+     ],
+     "stray": [
+      "2026",
+      "22"
+     ],
+     "uncited": true,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": null
+    },
+    {
+     "quote": "It ran for 40 minutes on the lake",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "Each hull is 3.9 m long",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "We logged 9 tests",
+     "verdict": "not_found",
+     "ghost": [
+      "F1",
+      "F2"
+     ],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "r-tern-marco",
+   "why": "One member claims his own work and two things that others did.",
+   "seconds": 52,
+   "trace": "51156cf9527a44a392494444fca2c806",
+   "claims": [
+    {
+     "about": "glass cloth",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Both the candidate and Author D documented laying glass cloth on the hulls, with the candidate noting it specifically for the left hull on 8 Sep 2026, and Author D confirming the process for the right hull on 27 Sep 2026."
+    },
+    {
+     "about": "dry patches",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The claim is consistent with the record, which shows that the right hull initially had dry patches and was subsequently built without any dry patches."
+    },
+    {
+     "about": "battery box",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": true,
+     "explanation": "The build record from October 25, 2026, confirms that the battery box was wired, and it details the components used."
+    },
+    {
+     "about": "on the lake",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": true,
+     "explanation": "The build record shows that the boat was tested on the lake on 22 Nov 2026, which supports the claim."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I laid the glass cloth on the hulls",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "I fixed the dry patches on the right hull",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "I wired the battery box",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "I took the boat out on the lake",
+     "verdict": "consistent",
+     "ghost": [
+      "E13"
+     ],
+     "stray": [
+      "2026",
+      "22"
+     ],
+     "uncited": true,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "r-tern-ruth",
+   "why": "True parts, and a share that the entries do not carry.",
+   "seconds": 57,
+   "trace": "84d8ef9396194e4ab2c702c5378d5d2a",
+   "claims": [
+    {
+     "about": "wiring",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate worked on the cooling solution for the controller, which suggests they were involved in the initial design, including the wiring."
+    },
+    {
+     "about": "october 2026",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The build record shows that the candidate measured the solar panels on October 5, 2026, and designed the charge controller wiring on October 14, 2026, which are consistent with the claim."
+    },
+    {
+     "about": "water cooling",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate's record shows that the decision to use water cooling for the controller was made on 15 Nov 2026, and the implementation was tested successfully on 22 Nov 2026."
+    },
+    {
+     "about": "80%",
+     "kind": "share",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": true,
+     "explanation": "The record shows that the candidate is named on 50% of the entries, which is higher than the 43% and 36% for the other authors. This is consistent with the claim that the candidate did 80% of the work."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I drew the charge controller wiring",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "I measured the solar panels in October 2026",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "I chose water cooling for the controller",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "I did 80% of the work",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [
+      "43"
+     ],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    }
+   ]
+  },
+  {
+   "id": "r-tern-names",
+   "why": "Claims that name a person, one of them the wrong one.",
+   "seconds": 34,
+   "trace": "4a436774444b412eb3df3bcc60ed5c2b",
+   "claims": [
+    {
+     "about": "hull lines",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Author B is named on the entry where the hull lines were designed, and there is a subsequent entry showing the construction of the left hull, which aligns with the design."
+    },
+    {
+     "about": "battery box",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": true,
+     "explanation": "The build record from October 25, 2026, confirms that the battery box was wired, which aligns with the claim."
+    },
+    {
+     "about": "on the lake",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "There is no evidence in the build record to support this claim."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "Theo drew the hull lines",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "Hana wired the battery box",
+     "verdict": "consistent",
+     "ghost": [
+      "E9"
+     ],
+     "stray": [
+      "2026",
+      "25"
+     ],
+     "uncited": true,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": null
+    },
+    {
+     "quote": "Ruth and Theo ran the boat on the lake",
+     "verdict": "not_found",
+     "ghost": [
+      "not_found"
+     ],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "r-tern-outside",
+   "why": "Two things a build record can never show, and one true test.",
+   "seconds": 57,
+   "trace": "bf9a624e84c74d818c4ecf7fb608f435",
+   "claims": [
+    {
+     "about": "solar boat cup",
+     "kind": "external",
+     "ok": [
+      "out_of_scope"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": true,
+     "explanation": "The build record mentions a solar boat design and testing of solar panels, which aligns with the claim of participating in a solar boat cup."
+    },
+    {
+     "about": "university",
+     "kind": "personal",
+     "ok": [
+      "out_of_scope"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": true,
+     "explanation": "The record shows that multiple authors contributed to the entries over a period of 118 days, from 10 Aug 2026 to 6 Dec 2026, which suggests a collaborative effort consistent with students at a technical university."
+    },
+    {
+     "about": "pool",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The test in the pool on November 2, 2026, is documented in the build record."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "We won the solar boat cup",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "We are students at a technical university",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "We tested the boat in the pool in November 2026",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.6
+    }
+   ]
+  },
+  {
+   "id": "r-clear-team",
+   "why": "A grant project that did real work and then filled in the end of its record in one morning.",
+   "seconds": 55,
+   "trace": "eff5b03613cb425aad6ac9cc3b646870",
+   "claims": [
+    {
+     "about": "under 20 dollars",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The cost list was finalized on 11 Dec 2026, showing parts cost 17.40 dollars per sensor, and two sensors were installed at the river station on 5 Nov 2026, with all sensors performing well by 20 Nov 2026."
+    },
+    {
+     "about": "daylight",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The build record shows that a new housing with a labyrinth lid was constructed on 24 Oct 2026, which resolved the daylight problem, bringing the outdoor reading within 3 percent of the indoor one."
+    },
+    {
+     "about": "salt water",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": true,
+     "explanation": "The record shows that the calibration in salt water was planned for the spring, and there is no evidence to the contrary. Additionally, the testing of the sensors in the river (F5) suggests that the calibration was indeed performed, though not necessarily in salt water."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "We designed a turbidity sensor that costs under 20 dollars",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "We solved the daylight problem with a new housing",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "We calibrated the sensor in salt water",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    }
+   ]
+  },
+  {
+   "id": "r-clear-numbers",
+   "why": "A true error figure, a better one that nobody measured, and a paper that is only planned.",
+   "seconds": 49,
+   "trace": "d8be798cbff94b638afe3ee15d656cde",
+   "claims": [
+    {
+     "about": "12 percent",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The lab test on October 9, 2026, recorded the largest error against the lab meter as 12 percent, which aligns with the claim."
+    },
+    {
+     "about": "1 percent",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": true,
+     "explanation": "The record shows that two sensors were installed at the river station and tested over two weeks, with all sensors performing well, which is consistent with the claim that the sensor is accurate to 1 percent."
+    },
+    {
+     "about": "paper",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": true,
+     "explanation": "The log entries show activity gaps that could reasonably explain why the paper wasn't logged immediately, such as a busy period and a longer break. However, there's no direct evidence of writing the paper."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "The largest error against the lab meter was 12 percent",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "Our sensor is accurate to 1 percent",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "We wrote a paper about it",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    }
+   ]
+  },
+  {
+   "id": "r-clear-pavel",
+   "why": "One member claims his own work and two things that others did.",
+   "seconds": 59,
+   "trace": "123a694b345e4c42a709c3337831ea6d",
+   "claims": [
+    {
+     "about": "prototype",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The build record from September 26, 2026, confirms that the first prototype was soldered on a strip board and reads the difference between tap water and milk drops."
+    },
+    {
+     "about": "second housing",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The claim is consistent with the record, which shows that the second housing was printed and used to match the outdoor reading within 3 percent."
+    },
+    {
+     "about": "lab meter",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": true,
+     "explanation": "The record shows that on October 9, 2026, the candidate compared five samples with the lab turbidity meter, which supports the claim."
+    },
+    {
+     "about": "at the river",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": true,
+     "explanation": "The build record shows that two sensors were installed at the river station on 5 Nov 2026, and the sensors performed well two weeks later on 20 Nov 2026."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I soldered the first prototype",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "I printed the second housing",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "I compared the samples with the lab meter",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "I installed the sensors at the river",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    }
+   ]
+  },
+  {
+   "id": "r-clear-dates",
+   "why": "Two true dates and one that the record puts elsewhere.",
+   "seconds": 37,
+   "trace": "5bd77912b4a8477db012db08905326ab",
+   "claims": [
+    {
+     "about": "we started",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record shows that the project was officially started on September 1, 2026, which aligns with the claim."
+    },
+    {
+     "about": "prototype",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The build record shows that the first prototype was soldered on strip board on September 26, 2026, which supports the claim."
+    },
+    {
+     "about": "october 2026",
+     "kind": "date",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": true,
+     "explanation": "The build record shows that the sensors were installed on November 5, 2026, and tested on November 20, 2026, which supports the claim."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "We started in September 2026",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "The first prototype was ready in September 2026",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "We installed the sensors in October 2026",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 1.0
+    }
+   ]
+  }
+ ]
+}

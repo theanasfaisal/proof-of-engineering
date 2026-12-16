@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team records in Proof of Engineering (PoE)</title>
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M2 2v18M2 11h7M28 2v18M28 11h-7" stroke="#14202b" stroke-width="2.6" fill="none"/><circle cx="15" cy="11" r="3.6" fill="#2b45b8"/></svg>Proof of Engineering (PoE)</a>
+  <nav><a href="/records" aria-current="page">Team records</a><a href="/events/flyoff">Sample event</a><a href="/check">Check a statement</a><a href="/verify">Verify a report</a><a href="/evals.html">How well it works</a></nav>
+</header>
+<main>
+  <div><h1>Keep the record while you build</h1><p class="lead">A team opens a record on its first day and logs designs, parts, tests and failures as they happen. An organiser opens an event and sees every team in it.</p></div>
+  <div class="two even">
+    <div class="sheet"><h2>Events</h2><div id="events" style="margin-top:10px"></div></div>
+    <div class="sheet"><h2>Records</h2><div id="records" style="margin-top:10px"></div></div>
+  </div>
+  <div class="two even">
+    <form class="sheet stack" id="team"><h2>Start a record</h2>
+      <div><label for="name">What are you building?</label><input type="text" id="name" required maxlength="80" placeholder="Falcon, a 1.4 m electric aircraft"></div>
+      <div><label for="tname">Team name</label><input type="text" id="tname" maxlength="80"></div>
+      <div><label for="members">Who is on the team? One name per line</label><textarea class="short" id="members" required></textarea></div>
+      <div><label for="event">Event</label><select id="event"><option value="">No event, only for us</option></select></div>
+      <div><label for="repo">Code repository, if there is one</label><input type="text" id="repo" maxlength="200" placeholder="https://github.com/owner/name"></div>
+      <div class="row"><button class="btn main">Start the record</button><span class="error" role="alert"></span></div></form>
+    <form class="sheet stack" id="org"><h2>Set up an event</h2>
+      <div class="fields"><div><label for="ename">Event name</label><input type="text" id="ename" required maxlength="80" placeholder="Design Build Fly 2027"></div><div><label for="oname">Organiser</label><input type="text" id="oname" required maxlength="80"></div></div>
+      <div class="fields"><div><label for="kind">Kind of event</label><select id="kind"></select></div><div><label for="start">First day</label><input type="date" id="start" required></div></div>
+      <div><h3>Milestones, and what each one must show</h3><div id="ms" style="margin-top:8px"></div><button type="button" class="btn" id="more" style="margin-top:10px">Add a milestone</button></div>
+      <div class="row"><button class="btn main">Create the event</button><span class="error" role="alert"></span></div></form>
+  </div>
+  <div class="sheet stack"><h2>Bring in a record from another PoE server</h2><p class="muted" style="max-width:78ch">The whole chain is checked when the file arrives. Dates then count only where Bitcoin confirms them, because the other server's own word is worth nothing here.</p>
+    <div class="row"><input type="file" id="bring" accept=".json" aria-label="Record file" style="width:auto"><span class="error" id="berr" role="alert"></span></div></div>
+</main>
+<script type="module">
+import { $, esc, api, send, fmt, plural, keepKey, known } from "/common.js";
+const d = await api("/api/records");
+// On a public server the list holds only samples. Add the records and events whose keys this browser has.
+await Promise.all(known("records").filter(([id]) => !d.records.some((r) => r.id === id)).map(([id, key]) => api(`/api/records/${id}`, { headers: { "X-PoE-Key": key } }).then((r) => d.records.unshift({ ...r, entries: r.entries.length, last: r.entries.at(-1)?.at }), () => {})));
+await Promise.all(known("events").filter(([id]) => !d.events.some((e) => e.id === id)).map(([id, key]) => api(`/api/events/${id}`, { headers: { "X-PoE-Key": key } }).then((e) => d.events.unshift({ ...e, id }), () => {})));
+const invited = new URLSearchParams(location.search).get("event");
+if (invited && !d.events.some((e) => e.id === invited)) await api(`/api/events/${encodeURIComponent(invited)}/invitation`).then((e) => { $("event").innerHTML += `<option value="${esc(e.id)}">${esc(e.name)}</option>`; }, (x) => { document.querySelector("#team .error").textContent = x.message; });
+const sample = (x) => (x.sample ? ' <span class="tag">sample</span>' : x.imported ? ' <span class="tag">brought in</span>' : "");
+$("events").innerHTML = d.events.length ? `<table>${d.events.map((e) => `<tr><td><a href="/events/${esc(e.id)}">${esc(e.name)}</a>${sample(e)}</td><td class="muted">${esc(e.organiser)}</td></tr>`).join("")}</table>` : `<p class="muted">No events yet. Set one up below.</p>`;
+$("records").innerHTML = d.records.length ? `<table>${d.records.map((r) => `<tr><td><a href="/records/${esc(r.id)}">${esc(r.team)}</a>${sample(r)}</td><td class="muted">${plural(r.entries, "entry", "entries")}${r.last ? `, last on ${fmt(r.last)}` : ""}</td></tr>`).join("")}</table>` : `<p class="muted">No records yet. Start one below.</p>`;
+$("event").innerHTML += d.events.map((e) => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("");
+$("event").value = invited || "";
+if (invited) $("team").scrollIntoView();
+
+const submit = (form, work) => (form.onsubmit = async (e) => {
+  e.preventDefault();
+  const b = form.querySelector(".btn.main"), err = form.querySelector(".error");
+  b.disabled = true;
+  err.textContent = "";
+  try { await work(); } catch (x) { err.textContent = x.message; b.disabled = false; }
+});
+submit($("team"), async () => {
+  const r = await send("/api/records", { name: $("name").value, team: $("tname").value, members: $("members").value.split(/[\n,]/), repo: $("repo").value, event: $("event").value });
+  keepKey(`records/${r.id}`, r.key);
+  location.href = `/records/${r.id}`;
+});
+
+const NEED = { live: "Photo with the live code", cad: "CAD file", log: "Test log", video: "Video" };
+const line = (t = "", due = "", needs = []) => `<div class="milestone"><input type="text" class="t" value="${esc(t)}" aria-label="Milestone" required maxlength="80"><input type="date" class="d" value="${due}" aria-label="Due" required><button type="button" class="btn gone" aria-label="Remove this milestone">Remove</button>
+  <fieldset class="pick" aria-label="Must show">Must show ${Object.entries(NEED).map(([k, v]) => `<label><input type="checkbox" value="${k}" ${needs.includes(k) ? "checked" : ""}>${v}</label>`).join("")}</fieldset></div>`;
+const iso = (t) => new Date(t).toISOString().slice(0, 10);
+$("kind").innerHTML = d.templates.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
+$("start").value = iso(Date.now());
+let touched = false;
+$("ms").addEventListener("input", () => { touched = true; });
+const fill = () => { if (!$("start").value || (touched && !confirm("This replaces the milestones that you changed. Continue?"))) return; touched = false; $("ms").innerHTML = d.templates.find((t) => t.id === $("kind").value).milestones.map(([t, week, needs]) => line(t, iso(+new Date($("start").value) + week * 7 * 864e5), needs)).join(""); };
+$("kind").onchange = $("start").onchange = fill;
+fill();
+$("more").onclick = () => $("ms").insertAdjacentHTML("beforeend", line());
+$("ms").onclick = (e) => e.target.closest(".gone")?.parentElement.remove();
+submit($("org"), async () => {
+  const milestones = [...$("ms").children].map((m) => ({ title: m.querySelector(".t").value, due: m.querySelector(".d").value, needs: [...m.querySelectorAll(":checked")].map((c) => c.value) }));
+  const r = await send("/api/events", { name: $("ename").value, organiser: $("oname").value, milestones });
+  keepKey(`events/${r.id}`, r.key);
+  location.href = `/events/${r.id}`;
+});
+$("bring").onchange = async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  $("berr").textContent = "";
+  try { location.href = `/records/${(await api("/api/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: await f.text() })).id}`; } catch (x) { $("berr").textContent = x.message; }
+};
+</script>
+</body>
+</html>

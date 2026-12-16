@@ -133,8 +133,50 @@ The current version includes both fixes. It is no longer blind to this set, so i
 
 **Changed:** a name in the claim outranks every other word in it, and "HTTP/2" is kept as one word. We reran all three sets on the final code, and those are the "Current" columns in the report.
 
+# Part 5. Build records
+
+PoE then learned to keep evidence itself. Statements about build records are worded differently, so we tuned the agent on our sample records first. These are the faults that showed up.
+
+## 14. "Test flights" were counted as tests
+
+*"We made 14 test flights"* was compared with the number of test entries.
+
+**Changed:** the counter knows which noun the number belongs to.
+
+## 15. A plan was taken for the deed
+
+A team had logged "First flight moved to January". The agent used that entry as proof of a flight.
+
+**Changed:** an entry that records a decision cannot show that something happened.
+
+## 16. One entry's date was given to another
+
+The finding named the right entry and the date of its neighbour, 15 October for 24 October. Both dates were in the cited facts, so the number check passed.
+
+**Changed:** code compares each date with the entry it stands next to.
+
+## 17. The model added praise
+
+The model wrote that work had gone well, when the entry only said that it was done.
+
+**Changed:** words of praise that the sources do not contain send a draft back.
+
+## 18. A spot check told one team about another
+
+The draft of a request to one team named the team whose photo matched. That would have accused them of copying before anybody had asked.
+
+**Changed:** the model no longer sees the reason for a spot check, and a check reads the wording before the organiser does.
+
+## 19. A hidden name appeared everywhere
+
+Members of a record have no e-mail address. The code that hides names treated the empty address as a match for every gap between two letters, and put "Author D" all over the text.
+
+**Changed:** empty values are skipped, and a test covers it.
+
+**The blind run.** We then wrote 36 new claims about two other records, committed them, made two more rounds of fixes that we had already planned, froze the code and ran it once. The commit message says that the claims were written before the agent was tuned on records. That is too strong: most of the tuning came first, and only those two rounds came after. The result was 33 of 36 right, no untrue claim approved, no true claim called untrue. The model alone got 21 and approved 13 untrue claims. The three misses were all true claims that the agent could not find, because the entries use other words: *"ran the boat on the lake"*, *"tested the boat in the pool"*, and *"solved the daylight problem with a new housing"*. Two of them are fixed. The third still fails in the current version, and the report lists it.
+
 # What we take from this
 
 1. The score on the set you tune on is not the score.
 2. Moving work from the model to code helped most: arithmetic, negative findings, and names.
-3. A high faithfulness score means that the text follows its sources. It does not mean that the verdict is right. On both held-out sets the model alone has the higher mean score, and on the second it has 13 wrong answers against our 2.
+3. A high faithfulness score means that the text follows its sources. It does not mean that the verdict is right. On all three blind sets the model alone has the higher mean score. On the last two it has 28 wrong answers against our 5.

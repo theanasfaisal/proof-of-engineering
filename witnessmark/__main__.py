@@ -24,6 +24,8 @@ def main():
 
     if x.cmd == "serve":
         import uvicorn
+        from . import config
+        print(f"Proof of Engineering (PoE) on http://{x.host}:{x.port}. " + ("Public host: every private record needs its key." if config.PUBLIC else "For this machine only. Set WM_PUBLIC=1 before you put it on a network."))
         uvicorn.run("witnessmark.server:app", host=x.host, port=x.port, log_level="warning")
     elif x.cmd == "audit":
         from . import agent

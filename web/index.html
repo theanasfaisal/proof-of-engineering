@@ -3,42 +3,95 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Proof of Engineering (PoE)</title>
-<meta name="description" content="Check what someone says they built against evidence they cannot forge.">
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+<meta name="description" content="AI can fake any photo. It cannot fake the past. PoE keeps a team's build record from day one and checks what people claim against it.">
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header class="bar">
   <a class="brand" href="/"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M2 2v18M2 11h7M28 2v18M28 11h-7" stroke="#14202b" stroke-width="2.6" fill="none"/><circle cx="15" cy="11" r="3.6" fill="#2b45b8"/></svg>Proof of Engineering (PoE)</a>
-  <nav><a href="/" aria-current="page">Check a statement</a><a href="/verify">Verify a report</a><a href="/evals.html">How well it works</a></nav>
-  <p class="status" id="status"></p>
+  <nav><a href="/records">Team records</a><a href="/events/flyoff">Sample event</a><a href="/check">Check a statement</a><a href="/verify">Verify a report</a><a href="/evals.html">How well it works</a></nav>
 </header>
-<main id="app">
-  <section id="start" class="stack" style="gap:28px">
-    <div><h1>They say they built it. See what the evidence says.</h1>
-      <p class="lead">Paste what a candidate wrote about their work and point to the repository. The agent checks each claim, shows its sources, and tells you what to ask in the interview.</p></div>
-    <form id="form" class="two">
-      <div class="sheet stack">
-        <div><label for="statement">What they claim</label><textarea id="statement" required minlength="12" maxlength="4000" placeholder="We built the ground station in three weeks. I wrote the telemetry parser and did most of the coding."></textarea></div>
-        <div><label for="source">Repository</label><input type="text" id="source" required placeholder="https://github.com/owner/name or a local folder"></div>
-        <div><label for="files">Other records, if they sent any</label><input type="file" id="files" multiple accept=".json,.step,.stp,.csv,.log"><p class="muted small">Discord exports, STEP files, telemetry logs</p></div>
-        <div class="row"><button class="btn main" id="go">Read the evidence</button><span class="error" id="formerr" role="alert"></span></div>
-      </div>
-      <div class="stack"><h2>Or try one of these</h2><div class="samples" id="samples"></div></div>
-    </form>
+<main class="land">
+  <section class="hero">
+    <div>
+      <h1>AI can fake any photo.<br>It cannot fake the past.</h1>
+      <p class="lead">Build photos, demo videos, CAD files and GitHub screenshots used to show that somebody did the work. Now anyone can make them in minutes, and competitions, grant panels and employers still accept them as proof.</p>
+      <p class="lead">PoE asks for the one thing nobody can make afterwards: a record that was kept while the work was being done. Teams log their work as they do it. Organisers see which records were kept, and which were written at the end.</p>
+      <div class="row" style="margin-top:24px"><a class="btn main" href="/events/flyoff">Compare two sample teams</a><a class="btn" href="/records">Start a record</a><a class="btn" href="/check">Check a GitHub repo</a></div>
+    </div>
+    <figure class="fakes">
+      <div><img src="/img/build.jpg" width="960" height="640" alt="A white model aircraft standing in a studio"><img src="/img/flight.jpg" width="960" height="640" alt="The same aircraft in the air above a row of trees"></div>
+      <figcaption><b>This aircraft was never built.</b> One laptop rendered both pictures in 13 seconds, from a 3D scene that a script made. Image generators need only a sentence.</figcaption>
+    </figure>
   </section>
 
-  <section id="work" class="stack" style="gap:24px" hidden>
-    <div class="two">
-      <div class="sheet"><h2>The statement</h2><p class="statement" id="annotated" style="margin-top:14px"></p>
-        <div class="key" id="key" hidden></div><div id="unchecked"></div></div>
-      <div class="sheet stack" id="side" aria-live="polite"></div>
-    </div>
-    <div class="sheet" id="sealbox" hidden></div>
-    <div class="sheet" id="timeline" hidden></div>
-    <div class="sheet" id="tracebox" hidden></div>
+  <section id="costs">
+    <h2 class="big">What counts as proof today, and what it costs to fake</h2>
+    <div class="scroll"><table class="costs">
+      <tr><th>What is accepted</th><th>How it is faked</th><th>What PoE asks for instead</th></tr>
+      <tr><td><b>A build photo</b></td><td>One sentence to an image generator, or another team's photo</td><td>A photo that shows a code nobody could know before that day, compared with earlier photos from the other teams</td></tr>
+      <tr><td><b>A demo video</b></td><td>A video model, or a clip of somebody else's machine</td><td>The test log next to it, entries before and after it, and a request from the organiser for one more picture of the same part</td></tr>
+      <tr><td><b>A CAD file</b></td><td>Generated, downloaded or copied, and always finished</td><td>Every version since the first one, with how much each kept from the one before</td></tr>
+      <tr><td><b>A GitHub screenshot</b></td><td>Edit the page in the browser. Or edit git itself, which accepts any date</td><td>The history itself, with each date checked against npm, PyPI, GitHub's servers and Bitcoin</td></tr>
+    </table></div>
   </section>
+
+  <section id="seasons">
+    <h2 class="big">Two teams. Both say they built from September to December.</h2>
+    <div class="two even" style="margin-top:18px">
+      <div class="sheet"><h3>Team Kestrel</h3><p class="muted small" id="kt"></p><div id="k"></div></div>
+      <div class="sheet"><h3>Team Halcyon</h3><p class="muted small" id="ht"></p><div id="h"></div></div>
+    </div>
+    <p class="muted small" style="margin-top:10px">Sample data. Both teams, their people and their arrival times are made up. The warning signs are worked out by the same code that runs on real records.</p>
+  </section>
+
+  <section class="two even" id="study">
+    <div class="stack"><h2 class="big">People can hardly see the difference</h2>
+      <p>In Microsoft's "Real or Not" study, more than 12,500 people judged about 287,000 images. They were right <b>62%</b> of the time. A coin gets 50%. <a href="https://arxiv.org/abs/2507.18640">Study, July 2025</a></p>
+      <p>Gartner expects one in four job candidate profiles worldwide to be fake by 2028. <a href="https://www.hrdive.com/news/fake-job-candidates-ai/757126/">Forecast, reported by HR Dive</a></p></div>
+    <div class="stack"><h2 class="big">The rules have not caught up</h2>
+      <p>The 2025-26 rules of AIAA Design/Build/Fly, the university aircraft competition, say: "Proof of flight is a video showing controlled straight and level flight". A signed first-flight form goes with it. SAE Aero Design 2026 also takes a flight video, and accepts an edited one if it shows the same flight.</p>
+      <p class="muted small">We quote them because they are public, and they are not the only ones. PoE has no connection with AIAA or SAE.</p></div>
+  </section>
+
+  <section>
+    <h2 class="big">Two ways in</h2>
+    <div class="two even" style="margin-top:18px">
+      <div class="sheet stack"><h3>Keep the record in PoE, from day one</h3>
+        <p>For competitions, grants and courses that can ask for it in their rules. Teams log designs, parts, tests and failures as they happen, on a phone or a laptop. Organisers see every team's season on one board and can ask for a new photo of any part.</p>
+        <div class="row"><a class="btn main" href="/records">Start a record or an event</a><a class="btn" href="/events/flyoff#rule">Read the rulebook text</a></div></div>
+      <div class="sheet stack"><h3>Check work that already exists</h3>
+        <p>For recruiters, and for teams that never used PoE. Paste what somebody claims and point to their GitHub repository. The agent checks each claim against the history and says what an outside party can confirm. It can use a build record and a repository together.</p>
+        <div class="row"><a class="btn main" href="/check">Check a statement</a></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="big">Why the record cannot be written afterwards</h2>
+    <ol class="steps">
+      <li><h3>Not before</h3><p>Each entry holds the newest Bitcoin block of its moment. Nobody can know that block early, so the entry is no older than it says. The live code in a photo comes from the same block.</p></li>
+      <li><h3>Not after</h3><p>The server signs each entry when it arrives, and its fingerprint goes into Bitcoin within hours. So the entry is no younger than it says.</p></li>
+      <li><h3>Not changed</h3><p>Each entry holds the fingerprint of the one before it. Change a word in week 3 and every later entry stops fitting.</p></li>
+      <li><h3>Not alone</h3><p>Photos, CAD versions, test logs, teammates and organiser visits have to agree with each other, every week, for months.</p></li>
+    </ol>
+  </section>
+
+  <section class="sheet stack"><h2>What it does not do</h2>
+    <p style="max-width:78ch">PoE does not look at a photo and declare it real. A live code proves that this version of a picture is no older than its block. It does not prove what the picture shows. A team that sets out to fake a whole season would have to fake it in real time, week by week, and answer spot checks with parts it does not have. That is far more work than typing a prompt, and close to the work of building the thing. People make every final decision, and a warning sign is a reason to ask, never a verdict.</p></section>
 </main>
-<dialog id="dlg"></dialog>
-<script type="module" src="app.js"></script>
+<script type="module">
+import { $, api, season } from "/common.js";
+async function draw() {
+  const [k, h] = await Promise.all(["kestrel", "halcyon"].map((r) => api(`/api/records/${r}`)));
+  const span = { from: "2026-09-12T00:00:00Z", to: "2026-12-16T00:00:00Z", row: 13 };
+  const go = () => { season($("k"), k.entries, span); season($("h"), h.entries, span); };
+  go();
+  addEventListener("resize", go);
+  const told = (r) => `${r.entries.filter((e) => r.kinds[e.kind]).length} entries, ${r.signs.length ? `${r.signs.length} warning signs` : "no warning signs"}`;
+  $("kt").textContent = told(k);
+  $("ht").textContent = told(h);
+}
+draw().catch(() => { $("kt").textContent = $("ht").textContent = "The sample event is not set up. Run python demo/build_records.py."; });
+</script>
 </body>
 </html>

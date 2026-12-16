@@ -31,13 +31,13 @@ def open_repo(source: str) -> tuple[Path, str | None]:
     """Accepts a GitHub URL, owner/name, or a local folder. -> (path, 'owner/name' or None)"""
     source = source.strip().strip('"')
     p = Path(source)
-    if source and p.exists():
+    if source and not source.startswith(("http://", "https://")) and p.exists():
         if not (p / ".git").exists() and not (p / "HEAD").exists():
             raise ValueError("That folder is not a git repository.")
         url = git(p, "config", "--get", "remote.origin.url", check=False).strip()
         m = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(\.git)?$", url)
         return p, m[1] if m else None
-    m = re.match(r"^(?:https?://)?(?:www\.)?(?:github\.com/)?([\w.-]+/[\w.-]+?)(?:\.git)?/?$", source)
+    m = re.match(r"^(?:https?://)?(?:www\.)?(?:github\.com/)?((?!\.+/)[\w.-]+/(?!\.+$)[\w.-]+?)(?:\.git)?/?$", source)
     if not m:
         raise ValueError("Give a public GitHub URL or the path of a local repository.")
     slug = m[1]
@@ -48,7 +48,7 @@ def open_repo(source: str) -> tuple[Path, str | None]:
         r = subprocess.run(["git", "clone", "--quiet", "--bare", f"https://github.com/{slug}.git", str(dest)],
                            capture_output=True, timeout=900, env=_noprompt())
         if r.returncode:
-            raise ValueError(f"Could not clone {slug}. Is it public?")
+            raise ValueError(f"Could not read {slug} from GitHub. Check that the repository is public and that this machine is online.")
     return dest, slug
 
 
@@ -119,7 +119,7 @@ def collect_record(led: Ledger, ctx: dict | None, rid: str, progress=lambda s: N
         who = ["the organiser"] if organiser else [key(n) for n in b["who"]]
         worked = parse_time(b["work_date"] + "T12:00:00Z") if b["work_date"] else None
         kinds = [f["type"] for f in b["files"]]
-        live = [f for f in b["files"] if "after" in (f["says"].get("live") or {})]
+        live = [f for f in b["files"] if record.shows_live(b, f)]
         has = [f"{kinds.count(k)} {what}{'' if kinds.count(k) == 1 else 's'}" for k, what in (("photo", "photo"), ("video", "video"), ("cad", "CAD file"), ("log", "test log"), ("file", "file")) if k in kinds]
         it = led.add("E", "entry", f"{' and '.join(who)}: {record.KINDS.get(b['kind']) or record.ORGANISER[b['kind']]}. {b['text'][:300]}", at, f"build record {r['name']}, entry {b['n']}", hash=e["hash"], author=", ".join(who),
                      attached=", ".join(has) or None, live_code=live[0]["says"]["live"]["code"] if live else None, work_date=b["work_date"])
@@ -129,7 +129,7 @@ def collect_record(led: Ledger, ctx: dict | None, rid: str, progress=lambda s: N
             s = f["says"]
             if f["type"] == "log" and "samples" in s:
                 top = ", ".join(f"{k.replace('_', ' ')} {v:g}" for k, v in (s.get("peaks") or {}).items())
-                led.add("T", "telemetry", f"Test log {f['name']} in {it['id']}: {s['samples']} readings over {s['minutes']} minutes on {day(parse_time(s['taken']))}. Highest values: {top or 'none'}", parse_time(s["taken"]), f["name"],
+                led.add("T", "telemetry", f"Test log {f['name']} in {it['id']}: {s['samples']} readings over {s['minutes']} minutes {'on ' + day(parse_time(s['taken'])) if s['taken'] else 'with no date inside'}. Highest values: {top or 'none'}", parse_time(s["taken"]) if s["taken"] else None, f["name"],
                         samples=s["samples"], backwards=0, repeated_blocks=0, columns=s["columns"])
             elif f["type"] == "cad" and s.get("points"):
                 kept = f", {s['kept']['percent']}% of it carried over from the version in entry {s['kept']['entry']}" if s.get("kept") else ", with no earlier version in this record"
@@ -401,6 +401,6 @@ def _step(led, f):
 def _telemetry(led, f):
     d = files.telemetry(f.read_text(encoding="utf8", errors="replace"))
     if d:
-        t = parse_time(d["taken"])
-        led.add("T", "telemetry", f"Telemetry log {f.name}: {d['samples']} samples over {d['minutes']} minutes on {day(t)}", t, f.name,
+        t = parse_time(d["taken"]) if d["taken"] else None
+        led.add("T", "telemetry", f"Telemetry log {f.name}: {d['samples']} samples over {d['minutes']} minutes {'on ' + day(t) if t else 'with no date inside'}", t, f.name,
                 samples=d["samples"], backwards=d["backwards"], repeated_blocks=d["repeats"], columns=d["columns"])

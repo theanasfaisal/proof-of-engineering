@@ -60,8 +60,10 @@ def _photo(path):
     when = str(tags.get("DateTimeOriginal") or tags.get("DateTime") or "")
     if re.match(r"\d{4}:\d\d:\d\d \d\d:\d\d:\d\d", when):
         zone = str(tags.get("OffsetTimeOriginal") or "")
-        t = datetime.strptime(when[:19], "%Y:%m:%d %H:%M:%S")
-        out["taken"] = iso(t.replace(tzinfo=_zone(zone)))
+        try:
+            out["taken"] = iso(datetime.strptime(when[:19], "%Y:%m:%d %H:%M:%S").replace(tzinfo=_zone(zone)))
+        except (ValueError, OverflowError):
+            pass                    # a camera whose clock was never set
     camera = " ".join(str(tags.get(k) or "").strip("\x00 ") for k in ("Make", "Model")).strip()
     if camera:
         out["camera"] = camera[:60]
@@ -89,6 +91,20 @@ def thumb(path: Path) -> bytes:
     from PIL import Image, ImageOps
     with Image.open(path) as im:
         return ImageOps.exif_transpose(im).convert("L").resize((96, 96), Image.Resampling.BOX).tobytes()
+
+
+def small(path: Path, side=720) -> bytes | None:
+    """A lighter copy for the page. The original stays as it was uploaded."""
+    from PIL import Image, ImageOps
+    try:
+        with Image.open(path) as im:
+            im = ImageOps.exif_transpose(im).convert("RGB")
+            im.thumbnail((side, side))
+            out = io.BytesIO()
+            im.save(out, "JPEG", quality=82)
+            return out.getvalue()
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return None
 
 
 def _outline(im):
@@ -146,7 +162,7 @@ def _video(path):
     return out
 
 
-POINT = re.compile(r"CARTESIAN_POINT\s*\(\s*'[^']*'\s*,\s*\(([^)]*)\)")
+POINT = re.compile(r"CARTESIAN_POINT\s{0,9}\(\s{0,9}'[^']{0,99}'\s{0,9},\s{0,9}\(([^()]{0,200})\)")
 
 
 def points(path: Path) -> set:
@@ -162,7 +178,10 @@ def _cad(path):
     out = {"points": len(points(path))}
     if m := re.search(r"FILE_NAME\s*\(\s*'([^']*)'\s*,\s*'([^']*)'", head):
         out["part"] = m[1][:60]
-        out["taken"] = iso(parse_time(m[2]))
+        try:
+            out["taken"] = iso(parse_time(m[2]))
+        except ValueError:
+            pass
     if m := re.search(r"FILE_NAME\s*\([^;]*?\)\s*,\s*\([^)]*\)\s*,\s*'[^']*'\s*,\s*'([^']+)'", head, re.S):
         out["made_with"] = m[1][:60]
     return out
@@ -180,14 +199,24 @@ def _log(path):
 
 def telemetry(text: str) -> dict | None:
     """A log of readings over time: when it starts, how long it runs, and whether it repeats itself."""
-    rows = list(csv.reader(io.StringIO(text)))
+    head = text[:4000].split("\n", 1)[0]
+    rows = [r for r in csv.reader(io.StringIO(text), delimiter=max(",;\t", key=head.count)) if r]
     if len(rows) < 10:
         return None
     col = next((i for i, h in enumerate(rows[0]) if re.search(r"time|stamp|date", h, re.I)), None)
     if col is None:
         return None
     body = [r for r in rows[1:] if len(r) == len(rows[0])]
-    times = [datetime.fromtimestamp(float(r[col]), UTC) if re.fullmatch(r"\d{9,}(\.\d+)?", r[col]) else parse_time(r[col]) for r in body]
+    if len(body) < 9:
+        return None
+    if all(re.fullmatch(r"\s*-?\d+([.,]\d+)?\s*", r[col]) for r in body):      # a plain number: a clock time, or seconds since the start
+        raw = [float(r[col].replace(",", ".")) for r in body]
+        size = 1e9 if raw[0] > 1e17 else 1e6 if raw[0] > 1e14 else 1e3 if raw[0] > 1e11 or re.search(r"\bms\b|_ms|milli", rows[0][col], re.I) else 1
+        raw = [v / size for v in raw]
+        dated = raw[0] > 1e9
+        times = [datetime.fromtimestamp(v if dated else max(0, min(v, 1e9)), UTC) for v in raw]
+    else:
+        dated, times = True, [parse_time(r[col]) for r in body]
     back = sum(1 for a, b in zip(times, times[1:]) if b < a)
     vals = [tuple(v for i, v in enumerate(r) if i != col) for r in body]
     seen, repeats, size = {}, 0, 8
@@ -198,8 +227,8 @@ def telemetry(text: str) -> dict | None:
             seen[k] = i
     peaks = {}
     for i, h in enumerate(rows[0]):
-        nums = [float(r[i]) for r in body if i != col and re.fullmatch(r"-?\d+(\.\d+)?", r[i])]
+        nums = [float(r[i].replace(",", ".")) for r in body if i != col and re.fullmatch(r"\s*-?\d{1,12}([.,]\d+)?\s*", r[i])]
         if len(nums) > len(body) / 2:
             peaks[h.strip()[:24]] = round(max(nums), 1)
-    return {"taken": iso(times[0]), "samples": len(body), "minutes": round((times[-1] - times[0]).total_seconds() / 60),
+    return {"taken": iso(times[0]) if dated else None, "samples": len(body), "minutes": round((times[-1] - times[0]).total_seconds() / 60),
             "backwards": back, "repeats": repeats, "columns": len(rows[0]), "peaks": dict(list(peaks.items())[:6])}

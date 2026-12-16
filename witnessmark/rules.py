@@ -52,9 +52,11 @@ def about(c: dict, quote: str, project: str = "") -> bool:
 
 
 def subject_words(quote: str, project: str) -> list:
-    from .claims import about_words
+    """The boat itself is what the whole record is about, so no entry needs to name it."""
+    from .claims import MADE, about_words
     names = set(re.findall(r"[a-z]+", project.lower()))
-    return [w for w in about_words(quote) if w not in names]
+    rest = [w for w in about_words(quote) if w not in names]
+    return [w for w in rest if w not in MADE] or rest
 
 
 DECIDING = re.compile(r"\b(decid\w+|chose|chosen|choose|switch\w*|pick\w*|agreed|plan\w*|select\w*|went with|drop\w*|goal|target|start\w*|began|kick\w*|chang\w+|mov\w+|redesign\w*|want\w*)\b", re.I)
@@ -166,7 +168,9 @@ def decide(claim: dict, ctx: dict) -> dict | None:
         return {"verdict": "consistent", "reason": f"{rec}. That matches the claim, but no outside party confirms both ends."}
 
     seen = [c for c in cs if c["not_after"]]
-    witnessed = len(seen) >= 0.8 * len(cs) and not bad
+    witnessed = len(seen) >= 0.8 * len(cs) and not bad and all(_prompt(c) for c in seen if c.get("entry"))
+    if kind == "count" and claim.get("unit") == "people" and ctx.get("record"):
+        witnessed = False               # the team types these names itself
     if kind == "count":
         commits = [c for c in cs if not c.get("entry")]
         want, unit = claim.get("number"), claim.get("unit")
@@ -238,7 +242,7 @@ def _logged(claim, cs) -> dict | None:
     if not got:
         return {"verdict": "not_found", "reason": f"The build record holds no {label}, against {_n(want)} claimed."}
     rec = f"The build record holds {got} {label if got > 1 else label[:-1] if label != 'entries' else 'entry'}, dated from {day(hits[0]['time'])} to {day(hits[-1]['time'])}"
-    shown = {"working": f"The build record holds {got} {label}: {', '.join(c['id'] for c in hits[:10])}", "ids": [c["id"] for c in hits[:6]]}
+    shown = {"working": f"{rec}: {', '.join(c['id'] for c in hits[:10])}", "ids": [c["id"] for c in (hits if len(hits) < 7 else [*hits[:5], hits[-1]])]}
     if got < want:
         return {"verdict": "not_found", "reason": f"{rec}, against {_n(want)} claimed. The others were not logged, so ask about them.", **shown}
     told = _told_later(hits)
@@ -263,8 +267,8 @@ def _entry_date(claim, cs) -> dict | None:
     shown = {"working": f"{c['id']} is dated {day(c['time'])} and was logged on {day(c['logged'])}" + (f", with {_backing(c)}" if _backing(c) else ""), "ids": [c["id"]]}
     if c["late"] > LATE:
         return {"verdict": "consistent", "reason": f"The build record says {day(c['time'])}, but this was only written down on {day(c['logged'])}. The date rests on the team's word.", **shown}
-    if c["not_after"] and c["marks"] and _backing(c):
-        return {"verdict": "proven", "reason": f"This was logged on {day(c['logged'])}, with {_backing(c)}. Outside evidence confirms that date.", **shown}
+    if c["not_after"] and c["marks"] and _backing(c) and _prompt(c):
+        return {"verdict": "proven", "reason": f"This was logged on {day(c['logged'])}, with {_backing(c)}. Bitcoin sets the earliest time and its arrival on this server the latest.", **shown}
     return {"verdict": "consistent", "reason": f"This was logged on {day(c['logged'])}. " + ("Nothing but a written note backs it." if not _backing(c) else "That matches the claim, but no outside party confirms the date."), **shown}
 
 
@@ -279,6 +283,11 @@ def _entry_share(claim, ctx) -> dict:
     return {"verdict": "consistent", "reason": f"{rec}. The team names its own people, so this is not outside proof.", **shown}
 
 
+def _prompt(c) -> bool:
+    """Somebody outside the team had the entry within three days of the work it describes."""
+    return c["late"] <= 2 and c["not_after"][0] - c["time"] <= 3 * DAY
+
+
 def _told_later(cs) -> str | None:
     """A history that was mostly written down afterwards proves when it was written, not when it happened."""
     late = [c for c in cs if c.get("late", 0) > LATE]
@@ -288,12 +297,14 @@ def _told_later(cs) -> str | None:
 def _rank(c) -> int:
     """How much stands behind an entry: 0 a photo with a live code, 1 a log or CAD, 2 a photo, 3 words."""
     fs = c["entry"]["files"]
-    return 0 if any("after" in (f["says"].get("live") or {}) for f in fs) else 1 if any(f["type"] in ("log", "cad") for f in fs) else 2 if any(f["type"] in ("photo", "video") for f in fs) else 3
+    from .record import shows_live, solid
+    return 0 if any(shows_live(c["entry"], f) for f in fs) else 1 if any(f["type"] in ("log", "cad") and solid(f) for f in fs) else 2 if any(f["type"] in ("photo", "video") for f in fs) else 3
 
 
 def _backing(c) -> str:
     fs = c["entry"]["files"]
-    parts = ["a photo that shows that day's live code"] * any("after" in (f["says"].get("live") or {}) for f in fs) + ["a test log"] * any(f["type"] == "log" for f in fs) + ["a CAD file"] * any(f["type"] == "cad" for f in fs)
+    from .record import shows_live, solid
+    parts = ["a photo that shows that day's live code"] * any(shows_live(c["entry"], f) for f in fs) + ["a test log"] * any(f["type"] == "log" and solid(f) for f in fs) + ["a CAD file"] * any(f["type"] == "cad" and solid(f) for f in fs)
     return " and ".join(parts)
 
 
@@ -311,11 +322,11 @@ def weigh(ids: list, ctx: dict) -> dict | None:
         s = spoiled[cs[0]["id"]]
         return {"verdict": "not_found", "reason": f"The record says so, but the picture behind it does not hold up: {s['detail']}. Nothing else shows this work.", "working": s["detail"], "ids": [c["id"] for c in cs]}
     cs = [c for c in cs if c["id"] not in spoiled]
-    seen = next((x for x in ctx["commits"] if x.get("organiser") and x["entry"]["kind"] == "confirm" and f"E{x['entry']['about']}" in {c["id"] for c in cs}), None)
+    seen = None if ctx["record"]["imported"] else next((x for x in ctx["commits"] if x.get("organiser") and x["entry"]["kind"] == "confirm" and f"E{x['entry']['about']}" in {c["id"] for c in cs}), None)
     if seen:
         return {"verdict": "proven", "reason": f"The organiser saw it in person on {day(seen['time'])}.", "working": f"{seen['id']}: the organiser confirmed E{seen['entry']['about']} on {day(seen['time'])}: {seen['message'][:160]}", "ids": [seen["id"], f"E{seen['entry']['about']}"]}
     best = min(cs, key=_rank)
-    worth = ["The picture shows a live code, so it was made that day.", "A test log backs it." if any(f["type"] == "log" for f in best["entry"]["files"]) else "A CAD file backs it.", "There is a photo, but without a live code, so it could be from any day.", "Only a written note backs this. There is no photo, file or log."][_rank(best)]
+    worth = ["The picture shows a live code that was at most two days old.", "A test log backs it." if any(f["type"] == "log" for f in best["entry"]["files"]) else "A CAD file backs it.", "There is a photo, but without a live code, so it could be from any day.", "Only a written note backs this. There is no photo, file or log."][_rank(best)]
     late = " It was written down more than a week after the work." if all(c["late"] > LATE for c in cs) else ""
     return {"verdict": None, "reason": worth + late, "working": None, "ids": [best["id"]]}
 
@@ -335,7 +346,7 @@ def unmeasured(quote: str, ctx: dict) -> dict | None:
             for c in hits[:1]:
                 over = next((o for f in c["entry"]["files"] if (o := over_log(c["message"], f["says"].get("peaks") or {}))), None)
                 if over and over[0] == value and over[2] == unit:
-                    text = f"{c['id']} gives {value:g} {unit}, but the highest reading in its own test log is {over[1]:g} {unit}"
+                    text = f"Entry {c['entry']['n']} gives {value:g} {unit}, but the highest reading in its own test log is {over[1]:g} {unit}"
                     return {"verdict": "contradicted", "reason": text + ".", "working": text, "ids": [c["id"]]}
             continue
         close = next(((c, v) for c, v in read if found(words, entry_text(c))), None)

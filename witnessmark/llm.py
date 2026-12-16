@@ -43,6 +43,13 @@ def ask_json(messages, schema) -> dict:
         return {}
 
 
+UNREACHABLE = f"The language model {config.MODEL} cannot be reached. Start Ollama, or set WM_BASE_URL in .env, and try again."
+
+
+def is_down(e: Exception) -> bool:
+    return type(e).__name__ in ("APIConnectionError", "APITimeoutError", "NotFoundError")
+
+
 def health() -> dict:
     try:
         ids = [m.id for m in client.with_options(timeout=4, max_retries=0).models.list().data]

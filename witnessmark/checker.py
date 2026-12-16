@@ -100,6 +100,23 @@ def complete_citations(f: dict, box) -> list:
     return added
 
 
+def complete_story(f: dict, claim: dict, box) -> list:
+    """"We cured the daylight leak with a new housing" rests on two entries: the leak and the housing. When
+    the cited ones leave out a word of the claim that another entry has, add that entry. -> ids added"""
+    from .rules import subject_words
+    from .tools import alike, found, stems
+    added, text = [], alike(" ".join(box.facts[c]["text"] for c in f["citations"] if c in box.facts))
+    for w in subject_words(claim["quote"], box.ctx["record"]["name"]):
+        s = stems(alike(w))
+        if f["citations"] and s and not found(s, text) and len(added) < 2:
+            k = next((k for k, x in box.facts.items() if x["kind"] == "code" and k not in f["citations"] and found(s, alike(x["text"]))), None)
+            if k:
+                added.append(k)
+                f["citations"].append(k)
+                text += " " + alike(box.facts[k]["text"])
+    return added
+
+
 def sources(text: str, box, most=4, kinds=("witness", "record")) -> list:
     """For a sentence written by code: the facts that show its numbers, fewest first."""
     facts = {k: x for k, x in box.facts.items() if x["kind"] in kinds}
@@ -123,6 +140,25 @@ def check_question(q: str, allowed: str) -> str:
     """A follow-up question may not smuggle in a number, a month or an accusation."""
     n, m = _missing(q, allowed)
     return "" if n or m or ACCUSING.search(q) or not q.strip().endswith("?") else q.strip()
+
+
+def check_request(text: str, entry: str) -> list:
+    """A request to a team has to name something from its own entry, ask for the live code, and accuse nobody."""
+    from .tools import found, stems
+    probs = []
+    if not 30 < len(text) < 420:
+        probs.append("It is too short or too long.")
+    if not re.search(r"\blive code\b", text, re.I):
+        probs.append("It does not ask for the live code.")
+    if ACCUSING.search(text) or re.search(r"\b(suspicious|suspect\w*|verify|confirm\w*|existence|exists?|prove|proof|authentic\w*|genuine\w*|AI)\b", text):
+        probs.append("It hints that something is wrong.")
+    if not found(stems(entry), text):
+        probs.append("It names nothing from the entry.")
+    if numbers(text) - numbers(entry):
+        probs.append("It states a number that is not in the entry.")
+    if re.search(r"\bAuthor [A-Z]\b", text):
+        probs.append("It names a person.")
+    return probs
 
 
 def check_finding(f: dict, claim: dict, box) -> list:

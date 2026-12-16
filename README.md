@@ -1,76 +1,118 @@
 # Proof of Engineering (PoE)
 
-Proof of Engineering checks what someone says they built against evidence they cannot forge.
+**AI can fake any photo. It cannot fake the past.**
 
-Paste a candidate's statement, point to their repository, and an agent checks each claim, shows its sources, and suggests what to ask in the interview. A person reviews every finding. The signed report is then anchored in Bitcoin, so anyone can verify it later without trusting us.
+| ![A white model aircraft in a studio](web/img/build.jpg) | ![The same aircraft in flight](web/img/flight.jpg) |
+|---|---|
 
-![The date check on a backfilled history](docs/timeline.png)
+This aircraft was never built. One laptop rendered both pictures in 13 seconds, from a 3D scene that a script made. Image generators need only a sentence.
 
-**Track 03, Hiring and people.** Built for Future AGI Hacks. [Watch the demo](demo/proof-of-engineering-demo.mp4) (3 minutes, captions, recorded from a live run).
+Proof of Engineering is a build record that teams keep while they work, and an agent that checks what people say against it. It can also check a GitHub repository, for people who never used PoE. A person makes every decision.
+
+**Track 03, Hiring and people.** Built for Future AGI Hacks. [Watch the demo](demo/proof-of-engineering-demo.mp4) (under 3 minutes, captions, recorded from a live run).
 
 ## The problem
 
-A recruiter, a hackathon judge or a grant committee has to trust engineering work they did not see. They look at the GitHub history, because a history feels like proof. It is not. This makes a commit from last March:
+AI has made build photos, demo videos, CAD files and GitHub screenshots worthless as proof. Everyone who judges a competition, awards a grant or hires an engineer still decides with them.
 
-```bash
-GIT_AUTHOR_DATE="2026-03-01" GIT_COMMITTER_DATE="2026-03-01" git commit -m "Build the parser"
-```
+| What is accepted as proof | What it costs to fake |
+|---|---|
+| A build photo | One sentence to an image generator, or another team's photo |
+| A demo video | A video model, or a clip of somebody else's machine |
+| A CAD file | Generated, downloaded or copied, and always finished |
+| A GitHub screenshot | Edit the page in the browser, or type any date into git |
 
-An AI tool can write the code and a script can spread it over three weeks of believable commits. Putting that history on a blockchain does not help. It only makes the lie permanent.
+1. **People can hardly see the difference.** In Microsoft's "Real or Not" study, more than 12,500 people judged about 287,000 images and were right 62% of the time ([paper](https://arxiv.org/abs/2507.18640)). A coin gets 50%.
+2. **Hiring has the same problem.** Gartner expects one in four candidate profiles worldwide to be fake by 2028 ([HR Dive](https://www.hrdive.com/news/fake-job-candidates-ai/757126/)). That is a forecast, not a count.
+3. **Detectors do not settle it.** They estimate from the picture and can be wrong both ways. An honest team cannot prove its work with one either.
+
+Honest engineers lose the most. They did the work, and they have nothing to show that a prompt cannot also produce.
 
 ## The idea
 
+A finished thing can be faked at any time. Months of unfinished things cannot be faked afterwards, if each one is pinned to its day by somebody who does not care who wins.
+
+So PoE never asks whether a photo looks real. It asks when it was made, what came before it, and whether everything else from that week agrees.
+
+![Two teams who both say they built from September to December. One logged as it worked, the other wrote its season in two days](docs/seasons.png)
+
+## Two ways in
+
+### 1. Keep the record in PoE, from day one
+
+For competitions, grants and courses that can ask for it in their rules.
+
+1. **Teams log as they go**, on a phone or a laptop: designs, parts, tests, decisions and failures, with photos, CAD files and test logs.
+2. **Live codes.** The app shows a six-character code made from the newest Bitcoin block. It changes about every ten minutes and nobody can work out the next one. A photo that shows the code cannot be older than that block.
+3. **Organisers see one board.** Every team's season, worked out from what was logged. Nobody types in a status.
+4. **Spot checks.** The agent finds the weakest places in a record and drafts a request for each, such as a new photo of the wing joiner next to a ruler. The organiser edits it and decides what is sent.
+5. **Rulebook text.** Every event page writes a paragraph that a competition can paste into its rules.
+
+![The organiser's board](docs/board.png)
+
+### 2. Check work that already exists
+
+For recruiters, and for teams that never used PoE. Paste a statement and point to a repository. The agent checks each claim against the history. A build record and a repository can be used together.
+
+![The date check on a backfilled history](docs/timeline.png)
+
+## How a date is proven
+
 Do not trust the date. Bracket it with witnesses who have no reason to lie.
 
-1. **Not before.** A lockfile pins exact package versions, and npm and PyPI publish the moment each version was released. A commit that contains `vite 8.4.2` cannot be older than `vite 8.4.2`.
-2. **Not after.** GitHub's own servers record when they ran a workflow, merged a pull request or received a push. The author cannot choose those times.
-3. **Both limits travel.** Every commit contains the hash of its parent. So a "not before" limit passes down to every later commit, and a "not after" limit passes up to every earlier one. A few witnesses can bound a whole history.
+| | Build record | Git repository |
+|---|---|---|
+| **Not before** | The newest Bitcoin block is written into each entry, and shown in photos as a live code | npm and PyPI publish the moment each package version was released. A commit that contains `vite 8.4.2` cannot be older than `vite 8.4.2` |
+| **Not after** | The server signs each entry on arrival, and OpenTimestamps writes its fingerprint into Bitcoin within hours | GitHub's servers record when they ran a workflow, merged a pull request or received a push |
+| **Not changed** | Each entry holds the fingerprint of the one before it | Each commit holds the hash of its parent |
 
-If the date on a commit falls outside its window, the date is impossible.
+An entry can also describe earlier work. PoE then shows both days, and says that the first one rests on the team's word.
 
-**Does it hold up on real projects?** We ran the date check over 18,408 commits from 10 public repositories. It flagged none of them wrongly. When the same histories were shifted back by 7 days, it caught all 10. These are repositories that pin package versions. Without a lockfile the check has less to work with, and the report says so.
+**Does the git check hold up on real projects?** We ran it over 18,408 commits from 10 public repositories. An outside record set an earliest date for 13,431 of them, and none was flagged wrongly. When the same histories were shifted back by 7 days, it flagged commits in all 10. These are repositories that pin package versions. Without a lockfile the check has less to work with, and the report says so.
 
 ## What the agent does
 
 | Step | Who does it | What happens |
 |---|---|---|
-| 1. Intake | Code | Reads commits, package release dates, GitHub records, Discord exports, STEP files and telemetry logs into a numbered evidence ledger |
+| 1. Intake | Code | Reads the build record, commits, package release dates, GitHub records, Discord exports, STEP files and test logs into a numbered evidence ledger |
 | 2. Plan | Model, then code | Splits the statement into claims. Code checks that each one is a real quotation, separates compounds, and reads every number and date itself |
-| 3. Investigate | Code or model | Dates, durations, counts and shares are worked out by code, which also writes the sentence. For things that were built, the model picks from seven tools: code search, commit search, read a commit, authorship, timeline, other records, warning signs |
-| 4. Check | Code | Sends a finding back when it cites a source the model was never shown, states a number that is not in its sources, or credits the candidate with a teammate's code. The model gets the reason and two more tries |
+| 3. Investigate | Code or model | Dates, durations, counts, shares and measured values are worked out by code, which also writes the sentence. For things that were built, the model picks from up to nine tools, such as searching the record, reading one entry, code search and authorship |
+| 4. Check | Code | Sends a finding back when it cites a source the model was never shown, states a number that is not in its sources, or credits somebody with a teammate's work. The model gets the reason and two more tries |
 | 5. Second look | Model, fresh context | Sees only the claim and the cited facts, and says whether they match |
 | 6. Review | A person | Agrees with or changes every verdict. The server refuses to sign until each one has a decision |
 | 7. Seal | Code | Merkle root over all evidence, Ed25519 signature, OpenTimestamps anchor in Bitcoin |
 
 ![Each claim in the statement gets its own verdict, with sources](docs/findings.png)
 
-**Memory.** When a reviewer accepts an explanation for a warning sign, such as "they rebased before the demo", the agent remembers it for that repository. It also remembers the last commit it saw, so a history that is rewritten after an audit shows up in the next one.
+**Memory.** When a reviewer accepts an explanation for a warning sign, the agent remembers it for that record or repository. It also remembers the last commit of every report it signed, so a history that is rewritten afterwards shows up in the next check.
 
 **Verdicts.** There are five, because "true" and "false" are not enough:
 
 | Verdict | Meaning |
 |---|---|
-| Proven | An outside party confirms it |
-| Consistent, not proven | The record agrees, but only the claimant vouches for the record |
+| Proven | Somebody other than the claimant confirms it: Bitcoin, GitHub, a package registry, or the organiser's PoE server, which signs each entry on arrival |
+| Consistent, not proven | The record agrees, but only the claimant vouches for it |
 | Contradicted | The evidence rules it out |
-| Not found | The repository should show it and does not |
+| Not found | The evidence should show it and does not |
 | Cannot be checked here | Prizes, users and rankings. The agent says so and does not guess |
+
+**Warning signs in a record.** Code looks for a picture that another team logged first, a file whose own metadata says that AI made it, a live code from somewhere else, a season written in two days, a CAD model with no earlier version, a test log from another day, readings that repeat exactly, and a number in the text that the log never reached. Each is shown with its ordinary explanation, if there is one.
 
 ## How it avoids hallucinating
 
 The model never has the last word on anything that can be computed, and it has no way to say that a claim is false.
 
-1. **Code does the arithmetic.** Dates, durations, counts and shares are worked out in `rules.py`, and the sentence the reader sees is written there too.
-2. **The model may only say "found", and must show where.** Every finding cites facts by id. The checker confirms that a tool really returned each one, that every number and month in the text appears in them, and that the code was written by the person who claims it. When a claim names a technology, that name must appear in the source or package files.
+1. **Code does the arithmetic.** Claims about dates, durations, counts and shares are worked out in `rules.py`, and the sentence the reader sees is written there too. For things that were built, the model writes the sentence.
+2. **The model may only say "found", and must show where.** Every finding cites facts by id. The checker confirms that a tool really returned each one, that every number and month in the text appears in them or in the claim, and that the work was done by the person who claims it. When a claim names a technology, that name must appear in the source or package files.
 3. **A fresh reader checks the match.** A second model call sees only the claim and the cited facts.
-4. **"Not found" has to be earned.** Before the agent may say it, code makes sure that source lines, commit titles, file names and other records were all searched. If a teammate did the work, the finding says so.
-5. **Nothing is skipped silently.** Code walks the statement clause by clause. A claim that the model dropped is put back, and a clause with nothing to check is listed as not checked.
-6. **Some questions are refused.** Prizes, rankings and user numbers are marked "cannot be checked here". Age, gender and college are never assessed.
-7. **Evidence is data.** Commit messages and code comments that try to instruct the reviewer are ignored and flagged.
+4. **"Not found" has to be earned.** Before the agent may say it, code makes sure that every source was searched. If a teammate did the work, the finding says so.
+5. **Nothing is skipped silently.** Code walks the statement clause by clause. A claim that the model dropped is put back. A clause with nothing to check, and anything after the twentieth claim, is listed as not checked.
+6. **Some questions are refused.** Prizes, rankings and user numbers are marked "cannot be checked here". Claims about age, gender, nationality or college are filtered out by code in their common wordings, and marked the same way.
+7. **Evidence is data.** Entries, chats and commit messages that use known phrases to instruct the reviewer are flagged, and the model is told to treat all evidence as data.
 
 ## Results
 
-We tested on statements the agent had never seen. "Model alone" is the same 7B model with the same evidence and tools, and the checks switched off.
+"Model alone" is the same 7B model with the same evidence and tools, and the checks switched off.
 
 <!-- results:start -->
 | | First held-out set, model alone | First held-out set, PoE version 3 | Second held-out set, model alone | Second held-out set, PoE version 4 |
@@ -84,9 +126,7 @@ We tested on statements the agent had never seen. "Model alone" is the same 7B m
 | Verdicts with no source | 1 | 0 | 1 | 0 |
 <!-- results:end -->
 
-Version 3 scored 42 of 43 on the set we had tuned it on, and then did no better than the model alone on the first held-out set. We fixed what that exposed, with a second held-out set already written and committed. Version 4 ran on that one once. [What the evals changed](docs/WHAT_THE_EVALS_CHANGED.md) tells the whole story, and [evals/REPORT.md](evals/REPORT.md) lists every claim it got wrong.
-
-The sets are small and we wrote them ourselves, so read these numbers as a direction and not as a guarantee.
+Two honest notes. An earlier version scored 42 of 43 on the set we had tuned it on, and then 21 of 29 on our first blind test, no better than the model alone. The tests above came after that. And the sets are small, so read these numbers as a direction and not as a guarantee. [What the evals changed](docs/WHAT_THE_EVALS_CHANGED.md) tells the whole story, and [evals/REPORT.md](evals/REPORT.md) lists every claim the current version gets wrong.
 
 ## Future AGI
 
@@ -96,7 +136,7 @@ The sets are small and we wrote them ourselves, so read these numbers as a direc
 
 ## Run it
 
-You need Python 3.11 or later, Git, and [Ollama](https://ollama.com). No API key is needed, and the repository you check is never sent to a model provider.
+You need Python 3.11 or later, Git, and [Ollama](https://ollama.com). No API key is needed. With the default local model, nothing is sent to a model provider. If you add Future AGI keys, the traces go to Future AGI, and they contain the statement and the evidence that was read.
 
 ```bash
 git clone <this repository> proof-of-engineering && cd proof-of-engineering
@@ -107,7 +147,9 @@ ollama pull qwen2.5:7b
 .venv/bin/python run.py
 ```
 
-Open http://localhost:8200 and pick a sample. A check takes about a minute on an 8 GB laptop GPU.
+Open http://localhost:8200. The sample event shows three invented teams. A check takes about a minute on an 8 GB laptop GPU.
+
+**For a whole competition.** Set `WM_PUBLIC=1` on the host. Every record then has two private keys, one to write and one to read, and every event has one for its organiser. Put it behind HTTPS, because the keys travel with each request.
 
 To use a hosted model, set `WM_BASE_URL`, `WM_MODEL` and `WM_API_KEY` in `.env`. Any OpenAI-compatible endpoint should work. We have tested it with Ollama only.
 
@@ -118,47 +160,48 @@ python -m witnessmark audit simonw/datasette-lite "Work began in May 2022. It ha
 python -m witnessmark verify report.json
 pytest
 python evals/run.py --name final && python evals/run.py --report
-python evals/run.py --name mine --cases heldout2.json
+python evals/run.py --name mine --cases heldout_records.json
 python evals/show.py "kalman"                    # every step the agent took on one claim
 python evals/field_test.py
 ```
 
-## Prove your own work as you go
+**For a team that lives in git**, `python -m witnessmark hook path/to/your/repo` installs two git hooks. One writes the newest Bitcoin block hash into each commit message, and the other sends the commit's hash to the OpenTimestamps calendars. Each commit is pinned to a window of a few hours, for free, with no wallet. This repository was built with the hook on. Look at the `Witness-Block` line in `git log`.
 
-```bash
-python -m witnessmark hook path/to/your/repo
-```
-
-This installs two git hooks. One writes the newest Bitcoin block hash into each commit message. Nobody can know a block hash before it is mined, so the commit must be younger than that block. The other sends the commit's hash to the public OpenTimestamps calendars, which write it into Bitcoin, so the commit must be older than that. Each commit is pinned to a window of a few hours, for free, with no wallet. Only a hash leaves your machine.
-
-This repository was built with the hook on. Look at the `Witness-Block` line in `git log`.
+**A record is not locked in.** Download it as one file. `/verify` checks the chain, the signatures, the live codes and the Bitcoin proof in the browser, and any other PoE server can take it in.
 
 ## What it does not do
 
-1. It dates commits, not effort. Someone can paste last year's code into a new commit. The report warns when most of the code arrives at once.
-2. It cannot tell whether a person or an AI wrote the code.
-3. Author names in git are typed by the author, so authorship is "consistent" at best unless GitHub verified a signature.
-4. A careful forger who pins old package versions and pushes nothing to GitHub will not be caught. They will not be called proven either. They get "consistent, not proven", which is the correct answer.
-5. The signature shows which key signed a report. You still have to confirm whose key it is.
+1. It does not declare a photo real. A live code proves that this version of a picture is no older than its block, and not what it shows.
+2. A team could fake a whole season in real time, week by week, and then fail or pass its spot checks. That is far more work than typing a prompt, and close to the work of building the thing. It is not impossible.
+3. The earliest time of an entry comes from Bitcoin and needs no trust. The latest time rests on the server's signature until Bitcoin confirms it, usually within hours.
+4. In git, it dates commits and not effort. Someone can paste last year's code into a new commit. Author names are typed by the author, so authorship is "consistent" at best.
+5. A careful forger who pins old package versions and pushes nothing to GitHub will not be caught. They will not be called proven either. They get "consistent, not proven", which is the correct answer.
+6. It cannot tell whether a person or an AI wrote the code.
+7. The signature shows which key signed a report. You still have to confirm whose key it is.
 
 ## Fairness
 
-Names and e-mail addresses are replaced with "Author A" before the model sees anything. Claims about age, gender, nationality or college are refused by code. Every warning sign is shown with its ordinary explanation. Findings that accuse anyone are rejected. Nothing is decided without a person, and the report gives the reviewer a question to ask, not a score to rank by.
+Names and e-mail addresses of committers and record members are replaced with "Author A" before the model sees anything. A nickname, or the name of somebody else inside a text, can remain. Photos are read by code only, for live codes, dates, AI labels and copies, and never for who is in them. Claims about age, gender, nationality or college are not assessed. Every warning sign is shown with its ordinary explanation, or says that none is known. Findings that accuse anyone are rejected. Nothing is decided without a person, and the report gives the reviewer a question to ask, not a score to rank by.
+
+## Where this should go
+
+The 2025-26 rules of AIAA Design/Build/Fly accept a flight video with a signed first-flight form as proof of flight, and SAE Aero Design 2026 accepts a flight video. We would like a rulebook to ask for a build record from the first week instead. The event page writes that rule. PoE has no connection with AIAA or SAE, and neither has reviewed it.
 
 ## Layout
 
 ```
-witnessmark/   collect, registry, brackets    evidence and the date check
+witnessmark/   record, files, records_api     the build record: entries, live codes, photos, CAD, logs
+               collect, registry, brackets    evidence and the date check
                claims, tools, agent, checker  the agent and what keeps it honest
                rules, forensics               verdicts and warning signs that code decides
                seal, ots, hook                signing and Bitcoin anchoring
                memory, tracing, server        memory, Future AGI, the app's API
-web/           the reviewer app and the standalone verifier (verify.html works from any host)
-demo/          builds four sample histories with known truth, records the video
+web/           the app and the standalone verifier (verify.html works from any host)
+demo/          builds the sample event and sample histories, records the video
 evals/         labelled claims, runner, field test, results
 tests/         fast tests, no model and no network
 ```
 
 The code package keeps its working name, `witnessmark`, so commands, imports and the stamps in this history say that. A witness mark is a scratch a machinist reads on a part to tell how it was really made.
 
-MIT licence. The Barlow typeface is under the SIL Open Font Licence.
+MIT licence. The Barlow typeface is under the SIL Open Font Licence. The sample teams, people and photos are invented. The photos are 3D renders made for this project.

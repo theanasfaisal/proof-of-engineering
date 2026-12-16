@@ -73,7 +73,7 @@ def seal(result: dict, statement: str, reviewer: str, anchor=True) -> dict:
     }
     digest = sha256(canonical(att))
     bundle = {
-        "id": secrets.token_hex(6), "attestation": att, "digest": digest.hex(), "signature": sign(digest),
+        "id": secrets.token_hex(12), "attestation": att, "digest": digest.hex(), "signature": sign(digest),
         "evidence": [{"item": led.by_id[e], "salt": tree.salts[e], "path": tree.proof(e)} for e in dict.fromkeys(shown)],
         "ots": None,
     }

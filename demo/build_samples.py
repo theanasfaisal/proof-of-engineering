@@ -166,7 +166,10 @@ def lockfile(as_of: datetime) -> tuple[str, str]:
     """What `npm install` would have written on that day: the newest stable version of each package then."""
     pk = {}
     for d in DEPS:
-        times = get_json(f"https://registry.npmjs.org/{d.replace('/', '%2F')}", max_age=7 * 86400, keep=lambda x: {"time": x.get("time", {})})["time"]
+        doc = get_json(f"https://registry.npmjs.org/{d.replace('/', '%2F')}", max_age=7 * 86400, keep=lambda x: {"time": x.get("time", {})})
+        if not doc:
+            raise SystemExit("The npm registry could not be reached, so the four sample repositories were not built. The sample event is ready. Run this again when you are online.")
+        times = doc["time"]
         ok = [(parse_time(t), v) for v, t in times.items() if v[0].isdigit() and "-" not in v and parse_time(t) < as_of]
         pk[d] = max(ok)[1]
     root = {"name": "skylark", "version": "0.1.0", "dependencies": {d: f"^{pk[d]}" for d in DEPS[:2]}, "devDependencies": {d: f"^{pk[d]}" for d in DEPS[2:4]}}
@@ -246,6 +249,10 @@ def exhibits(name: str, start: datetime, edited=False, seed=9):
 
 
 def main():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import build_records
+    build_records.build()               # first, because it needs no network
+    lockfile(datetime.now(timezone.utc))
     nov = datetime(2026, 11, 3, 10, 12, tzinfo=IST)
     aug = datetime(2026, 8, 3, 10, 12, tzinfo=IST)
     build("honest", nov)

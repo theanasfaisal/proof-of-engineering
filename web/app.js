@@ -1,9 +1,8 @@
-import { drawTimeline } from "./timeline.js";
+import { drawTimeline } from "/timeline.js";
+import { $, esc, api, plural } from "/common.js";
 
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const LABEL = { proven: "Proven", consistent: "Consistent, not proven", contradicted: "Contradicted", not_found: "Not found", out_of_scope: "Cannot be checked here" };
-const MEANS = { proven: "An outside party confirms it", consistent: "The record agrees, but only they vouch for it", contradicted: "The evidence rules it out", not_found: "The code should show it and does not", out_of_scope: "Ask for the issuer's own record" };
+const MEANS = { proven: "An outside party confirms it", consistent: "The record agrees, but only they vouch for it", contradicted: "The evidence rules it out", not_found: "The evidence should show it and does not", out_of_scope: "Ask for the issuer's own record" };
 const GLYPH = {
   proven: '<path d="M3 3v20M23 3v20" stroke="currentColor" stroke-width="3"/><circle cx="13" cy="13" r="5" fill="currentColor"/>',
   consistent: '<circle cx="13" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="5 3.4"/>',
@@ -11,15 +10,9 @@ const GLYPH = {
   not_found: '<circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 16l7 7" stroke="currentColor" stroke-width="3"/>',
   out_of_scope: '<path d="M4 13h18" stroke="currentColor" stroke-width="3"/>',
 };
-const TOOL = { timeline: "Measured the timeline", authorship: "Counted who wrote what", search_code: "Searched the code", search_commits: "Searched commit messages", read_commit: "Read a commit", search_files: "Searched chat, CAD and telemetry", warning_signs: "Looked for warning signs" };
+const TOOL = { search_record: "Searched the build record", read_entry: "Read an entry", timeline: "Measured the timeline", authorship: "Counted who wrote what", search_code: "Searched the code", search_commits: "Searched commit messages", read_commit: "Read a commit", search_files: "Searched chat, CAD and telemetry", warning_signs: "Looked for warning signs" };
 const S = { id: null, statement: "", overview: null, claims: [], findings: {}, sel: null, seen: 0, running: false, log: [], unchecked: [], trace: null, reviewer: "", sealed: null };
 
-async function api(path, opts) {
-  const r = await fetch(path, opts);
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : `The server answered ${r.status}.`);
-  return d;
-}
 // A dropped connection is retried. Every call is safe to repeat except signing, which would make a second report.
 async function post(path, body, tries = path.endsWith("/seal") ? 1 : 3) {
   try {
@@ -37,14 +30,29 @@ api("/api/health").then((h) => {
   $("status").classList.toggle("bad", !h.ok);
 }).catch(() => {});
 
+const records = api("/api/records").then(async (d) => {
+  $("record").innerHTML += d.records.filter((r) => r.entries).map((r) => `<option value="${esc(r.id)}">${esc(r.team)}${r.sample ? " (sample)" : ""}, ${plural(r.entries, "entry", "entries")}</option>`).join("");
+  const asked = new URLSearchParams(location.search).get("record");
+  if (asked && !d.records.some((r) => r.id === asked)) {       // a private record, opened with its key
+    const r = await api(`/api/records/${encodeURIComponent(asked)}`).catch(() => null);
+    if (r) $("record").innerHTML += `<option value="${esc(r.id)}">${esc(r.team)}, ${plural(r.entries.length, "entry", "entries")}</option>`;
+    else $("formerr").textContent = "That build record could not be opened. Use the private link of the record.";
+  }
+  if ([...$("record").options].some((x) => x.value === asked)) $("record").value = asked;
+}).catch(() => {});
+
 api("/api/samples").then((list) => {
-  $("samples").innerHTML = list.map((s, i) => `<button type="button" class="sample" data-i="${i}"><b>${esc(s.label)}</b><span>${esc(s.hint)}</span></button>`).join("");
+  const group = (title, pick) => { const b = list.map((s, i) => (pick(s) ? `<button type="button" class="sample" data-i="${i}"><b>${esc(s.label)}</b><span>${esc(s.hint)}</span></button>` : "")).join(""); return b && `<h3 style="margin-top:6px">${title}</h3>${b}`; };
+  $("samples").innerHTML = group("Build records kept in PoE", (s) => s.record) + group("GitHub and git repositories", (s) => !s.record);
+  const asked = new URLSearchParams(location.search).get("record"), same = list.find((s) => s.record && s.record === asked);
+  if (same && !$("statement").value) $("statement").value = same.statement;
   $("samples").onclick = (e) => {
     const b = e.target.closest("[data-i]");
     if (!b) return;
     const s = list[b.dataset.i];
     $("statement").value = s.statement;
-    $("source").value = s.source;
+    $("source").value = s.source || "";
+    records.then(() => ($("record").value = s.record || ""));
     $("files").value = "";
     $("go").focus();
   };
@@ -53,8 +61,10 @@ api("/api/samples").then((list) => {
 $("form").onsubmit = async (e) => {
   e.preventDefault();
   $("formerr").textContent = "";
+  if (!$("record").value && !$("source").value.trim()) return ($("formerr").textContent = "Choose a build record, or give a repository.");
   $("go").disabled = true;
   const body = new FormData();
+  body.append("record", $("record").value);
   body.append("source", $("source").value.trim());
   body.append("statement", $("statement").value.trim());
   for (const f of $("files").files) body.append("files", f);
@@ -126,6 +136,7 @@ function annotate() {
   spots.sort((a, b) => a.i - b.i || b.j - a.j);
   let html = "", at = 0;
   for (const s of spots) {
+    if (/[.,;]/.test(text[s.j] ?? "")) s.j++;       // so that a full stop never starts a line
     if (s.i < at) continue;                      // shares words with the claim before it; gets a chip there
     html += esc(text.slice(at, s.i)) + mark(s.n, esc(text.slice(s.i, s.j)));
     for (const o of spots) if (o !== s && o.i >= s.i && o.i < s.j) html += ` ${mark(o.n, esc(chip(S.claims[o.n])))}`;
@@ -161,14 +172,17 @@ function side() {
     const l = box.querySelector(".log");
     l.scrollTop = l.scrollHeight;
   } else if (S.overview && !S.claims.length && !S.log.some((l) => l.cls === "rej")) who(box);
-  else box.innerHTML = `<h2>The check stopped</h2>${log}<a class="btn" href="/" style="justify-self:start">Start again</a>`;
+  else box.innerHTML = `<h2>The check stopped</h2>${log}<a class="btn" href="/check" style="justify-self:start">Start again</a>`;
 }
 
+const thing = () => S.overview.things || "commits";
+const count = (n) => `${n} ${n === 1 ? { entries: "entry", commits: "commit", "commits and entries": "step" }[thing()] : thing() === "commits and entries" ? "steps" : thing()}`;
+
 function who(box) {
-  const p = S.overview.people;
+  const p = S.overview.people, me = /\b(i|my|myself|me)\b/i.test(S.statement) || !/\b(we|our|us)\b/i.test(S.statement);
   box.innerHTML = `<h2>Who made this statement?</h2><p class="muted">The agent only ever sees "Author A", never the name.</p>
-    <div class="people">${p.map((x, i) => `<label class="person"><input type="radio" name="who" value="${esc(x.key)}" ${i === 0 ? "checked" : ""}><span>${esc(x.name)}</span><span>${x.commits} commit${x.commits === 1 ? "" : "s"}</span></label>`).join("")}
-    <label class="person"><input type="radio" name="who" value=""><span>The whole team, or someone else</span><span></span></label></div>
+    <div class="people">${p.map((x, i) => `<label class="person"><input type="radio" name="who" value="${esc(x.key)}" ${i === 0 && me ? "checked" : ""}><span>${esc(x.name)}</span><span>${count(x.commits)}</span></label>`).join("")}
+    <label class="person"><input type="radio" name="who" value="" ${me && p.length ? "" : "checked"}><span>The whole team, or someone else</span><span></span></label></div>
     <button class="btn main" id="check" style="justify-self:start">Check the claims</button>`;
   $("check").onclick = async () => {
     const key = box.querySelector("[name=who]:checked").value;
@@ -240,25 +254,28 @@ document.addEventListener("click", async (e) => {
 function timeline() {
   const o = S.overview, box = $("timeline"), c = o.counts;
   box.hidden = false;
-  const head = o.impossible ? `${o.impossible === o.total ? `All ${o.total}` : `${o.impossible} of ${o.total}`} commits carry dates that cannot be right`
+  const head = o.impossible ? `${o.impossible === o.total ? `All ${o.total}` : `${o.impossible} of ${o.total}`} ${thing()} carry dates that cannot be right`
+    : o.commits.filter((x) => x.late).length > o.total * 0.3 ? `${o.commits.filter((x) => x.late).length} of ${o.total} entries were written down after the work`
     : o.bracketed > o.total * 0.6 ? "Outside witnesses back up this history" : "Nothing contradicts these dates, but little confirms them";
   const ev = (s) => s.evidence.slice(0, 4).map((e) => `<button type="button" class="ev" data-ev="${esc(e)}">${esc(e)}</button>`).join(" ");
-  const read = new Intl.ListFormat("en").format([[c.commit, "commit"], [c.package, "package release date"], [c.github, "GitHub server record"], [c.bitcoin, "Bitcoin mark"],
-    [c.message, "chat message"], [c.cad, "CAD file"], [c.telemetry, "telemetry log"]].filter(([n]) => n).map(([n, what]) => `${n} ${what}${n === 1 ? "" : "s"}`));
+  const read = new Intl.ListFormat("en").format([[c.entry, "entries in the build record", 1], [c.commit, "commit"], [c.package, "package release date"], [c.github, "GitHub server record"], [c.receipt, "arrival time on this server", 0], [c.bitcoin, "Bitcoin mark"],
+    [c.message, "chat message"], [c.cad, "CAD file"], [c.telemetry, "telemetry log"]].filter(([n]) => n).map(([n, what, as]) => (as ? `${n} ${n === 1 ? "entry" : "entries"} in the build record` : `${n} ${what.startsWith("arrival") && n !== 1 ? "arrival times on this server" : what + (n === 1 ? "" : "s")}`)));
+  const why = !o.record ? "Anyone can type any date into git. They cannot choose when npm published a package they used, or when GitHub received their push. Those set the earliest and latest time each commit could have been made."
+    : "Each entry holds the newest Bitcoin block of its moment, so it is no older than that. This server signed it on arrival, so it is no younger. An entry about earlier work gets only the second limit, because nobody saw the work when it happened.";
   box.innerHTML = `<h2>${head}</h2>
-    <p class="muted" style="max-width:78ch;margin-top:6px">Anyone can type any date into git. They cannot choose when npm published a package they used, or when GitHub received their push. Those set the earliest and latest time each commit could have been made.</p>
+    <p class="muted" style="max-width:78ch;margin-top:6px">${why}${o.record?.sample ? " <b>Sample data: the team and its arrival times are made up.</b>" : ""}</p>
     <div class="figure" id="fig"></div><div class="legend" id="legend"></div>
     <p class="small muted" style="margin-top:12px">Read ${read}.</p>
     <details style="margin-top:10px"><summary>Show as a table</summary><div class="scroll" id="tbl"></div></details>
     <div class="signals">${o.signals.map((s) => `<div class="signal ${s.hard ? "hard" : ""}"><h3>${esc(s.title)}</h3><p>${esc(s.detail)}. ${ev(s)}</p>
-      <p class="muted">${s.explained ? `Explanation accepted and remembered: ${esc(s.explained)}` : `Ordinary explanation: ${esc(s.innocent)}`}</p>
+      <p class="muted">${s.explained ? `Explanation accepted${s.remembered === false ? " for this check" : " and remembered"}: ${esc(s.explained)}` : `Ordinary explanation: ${esc(s.innocent)}`}</p>
       ${s.hard ? "" : `<form data-signal="${esc(s.signal)}"><input type="text" aria-label="Accepted explanation" placeholder="${s.explained ? "Replace the explanation" : "Did they explain it? Note it for next time"}" required maxlength="300"><button class="btn">Remember</button></form>`}</div>`).join("")}</div>`;
   drawTimeline($("fig"), $("legend"), $("tbl"), o, esc);
   for (const f of box.querySelectorAll("form[data-signal]")) f.onsubmit = async (e) => {
     e.preventDefault();
     const note = f.querySelector("input").value;
-    await post(`/api/audits/${S.id}/explain`, { signal: f.dataset.signal, note, reviewer: S.reviewer });
-    o.signals.find((s) => s.signal === f.dataset.signal).explained = note;
+    const { remembered } = await post(`/api/audits/${S.id}/explain`, { signal: f.dataset.signal, note, reviewer: S.reviewer });
+    Object.assign(o.signals.find((s) => s.signal === f.dataset.signal), { explained: note, remembered });
     timeline();
   };
 }

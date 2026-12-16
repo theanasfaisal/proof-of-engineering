@@ -403,7 +403,7 @@ def test_a_repeated_check_request_runs_once(monkeypatch):
     from witnessmark import server
     runs = []
     monkeypatch.setattr(server.agent, "audit", lambda *a, **k: runs.append(1) or {"trace": [], "unchecked": []})
-    monkeypatch.setitem(server.AUDITS, "t", {"source": "x", "statement": "y", "folder": None, "events": [], "prepared": ("led", {}), "result": None})
+    monkeypatch.setitem(server.AUDITS, "t", {"source": "x", "statement": "y", "record": None, "folder": None, "events": [], "prepared": ("led", {}), "result": None})
     web = TestClient(server.app)
     for _ in range(3):
         assert web.post("/api/audits/t/check", json={"candidate": None}).json() == {"ok": True}

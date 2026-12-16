@@ -23,6 +23,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from . import files, ots, seal
+from .forensics import INSTRUCTION
 from .config import DATA
 from .ledger import UTC, canonical, day, iso, parse_time, sha256
 from .net import get_json
@@ -45,6 +46,7 @@ def _db():
       CREATE TABLE IF NOT EXISTS entries(record TEXT, n INT, body TEXT, hash TEXT, sig TEXT, ots BLOB, height INT, anchored_at TEXT, PRIMARY KEY(record, n));
       CREATE TABLE IF NOT EXISTS codes(record TEXT, code TEXT, height INT, hash TEXT, mined TEXT, PRIMARY KEY(record, code));
       CREATE TABLE IF NOT EXISTS looks(event TEXT, record TEXT, n INT, name TEXT, sha TEXT, at TEXT, thumb BLOB);
+      CREATE TABLE IF NOT EXISTS origins(record TEXT PRIMARY KEY, about TEXT, whole TEXT);
       CREATE TABLE IF NOT EXISTS twins(record TEXT, n INT, name TEXT, other TEXT, other_n INT, likeness REAL);""")
     return d
 
@@ -103,7 +105,7 @@ def load(rid: str) -> dict | None:
 def listing() -> dict:
     with _db() as d:
         events = [dict(r) for r in d.execute("SELECT id,name,organiser,sample FROM events ORDER BY sample, created_at DESC")]
-        records = [dict(r) for r in d.execute("SELECT r.id,r.name,r.team,r.event,r.sample,r.imported,COUNT(e.n) AS entries,MAX(json_extract(e.body,'$.at')) AS last "
+        records = [dict(r) for r in d.execute("SELECT r.id,r.name,r.team,r.event,r.sample,r.imported,COUNT(CASE WHEN json_extract(e.body,'$.kind') NOT IN ('request','confirm') THEN 1 END) AS entries,MAX(json_extract(e.body,'$.at')) AS last "
                                               "FROM records r LEFT JOIN entries e ON e.record=r.id GROUP BY r.id ORDER BY r.sample, last DESC")]
     return {"events": events, "records": records}
 
@@ -192,6 +194,8 @@ def append(rid, kind, text, by, *, who=(), attached=(), milestone=None, work_dat
         r = load(rid)
         if not r or r["imported"]:
             raise ValueError("This record cannot take new entries here.")
+        if answers and not any(e["n"] == answers and e["body"]["kind"] == "request" for e in r["entries"]):
+            answers = None              # nobody can answer a question that was not asked yet
         at = now or datetime.now(UTC)
         if work_date:
             behind = (at.date() - date.fromisoformat(work_date)).days
@@ -207,7 +211,7 @@ def append(rid, kind, text, by, *, who=(), attached=(), milestone=None, work_dat
                 f["says"]["kept"] = {"percent": percent, "entry": n}
         body = {"record": rid, "n": len(r["entries"]) + 1, "prev": r["entries"][-1]["hash"] if r["entries"] else genesis(r), "at": iso(at), "block": block,
                 "kind": kind, "text": text.strip()[:2000], "by": by.strip()[:60], "who": list(dict.fromkeys(who)) or [by.strip()[:60]], "milestone": milestone, "work_date": work_date,
-                "answers": answers, "about": about, "due": due, "files": list(attached)}
+                "answers": answers, "about": about, "due": due, "files": plain(list(attached))}
         h = sha256(canonical(body))
         with _db() as d:
             d.execute("INSERT INTO entries(record,n,body,hash,sig) VALUES(?,?,?,?,?)", (rid, body["n"], json.dumps(body, ensure_ascii=False), h.hex(), seal.sign(h)))
@@ -216,6 +220,16 @@ def append(rid, kind, text, by, *, who=(), attached=(), milestone=None, work_dat
     else:
         _compare(r["event"], body)
     return {"n": body["n"], "body": body, "hash": h.hex()}
+
+
+def plain(v):
+    """Numbers that Python and a browser write the same way, so that both get the same fingerprint."""
+    if isinstance(v, float):
+        v = round(v, 4)
+        v = int(v) if v.is_integer() else v
+    if isinstance(v, (int, float)) and abs(v) > 2 ** 53:
+        return str(v)               # a browser would round it
+    return {k: plain(x) for k, x in v.items()} if isinstance(v, dict) else [plain(x) for x in v] if isinstance(v, (list, tuple)) else v
 
 
 def _compare(event_id, body):
@@ -273,12 +287,21 @@ def refresh(rid: str, most=12):
 # ---------- carrying a record somewhere else ----------
 
 def export(rid: str) -> dict:
-    """Everything a stranger needs to check the chain without this server. Files travel as fingerprints."""
+    """Everything a stranger needs to check the chain without this server. Files travel as fingerprints.
+    The server signs how long the record was on the day of the export, so a copy with its end cut off shows."""
     r = load(rid)
+    whole = {"type": "poe/whole/v1", "record": r["id"], "entries": len(r["entries"]), "last": r["entries"][-1]["hash"] if r["entries"] else genesis(r), "at": iso(datetime.now(UTC)),
+             "sample": bool(r["sample"]), "members": r["members"], "repo": r["repo"]}
+    whole["sig"] = seal.sign(sha256(canonical(whole)))
+    about = {"record": r["id"], "name": r["name"], "team": r["team"], "created_at": r["created_at"]}
+    if r["imported"]:               # the server that kept it signed this, and we pass it on unchanged
+        with _db() as d:
+            o = d.execute("SELECT about,whole FROM origins WHERE record=?", (rid,)).fetchone()
+        about, whole = json.loads(o["about"]), json.loads(o["whole"])
     with _db() as d:
         proofs = {e["n"]: e["ots"] for e in d.execute("SELECT n,ots FROM entries WHERE record=?", (rid,))}
-    return {"type": "poe/record/v1", "about": {"record": r["id"], "name": r["name"], "team": r["team"], "created_at": r["created_at"]}, "members": r["members"], "repo": r["repo"],
-            "sample": bool(r["sample"]), "public_key": r["signer"],
+    return {"type": "poe/record/v1", "about": about, "members": r["members"], "repo": r["repo"],
+            "sample": bool(r["sample"]), "public_key": r["signer"], "whole": whole,
             "entries": [{"body": e["body"], "hash": e["hash"], "sig": e["sig"], "ots": base64.b64encode(proofs[e["n"]]).decode() if proofs[e["n"]] else None} for e in r["entries"]]}
 
 
@@ -294,25 +317,102 @@ def verify(b: dict) -> dict:
         out["signed"] &= seal.signed_by(b["public_key"], h, e["sig"])
         out["codes"] &= all(f["says"]["live"]["code"] == code_for(body["record"], f["says"]["live"]["hash"]) for f in body["files"] if "hash" in (f["says"].get("live") or {}))
         prev = e["hash"]
-    out["ok"] = out["chain"] and out["signed"] and out["codes"]
+    w = {k: v for k, v in (b.get("whole") or {}).items() if k != "sig"}
+    out["whole"] = bool(w) and w.get("type") == "poe/whole/v1" and w.get("record") == b["about"]["record"] and w.get("entries") == len(b["entries"]) and w.get("last") == prev \
+        and all(w.get(k) == b.get(k) for k in ("sample", "members", "repo")) \
+        and seal.signed_by(b["public_key"], sha256(canonical(w)), b["whole"].get("sig") or "")
+    out["ok"] = out["chain"] and out["signed"] and out["codes"] and out["whole"]
     return out
+
+
+def sound(b: dict) -> bool:
+    """A file from elsewhere may hold anything, so every field must be of the kind this server writes."""
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    whole, text = lambda v: num(v) and v == int(v), lambda v, most=2000: isinstance(v, str) and len(v) <= most
+    hexa, when = lambda v: isinstance(v, str) and bool(re.fullmatch(r"[0-9a-f]{64}", v)), lambda v: text(v, 40) and bool(parse_time(v))
+    flat = lambda v: v is None or isinstance(v, (str, int, float, bool))
+
+    def says(s):
+        live, kept = s.get("live"), s.get("kept")
+        return isinstance(s, dict) and all(whole(s[k]) for k in ("points", "samples", "minutes", "repeats", "backwards", "columns", "seconds") if k in s) and all(when(s[k]) for k in ("taken",) if s.get(k)) \
+            and all(flat(v) or (k in ("live", "kept", "peaks") and isinstance(v, dict) and all(map(flat, v.values()))) or (k == "size" and isinstance(v, list) and all(map(num, v))) for k, v in s.items()) \
+            and (not live or (text(live.get("code"), 6) and (live.get("foreign") is True and "after" not in live or hexa(live.get("hash")) and whole(live.get("height")) and when(live.get("after"))))) \
+            and (not kept or (whole(kept.get("percent")) and whole(kept.get("entry"))))
+
+    def entry(x):
+        k = x["block"]
+        return x["kind"] in (*KINDS, *ORGANISER) and text(x["text"]) and text(x["by"], 60) and when(x["at"]) and hexa(x["prev"]) and whole(x["n"]) and all(text(w, 60) for w in x["who"]) \
+            and all(x[f] is None or whole(x[f]) for f in ("answers", "about")) and all(x[f] is None or (text(x[f], 10) and re.fullmatch(r"\d{4}-\d\d-\d\d", x[f]) and date.fromisoformat(x[f])) for f in ("work_date", "due")) \
+            and (x["milestone"] is None or text(x["milestone"], 10)) and (k is None or (hexa(k["hash"]) and whole(k["height"]) and when(k["mined"]))) \
+            and all(text(f["name"], 80) and hexa(f["sha256"]) and whole(f["bytes"]) and f["type"] in ("photo", "video", "cad", "log", "file") and says(f["says"]) for f in x["files"])
+    try:
+        return all(text(b["about"][k], 200) for k in ("record", "name", "team", "created_at")) and all(text(m, 60) for m in b["members"]) and all(hexa(e["hash"]) and entry(e["body"]) for e in b["entries"])
+    except (KeyError, TypeError, AttributeError, ValueError, OverflowError, RecursionError):
+        return False
+
+
+def shows_live(body: dict, f: dict) -> bool:
+    """A picture in which this server read the code by itself, of a block no more than two days older than the entry.
+    A code that somebody typed in says nothing about the picture."""
+    l = f["says"].get("live") or {}
+    return f["type"] in ("photo", "video") and bool(l.get("hash")) and l.get("read_by") == "machine" and parse_time(body["at"]) - parse_time(l["after"]) <= timedelta(days=2)
+
+
+def solid(f: dict) -> bool:
+    """A file that holds what its name promises. An empty or unreadable one backs nothing."""
+    if "unread" in f["says"] or not f["bytes"]:
+        return False
+    if f["type"] == "log":
+        return bool(f["says"].get("samples"))
+    return bool(f["says"].get("points")) if f["type"] == "cad" and f["name"].lower().endswith(files.CAD) else True
+
+
+def blocks_named(b: dict) -> dict:
+    """Every Bitcoin block a record leans on. -> {hash: (height, mined)}"""
+    out = {}
+    for e in b["entries"]:
+        if e["body"].get("block"):
+            out[e["body"]["block"]["hash"]] = (e["body"]["block"]["height"], e["body"]["block"]["mined"])
+        for f in e["body"]["files"]:
+            if "hash" in (f["says"].get("live") or {}):
+                out[f["says"]["live"]["hash"]] = (f["says"]["live"]["height"], f["says"]["live"]["after"])
+    return out
+
+
+def invented_block(b: dict) -> int | None:
+    """Whoever runs their own server could make up a block and its date. The public chain settles it."""
+    for h, (height, mined) in blocks_named(b).items():
+        real = get_json(f"https://blockstream.info/api/block/{h}") if re.fullmatch(r"[0-9a-f]{64}", str(h)) else None
+        if not real or real["height"] != height or iso(datetime.fromtimestamp(real["timestamp"], UTC)) != mined:
+            return height
+    return None
 
 
 def bring_in(b: dict) -> str:
     """Take in a record that was kept on another server. Its own server's word then counts for nothing
     here: only Bitcoin can vouch for its dates."""
-    if b.get("type") != "poe/record/v1":
-        raise ValueError("That file is not a build record.")
-    v = verify(b)
+    if not isinstance(b, dict) or b.get("type") != "poe/record/v1":
+        raise ValueError("That file is not a build record from PoE.")
+    if not sound(b):
+        raise ValueError("That file is damaged, or it was not made by PoE.")
+    try:
+        v = verify(b)
+    except (KeyError, TypeError, AttributeError, ValueError):
+        raise ValueError("That file is damaged. Parts of the record are missing.")
     if not v["chain"]:
         raise ValueError(f"The chain in that file is broken at entry {v['broken_at']}. Something was changed after it was logged.")
     if not v["signed"] or not v["codes"]:
         raise ValueError("A signature or a live code in that file does not fit. Do not rely on it.")
+    if not v["whole"]:
+        raise ValueError("Entries are missing from the end of that file. Ask for a new download of the record.")
+    if (height := invented_block(b)) is not None:
+        raise ValueError(f"The file names Bitcoin block {height}, which the public chain does not confirm. If you are offline, try again later.")
     rid = "in" + secrets.token_hex(5)
     a = b["about"]
     with _db() as d:
         d.execute("INSERT INTO records VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (rid, None, str(a["name"])[:80], str(a["team"])[:80], json.dumps(b["members"]), str(b.get("repo") or "")[:200], secrets.token_urlsafe(12),
                                                                            secrets.token_urlsafe(12), int(bool(b.get("sample"))), 1, a["created_at"], b["public_key"]))
+        d.execute("INSERT INTO origins VALUES(?,?,?)", (rid, json.dumps(a, ensure_ascii=False), json.dumps(b["whole"])))
         for e in b["entries"]:
             proof = base64.b64decode(e["ots"]) if e["ots"] else None
             d.execute("INSERT INTO entries(record,n,body,hash,sig,ots) VALUES(?,?,?,?,?,?)", (rid, e["body"]["n"], json.dumps(e["body"], ensure_ascii=False), e["hash"], e["sig"], proof))
@@ -324,7 +424,7 @@ def bring_in(b: dict) -> str:
 
 def has(e: dict, need: str) -> bool:
     fs = e["body"]["files"]
-    return any(f["type"] == "photo" and "after" in (f["says"].get("live") or {}) for f in fs) if need == "live" else any(f["type"] == need for f in fs)
+    return any(f["type"] == "photo" and shows_live(e["body"], f) for f in fs) if need == "live" else any(f["type"] == need and solid(f) for f in fs)
 
 
 def standing(r: dict, m: dict, today: date) -> dict:
@@ -345,8 +445,15 @@ def standing(r: dict, m: dict, today: date) -> dict:
     return {**out, "state": "partial" if mine else "missing", "days": (today - due).days}
 
 
-def signs(r: dict) -> list:
+def copies(r: dict) -> list:
+    """Pictures that another team of the same event logged first. -> [{n, name, team, at}]"""
+    with _db() as d:
+        return [dict(x) for x in d.execute("SELECT t.n,t.name,r.team,json_extract(e.body,'$.at') AS at FROM twins t JOIN records r ON r.id=t.other JOIN entries e ON e.record=t.other AND e.n=t.other_n WHERE t.record=? ORDER BY t.n", (r["id"],))]
+
+
+def signs(r: dict, others=True) -> list:
     """What a careful person would ask about. Only facts, each with its ordinary explanation.
+    A team that reads its own record is not told which other team it matches (`others`).
     -> [{signal, hard, title, detail, innocent, entries}]"""
     team = [e for e in r["entries"] if e["body"]["kind"] in KINDS]
     out = []
@@ -360,15 +467,17 @@ def signs(r: dict) -> list:
         e, f = made[0]
         add("ai_label", True, f"{_n(len(made), 'file')} {'says' if len(made) == 1 else 'say'} that AI made {'it' if len(made) == 1 else 'them'}", f"{f['name']} in entry {e['n']}: {f['says']['ai']}",
             "Concept art or a poster may be made this way quite openly.", [e["n"] for e, _ in made])
-    with _db() as d:
-        twins = d.execute("SELECT t.n,t.name,r.team,json_extract(e.body,'$.at') AS at FROM twins t JOIN records r ON r.id=t.other JOIN entries e ON e.record=t.other AND e.n=t.other_n WHERE t.record=? ORDER BY t.n", (r["id"],)).fetchall()
+    twins = copies(r)
     if twins:
         t = twins[0]
         add("reused_photo", True, f"{_n(len(twins), 'picture')} {'was' if len(twins) == 1 else 'were'} logged earlier by another team",
-            f"{t['name']} in entry {t['n']} matches a picture that {t['team']} logged on {day(parse_time(t['at']))}", "Two teams that share a workshop may have photographed the same thing.", [t["n"] for t in twins])
+            f"{t['name']} in entry {t['n']} matches a picture that {t['team'] if others else 'another team'} logged on {day(parse_time(t['at']))}", "Two teams that share a workshop may have photographed the same thing.", [t["n"] for t in twins])
     foreign = [e for e, f in shots if (f["says"].get("live") or {}).get("foreign")]
     if foreign:
         add("foreign_code", True, "A photo shows a live code that this record never issued", f"See entry {foreign[0]['n']}", "Someone scanned the code of another project by mistake.", [e["n"] for e in foreign])
+    orders = [e for e in team if INSTRUCTION.search(e["body"]["text"])]
+    if orders:
+        add("instruction", True, "An entry gives orders to an AI reviewer", f"Entry {orders[0]['n']} tries to instruct whoever checks this record. The agent treats it as text and nothing more", "A project about AI prompts may contain such text.", [e["n"] for e in orders])
     late = [(e, (parse_time(e["body"]["at"]).date() - date.fromisoformat(e["body"]["work_date"])).days) for e in team if e["body"]["work_date"]]
     late = [(e, d) for e, d in late if d > LATE]
     burst = max(([x for x in team if 0 <= (parse_time(x["body"]["at"]) - parse_time(e["body"]["at"])).total_seconds() <= 172800] for e in team), key=len, default=[])
@@ -393,8 +502,8 @@ def signs(r: dict) -> list:
         e, f = old[0]
         add("photo_date", False, f"{_n(len(old), 'picture')} {'was' if len(old) == 1 else 'were'} taken at another time than the entry says", f"The camera wrote {_day(f['says']['taken'][:10])} into {f['name']}, and entry {e['n']} is about {_worked(e).day} {_worked(e):%b %Y}",
             "A camera with a wrong clock, or an older picture used to explain something.", [e["n"] for e, _ in old])
-    logs = [(e, f) for e, f in shots if f["type"] == "log" and f["says"].get("taken")]
-    odd = [(e, f) for e, f in logs if abs((parse_time(f["says"]["taken"]).date() - _worked(e)).days) > 2]
+    logs = [(e, f) for e, f in shots if f["type"] == "log" and f["says"].get("samples")]
+    odd = [(e, f) for e, f in logs if f["says"].get("taken") and abs((parse_time(f["says"]["taken"]).date() - _worked(e)).days) > 2]
     if odd:
         e, f = odd[0]
         add("log_date", False, "A test log is from another day than its entry", f"{f['name']} starts on {_day(f['says']['taken'][:10])}, and entry {e['n']} is about {_worked(e).day} {_worked(e):%b %Y}", "A logger with a clock that was never set.", [e["n"] for e, _ in odd])
@@ -448,7 +557,7 @@ def board(eid: str, today: date | None = None) -> dict:
         work = [e for e in r["entries"] if e["body"]["kind"] in KINDS]
         photos = [f for e in work for f in e["body"]["files"] if f["type"] == "photo"]
         teams.append({"id": rid, "name": r["name"], "team": r["team"], "members": len(r["members"]), "repo": r["repo"], "entries": len(work), "first": work[0]["body"]["at"] if work else None, "last": work[-1]["body"]["at"] if work else None,
-                      "weeks": weeks(work, ev["created_at"], today), "photos": len(photos), "live": sum("after" in (f["says"].get("live") or {}) for f in photos),
+                      "weeks": weeks(work, ev["created_at"], today), "photos": len(photos), "live": sum(shows_live(e["body"], f) for e in work for f in e["body"]["files"] if f["type"] == "photo"),
                       "milestones": [standing(r, m, today) for m in ev["milestones"]], "signs": signs(r),
                       "requests": [{"n": e["n"], "text": e["body"]["text"], "due": e["body"]["due"], "answered": next((x["n"] for x in r["entries"] if x["body"]["answers"] == e["n"]), None)} for e in r["entries"] if e["body"]["kind"] == "request"]})
     return {"id": eid, "name": ev["name"], "organiser": ev["organiser"], "sample": bool(ev["sample"]), "created_at": ev["created_at"], "milestones": ev["milestones"], "teams": teams, "rule": rule_text(ev)}
@@ -498,8 +607,8 @@ def gaps(r: dict, milestones: list) -> list:
             out.append({"why": f"Entry {e['n']} reports something built, without a photo that shows a live code", "entries": [e["n"]]})
     for m in milestones:
         if not any(e["body"]["milestone"] == m["key"] for e in team) and date.fromisoformat(m["due"]) < datetime.now(UTC).date():
-            out.append({"why": f"Nothing was logged for the milestone '{m['title']}'", "entries": [team[-1]["n"]] if team else []})
-    shown = [e for e in team if has(e, "live")]
+            out.append({"why": f"Nothing was logged for the milestone '{m['title']}'", "entries": [], "milestone": m["title"]})
+    shown = [e for e in team if e["body"]["kind"] == "build" and has(e, "live")]
     for e in reversed(shown):       # a record with no weak spots is still asked something, about a part it has already shown
         out.append({"why": f"Entry {e['n']} shows this part. A new photo from another side would confirm that it exists", "entries": [e["n"]]})
     return out

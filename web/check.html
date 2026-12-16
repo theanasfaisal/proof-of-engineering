@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check a statement with Proof of Engineering (PoE)</title>
+<meta name="description" content="Check what someone says they built against evidence they cannot forge.">
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M2 2v18M2 11h7M28 2v18M28 11h-7" stroke="#14202b" stroke-width="2.6" fill="none"/><circle cx="15" cy="11" r="3.6" fill="#2b45b8"/></svg>Proof of Engineering (PoE)</a>
+  <nav><a href="/records">Team records</a><a href="/events/flyoff">Sample event</a><a href="/check" aria-current="page">Check a statement</a><a href="/verify">Verify a report</a><a href="/evals.html">How well it works</a></nav>
+  <p class="status" id="status"></p>
+</header>
+<main id="app">
+  <section id="start" class="stack" style="gap:28px">
+    <div><h1>They say they built it. See what the evidence says.</h1>
+      <p class="lead">Paste what a team or a candidate wrote about their work. Choose their build record, their repository, or both. The agent checks each claim, shows its sources, and tells you what to ask.</p></div>
+    <form id="form" class="two">
+      <div class="sheet stack">
+        <div><label for="statement">What they claim</label><textarea id="statement" required minlength="12" maxlength="4000" placeholder="We built the ground station in three weeks. I wrote the telemetry parser and did most of the coding."></textarea></div>
+        <div><label for="record">Their build record in PoE</label><select id="record"><option value="">They have none</option></select></div>
+        <div><label for="source">Their repository</label><input type="text" id="source" placeholder="https://github.com/owner/name or a local folder"></div>
+        <div><label for="files">Other records, if they sent any</label><input type="file" id="files" multiple accept=".json,.step,.stp,.csv,.log"><p class="muted small">Discord exports, STEP files, telemetry logs</p></div>
+        <div class="row"><button class="btn main" id="go">Read the evidence</button><span class="error" id="formerr" role="alert"></span></div>
+      </div>
+      <div class="stack"><h2>Or try one of these</h2><div class="samples" id="samples"></div></div>
+    </form>
+  </section>
+
+  <section id="work" class="stack" style="gap:24px" hidden>
+    <div class="two">
+      <div class="sheet"><h2>The statement</h2><p class="statement" id="annotated" style="margin-top:14px"></p>
+        <div class="key" id="key" hidden></div><div id="unchecked"></div></div>
+      <div class="sheet stack" id="side" aria-live="polite"></div>
+    </div>
+    <div class="sheet" id="sealbox" hidden></div>
+    <div class="sheet" id="timeline" hidden></div>
+    <div class="sheet" id="tracebox" hidden></div>
+  </section>
+</main>
+<dialog id="dlg"></dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

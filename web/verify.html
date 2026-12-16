@@ -2,17 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Verify a Proof of Engineering (PoE) report</title>
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+<title>Verify a Proof of Engineering (PoE) report or record</title>
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header class="bar">
   <a class="brand" href="/"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M2 2v18M2 11h7M28 2v18M28 11h-7" stroke="#14202b" stroke-width="2.6" fill="none"/><circle cx="15" cy="11" r="3.6" fill="#2b45b8"/></svg>Proof of Engineering (PoE)</a>
-  <nav><a href="/">Check a statement</a><a href="/verify" aria-current="page">Verify a report</a><a href="/evals.html">How well it works</a></nav>
+  <nav><a href="/records">Team records</a><a href="/events/flyoff">Sample event</a><a href="/check">Check a statement</a><a href="/verify" aria-current="page">Verify a report</a><a href="/evals.html">How well it works</a></nav>
 </header>
 <main>
-  <div><h1>Verify a report</h1><p class="lead">Open a report file. Every check runs in this browser tab, so you do not have to trust whoever sent it, or this site.</p></div>
-  <div class="sheet stack" id="pick"><label for="file">Report file</label><input type="file" id="file" accept=".json"><p class="error" id="err" role="alert"></p></div>
+  <div><h1>Verify a report or a build record</h1><p class="lead">Open a file that PoE made. Every check runs in this browser tab, so you do not have to trust whoever sent it, or this site.</p></div>
+  <div class="sheet stack" id="pick"><label for="file">Report or record file</label><input type="file" id="file" accept=".json"><p class="error" id="err" role="alert"></p></div>
   <section id="out" class="stack" style="gap:24px"></section>
 </main>
 <script type="module">
@@ -69,26 +69,75 @@ async function readProof(bytes, digest) {
   return found;
 }
 
-async function bitcoin(b, digest) {
-  if (!b.ots) return { state: "wait", text: "This report has not been timestamped yet." };
+async function bitcoin(b, digest, what = "report") {
+  if (!b.ots) return { state: "wait", text: `This ${what} has not been timestamped yet.` };
   const found = await readProof(Uint8Array.from(atob(b.ots), (c) => c.charCodeAt(0)), digest);
   for (const f of found.filter((x) => x.bitcoin).sort((p, q) => p.bitcoin - q.bitcoin)) {
     const id = await (await fetch(`https://blockstream.info/api/block-height/${f.bitcoin}`)).text();
     const block = await (await fetch(`https://blockstream.info/api/block/${id}`)).json();
-    if (block.merkle_root === hex(f.msg.slice().reverse())) return { state: "yes", text: `Anchored in Bitcoin block ${f.bitcoin}, mined ${new Date(block.timestamp * 1000).toUTCString()}. The report existed by then and has not changed since.` };
+    if (block.merkle_root === hex(f.msg.slice().reverse())) return { state: "yes", text: `Anchored in Bitcoin block ${f.bitcoin}, mined ${new Date(block.timestamp * 1000).toUTCString()}. The ${what} existed by then and has not changed since.` };
     return { state: "no", text: `The proof names Bitcoin block ${f.bitcoin}, but that block does not contain it.` };
   }
   const n = found.filter((x) => x.pending).length;
-  return { state: "wait", text: `${n} public calendar${n === 1 ? " has" : "s have"} accepted this report. It is waiting to be written to Bitcoin, which takes a few hours. Open it again later.` };
+  return { state: "wait", text: `${n} public calendar${n === 1 ? " has" : "s have"} accepted this ${what}. It is waiting to be written to Bitcoin, which takes a few hours. Open it again later.` };
 }
 
 const ICON = { yes: '<path d="M3 12l6 6L21 5" fill="none" stroke="currentColor" stroke-width="3"/>', no: '<path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="3"/>', wait: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="5 3.4"/>' };
 const row = (state, title, text) => `<li class="${state}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[state]}</svg><div><b>${title}</b><br>${esc(text)}</div></li>`;
 
+const day = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const KIND = { design: "Designed", build: "Built", test: "Tested", decision: "Decided", setback: "Went wrong", request: "Spot check", confirm: "Seen in person" };
+const LETTERS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+const codeFor = async (rid, block) => [...(await hash(enc.encode(`poe:live:${rid}:${block}`))).slice(0, 6)].map((x) => LETTERS[x % 32]).join("");
+
+/* A whole build record: one chain, one signer, codes that fit their blocks, and a stamp on the newest entry. */
+async function showRecord(b) {
+  let prev = hex(await hash(enc.encode(canon(b.about)))), broken = 0, signed = true, codes = 0, wrong = 0, sigText;
+  const key = await crypto.subtle.importKey("raw", unhex(b.public_key), { name: "Ed25519" }, false, ["verify"]).catch(() => null);
+  for (const [i, e] of b.entries.entries()) {
+    const d = await hash(enc.encode(canon(e.body)));
+    if (!broken && (hex(d) !== e.hash || e.body.prev !== prev || e.body.n !== i + 1 || e.body.record !== b.about.record)) broken = i + 1;
+    signed &&= !!key && await crypto.subtle.verify("Ed25519", key, unhex(e.sig), d);
+    for (const f of e.body.files) if (f.says.live?.hash) (await codeFor(b.about.record, f.says.live.hash)) === f.says.live.code ? codes++ : wrong++;
+    prev = e.hash;
+  }
+  sigText = !key ? "This browser cannot check Ed25519 signatures. Use a current version of Chrome, Edge, Firefox or Safari." : signed ? `All entries were signed on arrival by the server with key ${b.public_key.slice(0, 16)}. Ask the organiser to confirm that this is their server.` : "A signature does not match. Do not rely on this record.";
+  const { sig: wsig, ...w } = b.whole ?? {};
+  const whole = !!key && w.type === "poe/whole/v1" && w.record === b.about.record && w.entries === b.entries.length && w.last === prev && ["sample", "members", "repo"].every((k) => canon(w[k] ?? null) === canon(b[k] ?? null)) && /^[0-9a-f]+$/.test(wsig ?? "") && await crypto.subtle.verify("Ed25519", key, unhex(wsig), await hash(enc.encode(canon(w))));
+  const last = b.entries.findLast((e) => e.ots);
+  let chain = { state: "wait", text: b.sample ? "This is sample data, so it was never sent to Bitcoin." : "No entry has been timestamped yet." };
+  if (last) try { chain = await bitcoin(last, unhex(last.hash), `record up to entry ${last.body.n}`); } catch (e) { chain = { state: /fetch/i.test(e.message) ? "wait" : "no", text: /fetch/i.test(e.message) ? "Could not reach a Bitcoin block explorer. Everything else was checked offline." : e.message }; }
+  const named = new Map();
+  for (const { body: e } of b.entries) { if (e.block) named.set(e.block.hash, [e.block.height, e.block.mined]); for (const f of e.files) if (f.says.live?.hash) named.set(f.says.live.hash, [f.says.live.height, f.says.live.after]); }
+  const looked = await Promise.all([...named].map(async ([h, [height, mined]]) => {
+    if (!/^[0-9a-f]{64}$/.test(h)) return "no";
+    try { const r = await fetch(`https://blockstream.info/api/block/${h}`); if (r.status === 404 || r.status === 400) return "no"; if (!r.ok) return "wait"; const x = await r.json(); return x.height === height && x.timestamp * 1000 === +new Date(mined) ? "yes" : "no"; } catch { return "wait"; }
+  }));
+  const blocks = looked.includes("no") ? "no" : looked.includes("wait") ? "wait" : "yes";
+  const good = !broken && signed && whole && !wrong && blocks !== "no" && chain.state !== "no", n = b.entries.length;
+  $("out").innerHTML = `
+    <div class="two"><div class="sheet"><h2 class="${good ? "" : "error"}">${good ? "Nobody changed this record" : "This record fails verification"}</h2>${good ? `<p class="muted" style="margin-top:8px">This shows that the file is what the server signed. It does not show that the statements in it are true.</p>` : ""}
+      <ul class="checks" style="margin-top:14px">${row(broken ? "no" : "yes", "Chain", broken ? `Entry ${broken} does not fit the entry before it. Something was changed after it was logged.` : `${n === 1 ? "The one entry is as it was logged." : `All ${n} entries fit together. None was changed after it was logged.`}`)}${row(signed ? "yes" : "no", "Signatures", sigText)}${row(whole ? "yes" : "no", "Nothing left out", whole ? `The server signed that the record had ${n} ${n === 1 ? "entry" : "entries"} when this file was made, on ${day(w.at)}. Later entries are not in it.` : "The server's signature on the length of the record is missing or does not fit. Entries may have been cut off. Ask for a new download.")}
+      ${row(wrong ? "no" : codes ? "yes" : "wait", "Live codes", wrong ? `${wrong} code${wrong > 1 ? "s do" : " does"} not belong to the Bitcoin block it names.` : codes ? `${codes} file${codes > 1 ? "s were" : " was"} logged with a live code, and each code fits its Bitcoin block.` : "No photo in this record was logged with a live code.")}
+      ${named.size ? row(blocks, "Earliest dates", blocks === "yes" ? `All ${named.size} Bitcoin blocks named in the record exist, with the times it gives. Nobody could know them earlier.` : blocks === "no" ? "The record names a Bitcoin block that does not exist, or gives it the wrong time." : "Could not reach a Bitcoin block explorer to look up the blocks.") : ""}
+      ${row(chain.state, "Latest date", chain.text)}</ul></div>
+    <div class="sheet stack"><h2>${esc(b.about.name)}</h2><p>${esc(b.about.team)}: ${esc(b.members.join(", "))}</p>${b.sample ? `<p class="note">Sample data. The team and its arrival times are made up.</p>` : ""}
+      <div><label for="match">Is this file in the record?</label><input type="file" id="match"><p id="found" role="status" style="margin-top:8px" class="muted">Choose a photo, CAD file or log to compare its fingerprint.</p></div></div></div>
+    <div class="sheet"><h2>The record</h2>${b.entries.slice().reverse().map(({ body: e }) => `<article class="entry"><div class="when"><b>${KIND[e.kind] ?? esc(e.kind)}</b>Entry ${+e.n}<br>${day(e.at)}</div><div class="body"><p>${esc(e.text)}</p><p class="small muted">${esc(e.who.join(", "))}${e.work_date ? `. Work of ${day(e.work_date)}` : ""}${e.files.length ? `. ${e.files.map((f) => esc(f.name) + (f.says.ai ? ' <span class="bad">labelled as made by AI</span>' : f.says.live?.hash ? ' <span class="live">with live code</span>' : "")).join(", ")}` : ""}</p></div></article>`).join("")}</div>`;
+  $("match").onchange = async (x) => {
+    const f = x.target.files[0];
+    if (!f) return;
+    const h = hex(await hash(new Uint8Array(await f.arrayBuffer()))), e = b.entries.find((e) => e.body.files.some((g) => g.sha256 === h));
+    $("found").textContent = e ? `Yes. It was logged with entry ${e.body.n} on ${day(e.body.at)}, and not one byte has changed.` : "No. This exact file is not in the record. A copy that was saved again counts as another file.";
+    $("found").className = e ? "done-note" : "error";
+  };
+}
+
 async function show(b) {
   $("err").textContent = "";
+  if (b?.type === "poe/record/v1") return showRecord(b);
   const a = b.attestation;
-  if (a?.type !== "witnessmark/attestation/v1") throw new Error("That file is not a Proof of Engineering report.");
+  if (a?.type !== "witnessmark/attestation/v1") throw new Error("That file is not a Proof of Engineering report or record.");
   const digest = await hash(enc.encode(canon(a)));
   const same = hex(digest) === b.digest;
   let signed = false, sigText = "The signature does not match. Do not rely on this report.";
@@ -109,13 +158,13 @@ async function show(b) {
     <div class="two"><div class="sheet"><h2 class="${good ? "" : "error"}">${good ? "This report is genuine and unchanged" : "This report fails verification"}</h2>
       <ul class="checks" style="margin-top:14px">${row(same ? "yes" : "no", "Contents", same ? "The text matches its fingerprint." : "The text was changed after signing.")}${row(signed ? "yes" : "no", "Signature", sigText)}
       ${row(evOk ? "yes" : "no", "Evidence", evOk ? `All ${b.evidence.length} cited items belong to the sealed set of ${a.ledger.items}. The rest stays private.` : "Some cited evidence is missing or was altered.")}${row(chain.state, "Timestamp", chain.text)}</ul></div>
-    <div class="sheet"><h2>What was checked</h2><table style="margin-top:14px"><tr><th>Candidate</th><td>${esc(s.candidate || "Whole team")}</td></tr><tr><th>Repository</th><td>${esc(s.source)}</td></tr><tr><th>Commits</th><td>${s.commits}</td></tr><tr><th>Latest commit</th><td class="hash">${esc(s.head)}</td></tr><tr><th>Reviewed by</th><td>${esc(a.reviewer)}, ${esc(a.sealed_at.slice(0, 10))}</td></tr><tr><th>Model</th><td>${esc(a.model)}</td></tr></table></div></div>
+    <div class="sheet"><h2>What was checked</h2><table style="margin-top:14px"><tr><th>Candidate</th><td>${esc(s.candidate || "Whole team")}</td></tr>${s.record ? `<tr><th>Build record</th><td>${esc(s.record.team)}, ${esc(s.record.entries)} entries${s.record.sample ? " (sample data)" : ""}</td></tr>` : ""}${s.commits ? `<tr><th>Repository</th><td>${esc(s.source)}</td></tr><tr><th>Commits</th><td>${esc(s.commits)}</td></tr>` : ""}<tr><th>${s.commits ? "Latest commit" : "Latest entry"}</th><td class="hash">${esc(s.head)}</td></tr><tr><th>Reviewed by</th><td>${esc(a.reviewer)}, ${esc(a.sealed_at.slice(0, 10))}</td></tr><tr><th>Model</th><td>${esc(a.model)}</td></tr></table></div></div>
     <div class="sheet"><h2>Findings</h2><div style="margin-top:14px">${a.claims.map((c) => `<div class="signal"><p class="quote">${esc(c.claim)}${ABOUT[c.kind] ?? ""}</p><h3 class="verdict ${esc(c.verdict)}" style="font-size:20px">${LABEL[c.verdict] || esc(c.verdict)}</h3><p>${esc(c.explanation)}</p>${c.verdict !== c.agent_verdict ? `<p><b>Changed by the reviewer</b> from "${LABEL[c.agent_verdict]}": ${esc(c.reviewer_note)}</p>` : ""}${c.evidence.length ? `<details><summary>${c.evidence.length} sealed source${c.evidence.length > 1 ? "s" : ""}</summary><ul class="facts" style="margin-top:8px">${c.evidence.map((e) => `<li><span class="ev" style="cursor:default">${esc(e)}</span> ${esc(byId[e]?.summary ?? "missing")}</li>`).join("")}</ul></details>` : ""}</div>`).join("")}</div></div>
     ${a.signals.length ? `<div class="sheet"><h2>Warning signs</h2><div style="margin-top:14px">${a.signals.map((x) => `<div class="signal ${x.proof ? "hard" : ""}"><h3>${esc(x.title)}</h3><p>${esc(x.detail)}.</p>${x.accepted_explanation ? `<p class="muted">Explanation accepted: ${esc(x.accepted_explanation)}</p>` : ""}</div>`).join("")}</div></div>` : ""}`;
 }
 
 const fail = (e) => { $("out").innerHTML = ""; $("err").textContent = e.message; };
-$("file").onchange = async (e) => { const f = e.target.files[0]; if (f) try { await show(JSON.parse(await f.text())); } catch (x) { fail(x instanceof SyntaxError ? new Error("That file is not a Proof of Engineering report.") : x); } };
+$("file").onchange = async (e) => { const f = e.target.files[0]; if (f) try { await show(JSON.parse(await f.text())); } catch (x) { fail(x instanceof SyntaxError ? new Error("That file is not a Proof of Engineering report or record.") : x); } };
 async function fromLink() {
   const id = location.hash.slice(1);
   if (!/^[0-9a-f]+$/.test(id)) return;

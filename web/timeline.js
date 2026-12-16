@@ -1,6 +1,6 @@
 // The caliper chart. One row per commit: the dot is the date written on it, the bar is the window
 // that outside witnesses allow. A dot outside its window is a date that cannot be true.
-const BLUE = "#2b45b8", RED = "#c8321f", WINDOW = "#a9b5e6", LINE = "#ccd4d9";
+const BLUE = "#2b45b8", RED = "#b92c1a", WINDOW = "#a9b5e6", LINE = "#ccd4d9";
 const DAY = 864e5;
 const fmt = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -29,28 +29,29 @@ export function drawTimeline(fig, legend, table, o, esc) {
   });
   rows.forEach((c, i) => { s += `<circle cx="${x(c.T)}" cy="${y(i)}" r="${r}" fill="${c.bad ? RED : BLUE}" stroke="#fbfcfc" stroke-width="${thin ? 0 : 1.5}"/>`; });
 
+  const it = o.things === "entries" ? "entry" : o.things === "commits and entries" ? "commit or entry" : "commit";
   const worst = rows.filter((c) => c.bad && c.B && c.T < c.B).sort((p, q) => q.B - q.T - (p.B - p.T))[0];
   if (worst) {
     const days = Math.round((worst.B - worst.T) / DAY);
     s += `<text class="note" x="${W / 2}" y="16" text-anchor="middle">${small ? `${days} days too early` : `Dated ${fmt(worst.T)}, yet it contains packages first published ${days} days later`}</text>`;
   }
-  fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Date written on each commit, against the window outside evidence allows">${s}<rect x="0" y="${top}" width="${W}" height="${n * gap}" fill="transparent"/></svg><div class="tip" hidden></div>`;
+  fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Date written on each ${it}, against the window outside evidence allows">${s}<rect x="0" y="${top}" width="${W}" height="${n * gap}" fill="transparent"/></svg><div class="tip" hidden></div>`;
 
   const svg = fig.firstChild, tip = fig.lastChild;
   svg.onpointermove = (e) => {
     const box = svg.getBoundingClientRect(), c = rows[Math.floor(((e.clientY - box.top) * (H / box.height) - top) / gap)];
     tip.hidden = !c;
     if (!c) return;
-    const window = c.B && c.A ? `Could only be made between ${fmt(c.B)} and ${fmt(c.A)}` : c.B ? `Could not exist before ${fmt(c.B)}` : c.A ? `Existed by ${fmt(c.A)}` : "No outside evidence";
-    tip.innerHTML = `<b>${esc(c.id)}</b> ${esc(c.msg)}<br>Dated ${fmt(c.T)}<br>${window}`;
+    const window = c.B && c.A ? `Could only be made between ${fmt(c.B)} and ${fmt(c.A)}` : c.B ? `Could not exist before ${fmt(c.B)}` : c.A ? `Existed by ${fmt(c.A)}` : "No outside evidence", told = c.late && c.logged ? `<br>Written down on ${fmt(c.logged)}` : "";
+    tip.innerHTML = `<b>${esc(c.id)}</b> ${esc(c.msg)}<br>Dated ${fmt(c.T)}<br>${window}${told}`;
     tip.style.left = `${Math.min(Math.max(0, e.clientX - box.left + 16), box.width - tip.offsetWidth)}px`;
     tip.style.top = `${e.clientY - box.top + 16}px`;
   };
   svg.onpointerleave = () => (tip.hidden = true);
 
   const dot = (fill) => `<svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="${fill}"/></svg>`;
-  legend.innerHTML = `${rows.some((c) => !c.bad) ? `<span>${dot(BLUE)}Date on the commit</span>` : ""}${worst || rows.some((c) => c.bad) ? `<span>${dot(RED)}Date on the commit, impossible</span>` : ""}<span><svg width="34" height="12"><path d="M1 1v10M33 1v10" stroke="${BLUE}" stroke-width="2"/><path d="M1 6h32" stroke="${WINDOW}" stroke-width="4"/></svg>When it could really have been made</span>`;
-  table.innerHTML = `<table><tr><th>Commit</th><th>Message</th><th>Date on it</th><th>Not before</th><th>Not after</th></tr>${rows.slice(0, 200).map((c) => `<tr><td>${esc(c.id)}</td><td>${esc(c.msg)}</td><td${c.bad ? ' class="error"' : ""}>${fmt(c.T)}</td><td>${c.B ? fmt(c.B) : "unknown"}</td><td>${c.A ? fmt(c.A) : "unknown"}</td></tr>`).join("")}</table>`;
+  legend.innerHTML = `${rows.some((c) => !c.bad) ? `<span>${dot(BLUE)}Date on the ${it}</span>` : ""}${worst || rows.some((c) => c.bad) ? `<span>${dot(RED)}Date on the ${it}, impossible</span>` : ""}<span><svg width="34" height="12"><path d="M1 1v10M33 1v10" stroke="${BLUE}" stroke-width="2"/><path d="M1 6h32" stroke="${WINDOW}" stroke-width="4"/></svg>When it could really have been made</span>`;
+  table.innerHTML = `<table><tr><th>${it[0].toUpperCase() + it.slice(1)}</th><th>${it === "entry" ? "Text" : "Message"}</th><th>Date on it</th><th>Not before</th><th>Not after</th></tr>${rows.slice(0, 200).map((c) => `<tr><td>${esc(c.id)}</td><td>${esc(c.msg)}</td><td${c.bad ? ' class="error"' : ""}>${fmt(c.T)}</td><td>${c.B ? fmt(c.B) : "unknown"}</td><td>${c.A ? fmt(c.A) : "unknown"}</td></tr>`).join("")}</table>`;
 }
 
 function ticks(lo, hi, want) {

@@ -1,4 +1,4 @@
-"""Build records for the tests, made from evals/records.json in a database of their own.
+"""Build records for the tests, made from evals/records.json and evals/records_x.json in a database of their own.
 
 The projects are invented. "photo" is a plain picture, "photo+code" shows the live code of its day, and
 "photo+ai" carries the label that image generators write."""
@@ -48,7 +48,7 @@ def build():
             blocks[key] = {"height": b["height"], "hash": b["hash"], "mined": b["timestamp"][:19] + "Z"}
         return blocks[key]
 
-    for r in json.loads((ROOT / "evals" / "records.json").read_text(encoding="utf8")):
+    for r in [r for f in sorted((ROOT / "evals").glob("records*.json")) for r in json.loads(f.read_text(encoding="utf8"))]:
         when = lambda s: datetime.fromisoformat(s).replace(tzinfo=IST).astimezone(UTC)
         record.new_record(r["name"], r["team"], r["members"], rid=r["id"], sample=True, now=when(r["entries"][0][0]) - timedelta(minutes=5))
         for i, (at, kind, who, text, pictures, extra) in enumerate(r["entries"]):
