@@ -1,15 +1,14 @@
 """Collectors. Each one turns raw engineering exhaust into ledger items; none of them judge."""
 import csv
-import io
 import json
 import re
 import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import net, registry
+from . import files, net, registry
 from .config import DATA
-from .ledger import UTC, Ledger, day, parse_time
+from .ledger import UTC, Ledger, day, iso, parse_time
 from .net import get_json
 
 MAX_COMMITS = 20000
@@ -81,6 +80,8 @@ def collect_git(led: Ledger, repo: Path, progress=lambda s: None) -> dict:
     if not commits:
         raise ValueError("This repository has no commits.")
     for c in commits:
+        c["who"] = [c["author"]]
+    for c in commits:
         it = led.add("C", "commit", f"{c['author']}: {c['message'].splitlines()[0][:110] if c['message'] else '(no message)'}",
                      c["time"], f"git {c['sha'][:10]}", sha=c["sha"], author=c["author"], code_lines=c["code"], files=len(c["files"]))
         c["id"] = it["id"]
@@ -90,8 +91,74 @@ def collect_git(led: Ledger, repo: Path, progress=lambda s: None) -> dict:
         names.setdefault(c["author"], (c["name"], c["email"]))
     progress(f"Read {len(commits)} commits by {len(names)} people")
     unread = len(commits) == MAX_COMMITS and int(git(repo, "rev-list", "--count", "HEAD")) > MAX_COMMITS
-    return {"repo": repo, "unread": unread, "commits": commits, "by_sha": by_sha, "people": names, "head": commits[-1]["sha"],
+    return {"repo": repo, "unread": unread, "commits": commits, "by_sha": by_sha, "people": names, "known": people, "head": commits[-1]["sha"],
             "root": commits[0]["sha"], "before": {}, "after": {}}
+
+
+def collect_record(led: Ledger, ctx: dict | None, rid: str, progress=lambda s: None) -> dict:
+    """Entries of a build record become E items. An entry holds the hash of the one before it, exactly as
+    a commit does, so the same limits apply: never older than the Bitcoin block it names, never younger
+    than the moment somebody else received it."""
+    from . import ots, record
+    r = record.load(rid)
+    if not r or not r["entries"]:
+        raise ValueError("That build record is empty or does not exist.")
+    ctx = ctx or {"repo": None, "unread": False, "commits": [], "by_sha": {}, "people": {}, "known": {}, "head": r["entries"][-1]["hash"], "root": r["entries"][0]["hash"], "before": {}, "after": {}}
+    known, steps = ctx["known"], []
+
+    def key(name):
+        k = known.get(("n", name.strip().lower()))
+        if not k:
+            k = known[("n", name.strip().lower())] = f"Author {_letters(len(set(known.values())))}"
+        ctx["people"].setdefault(k, (name.strip(), ""))
+        return k
+
+    for e in r["entries"]:
+        b, at = e["body"], parse_time(e["body"]["at"])
+        organiser = b["kind"] in record.ORGANISER
+        who = ["the organiser"] if organiser else [key(n) for n in b["who"]]
+        worked = parse_time(b["work_date"] + "T12:00:00Z") if b["work_date"] else None
+        kinds = [f["type"] for f in b["files"]]
+        live = [f for f in b["files"] if "after" in (f["says"].get("live") or {})]
+        has = [f"{kinds.count(k)} {what}{'' if kinds.count(k) == 1 else 's'}" for k, what in (("photo", "photo"), ("video", "video"), ("cad", "CAD file"), ("log", "test log"), ("file", "file")) if k in kinds]
+        it = led.add("E", "entry", f"{' and '.join(who)}: {record.KINDS.get(b['kind']) or record.ORGANISER[b['kind']]}. {b['text'][:300]}", at, f"build record {r['name']}, entry {b['n']}", hash=e["hash"], author=", ".join(who),
+                     attached=", ".join(has) or None, live_code=live[0]["says"]["live"]["code"] if live else None, work_date=b["work_date"])
+        steps.append({"sha": e["hash"], "parents": [b["prev"]] if b["n"] > 1 else [], "author": who[0], "who": who, "name": b["who"][0], "email": "", "time": worked or at, "author_time": worked or at, "logged": at,
+                      "late": (at - worked).days if worked else 0, "web_flow": False, "message": b["text"], "files": [(f["name"], 0, 0) for f in b["files"]], "code": 0, "offset": "+00:00", "entry": b, "organiser": organiser, "id": it["id"]})
+        for f in b["files"]:
+            s = f["says"]
+            if f["type"] == "log" and "samples" in s:
+                top = ", ".join(f"{k.replace('_', ' ')} {v:g}" for k, v in (s.get("peaks") or {}).items())
+                led.add("T", "telemetry", f"Test log {f['name']} in {it['id']}: {s['samples']} readings over {s['minutes']} minutes on {day(parse_time(s['taken']))}. Highest values: {top or 'none'}", parse_time(s["taken"]), f["name"],
+                        samples=s["samples"], backwards=0, repeated_blocks=0, columns=s["columns"])
+            elif f["type"] == "cad" and s.get("points"):
+                kept = f", {s['kept']['percent']}% of it carried over from the version in entry {s['kept']['entry']}" if s.get("kept") else ", with no earlier version in this record"
+                led.add("K", "cad", f"CAD file {f['name']} in {it['id']}: {s['points']} points{kept}", at, f["name"], made_with=s.get("made_with"))
+    outside = 0
+    for c in steps:
+        b, e = c["entry"]["block"], next(x for x in r["entries"] if x["hash"] == c["sha"])
+        if b and r["imported"]:             # somebody else's server wrote this down, so look the block up
+            real = get_json(f"https://blockstream.info/api/block/{b['hash']}")
+            b = {**b, "mined": iso(datetime.fromtimestamp(real["timestamp"], UTC))} if real and real.get("height") == b["height"] else None
+        if b:
+            t = parse_time(b["mined"])
+            w = led.add("W", "bitcoin", f"{c['id']} names Bitcoin block {b['height']}, which was mined on {day(t)}", t, f"https://blockstream.info/block/{b['hash']}", commit=c["id"], side="before")
+            _bound(ctx, "before", c["sha"], w, t - ots.BLOCK_SKEW)
+        if not r["imported"]:
+            w = led.add("W", "receipt", f"This PoE server received {c['id']} on {day(c['logged'])}" + (" (sample data)" if r["sample"] else ""), c["logged"], f"entry {c['entry']['n']}, signed on arrival", commit=c["id"], side="after")
+            _bound(ctx, "after", c["sha"], w, c["logged"])
+        if e["height"] and e["anchored_at"]:
+            t = parse_time(e["anchored_at"])
+            w = led.add("W", "bitcoin", f"The hash of {c['id']} is anchored in Bitcoin block {e['height']}, mined on {day(t)}", t, f"https://blockstream.info/block-height/{e['height']}", commit=c["id"], side="after")
+            _bound(ctx, "after", c["sha"], w, t + ots.BLOCK_SKEW)
+            outside += 1
+    ctx["commits"] += steps
+    ctx["by_sha"].update({c["sha"]: c for c in steps})
+    ctx["record"] = {k: r[k] for k in ("id", "name", "team", "sample", "imported", "event")} | {"entries": len(r["entries"]), "head": r["entries"][-1]["hash"]}
+    ctx["record_signs"] = record.signs(r)
+    team = [c for c in steps if not c["organiser"]]
+    progress(f"Read {len(team)} entries of the build record, logged by {len({w for c in team for w in c['who']})} people" + (f". Bitcoin confirms {outside} of them" if outside else ""))
+    return ctx
 
 
 def topic_commits(ctx: dict, topic: str) -> set:
@@ -104,7 +171,7 @@ def topic_commits(ctx: dict, topic: str) -> set:
             text = (c["message"] + " " + " ".join(f[0] for f in c["files"][:60])).lower()
             if any(w in text for w in words):
                 hits.add(c["sha"])
-        for w in words:
+        for w in words if ctx["repo"] else []:
             hits |= set(git(ctx["repo"], "log", "HEAD", "-i", "--format=%H", f"-G{re.escape(w)}", f"-n{MAX_COMMITS}", check=False).split())
         cache[topic] = hits
     return cache[topic]
@@ -332,22 +399,8 @@ def _step(led, f):
 
 
 def _telemetry(led, f):
-    rows = list(csv.reader(io.StringIO(f.read_text(encoding="utf8", errors="replace"))))
-    if len(rows) < 10:
-        return
-    col = next((i for i, h in enumerate(rows[0]) if re.search(r"time|stamp|date", h, re.I)), None)
-    if col is None:
-        return
-    body = [r for r in rows[1:] if len(r) == len(rows[0])]
-    times = [datetime.fromtimestamp(float(r[col]), UTC) if re.fullmatch(r"\d{9,}(\.\d+)?", r[col]) else parse_time(r[col]) for r in body]
-    back = sum(1 for a, b in zip(times, times[1:]) if b < a)
-    vals = [tuple(v for i, v in enumerate(r) if i != col) for r in body]
-    seen, repeats, size = {}, 0, 8
-    for i in range(0, len(vals) - size, size):
-        k = tuple(vals[i:i + size])
-        if len(set(k)) > 1:
-            repeats += k in seen
-            seen[k] = i
-    mins = round((times[-1] - times[0]).total_seconds() / 60)
-    led.add("T", "telemetry", f"Telemetry log {f.name}: {len(body)} samples over {mins} minutes on {day(times[0])}", times[0], f.name,
-            samples=len(body), backwards=back, repeated_blocks=repeats, columns=len(rows[0]))
+    d = files.telemetry(f.read_text(encoding="utf8", errors="replace"))
+    if d:
+        t = parse_time(d["taken"])
+        led.add("T", "telemetry", f"Telemetry log {f.name}: {d['samples']} samples over {d['minutes']} minutes on {day(t)}", t, f.name,
+                samples=d["samples"], backwards=d["backwards"], repeated_blocks=d["repeats"], columns=d["columns"])

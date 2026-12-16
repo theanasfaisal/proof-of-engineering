@@ -6,6 +6,10 @@ openai>=1.69,<2
 cryptography>=43
 opentimestamps>=0.5
 qrcode>=7.4
+# reading photos: metadata, live codes, reuse
+pillow>=11
+zxing-cpp>=2.2
+numpy>=1.26
 # Future AGI: tracing and evals
 fi-instrumentation-otel>=1.5
 traceAI-openai>=0.1.16

@@ -47,16 +47,21 @@ def score_case(case, result, checker):
 def run(name, check, only=None, cases_file="cases.json"):
     from witnessmark import agent, checker
     cases = [c for c in json.loads((ROOT / "evals" / cases_file).read_text(encoding="utf8")) if not only or c["id"] in only]
+    if any(c.get("record") for c in cases):
+        from records import build
+        build()
     part = ROOT / "data" / f"eval-{name}.partial.json"      # an interrupted run picks up where it stopped
     done, prepared = json.loads(part.read_text(encoding="utf8")) if part.exists() and not only else [], {}
     for c in cases:
         if c["id"] in {d["id"] for d in done}:
             continue
-        src = c["source"] if not c["source"].startswith("demo/") else str(ROOT / c["source"])
-        key = (src, c.get("files"))
+        rid = c.get("record")
+        src = c.get("source") or ""
+        src = str(ROOT / src) if src.startswith("demo/") else src
+        key = (src, c.get("files"), rid)
         files = ROOT / c["files"] if c.get("files") else None
         if key not in prepared:
-            prepared[key] = agent.intake(src, files, lambda e: None)
+            prepared[key] = agent.intake(src, files, lambda e: None, **({"record": rid} if rid else {}))
         t = time.time()
         r = agent.audit(src, c["statement"], c["candidate"], files, check=check, prepared=prepared[key])
         rows, shipped = score_case(c, r, checker)

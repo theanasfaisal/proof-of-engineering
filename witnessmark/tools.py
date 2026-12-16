@@ -6,9 +6,9 @@ import re
 from . import brackets
 from .claims import names_in
 from .collect import CODE, NOT_AUTHORED, git
-from .forensics import authorship
-from .ledger import day
-from .rules import scope
+from .forensics import authorship, things
+from .ledger import day, parse_time
+from .rules import did, scope
 
 SCHEMAS = [
     ("timeline", "First and last commit, number of commits and active days, and what outside witnesses say about those dates. Use for claims about when, how long or how many.",
@@ -25,6 +25,13 @@ SCHEMAS = [
      {"query": {"type": "string"}}),
     ("warning_signs", "List signs that the history was altered, with ordinary explanations for each.", {}),
 ]
+RECORD = [
+    ("search_record", "Find entries in the team's build record: what was designed, built, tested, decided or went wrong, and who did it. Use for claims that something was made or tested.",
+     {"query": {"type": "string", "description": "One or two distinctive words, for example 'spar' or 'first flight'"}}),
+    ("read_entry", "Read one entry of the build record in full, with what its photos, CAD files and test logs show.",
+     {"id": {"type": "string", "description": "An entry id such as E12"}}),
+]
+CODE_TOOLS = ("search_code", "search_commits", "read_commit")
 
 
 LANGUAGES = {"python": ".py", "rust": ".rs", "javascript": (".js", ".jsx", ".mjs"), "typescript": (".ts", ".tsx"), "java": ".java", "go": ".go", "golang": ".go", "swift": ".swift",
@@ -81,8 +88,29 @@ def rank(items, query: str, text, title=None) -> list:
     return sorted(((score(f, i), i) for f, i in seen), key=lambda x: -x[0])
 
 
-def openai_tools():
-    return [{"type": "function", "function": {"name": n, "description": d, "parameters": {"type": "object", "properties": p}}} for n, d, p in SCHEMAS]
+def openai_tools(ctx=None):
+    record, repo = bool(ctx and ctx.get("record")), not ctx or bool(ctx["repo"])
+    chosen = [s for s in SCHEMAS if repo or s[0] not in CODE_TOOLS]
+    chosen = RECORD + chosen if record else chosen
+    return [{"type": "function", "function": {"name": n, "description": d, "parameters": {"type": "object", "properties": p}}} for n, d, p in chosen]
+
+
+def entry_text(c: dict) -> str:
+    """The words of an entry that a search looks at."""
+    e = c["entry"]
+    return alike(" ".join([e["text"], *(f["name"] for f in e["files"]), "failed" if e["kind"] == "setback" else ""]))
+
+
+def alike(text: str) -> str:
+    """The text, with the common word added wherever a workshop synonym stands."""
+    from .claims import ALIKE
+    return " ".join([text, *sorted({ALIKE[w] for w in re.findall(r"[a-z]+", text.lower()) if w in ALIKE})])
+
+
+def mentions(c: dict, word: str) -> bool:
+    from .claims import ALIKE
+    w = ALIKE.get(word, word)
+    return not (s := stems(w)) or bool(found(s, entry_text(c)))
 
 
 class Toolbox:
@@ -111,10 +139,13 @@ class Toolbox:
 
     # ---- tools ----
     def _who(self, c):
-        return "the candidate" if c["author"] == self.ctx.get("candidate") else c["author"]
+        names = ["the candidate" if w == self.ctx.get("candidate") else w for w in c.get("who") or [c["author"]]]
+        return " and ".join(sorted(names, key=lambda n: n != "the candidate"))
 
     def _when(self, c):
         """A date that outside evidence rules out is never handed to the model as if it were one."""
+        if c.get("late", 0) > 1:
+            return f"on {day(c['logged'])}, about work of {day(c['time'])}"
         return "(its date cannot be right)" if c.get("impossible") else f"on {day(c['time'])}"
 
     def t_timeline(self, path=""):
@@ -124,19 +155,24 @@ class Toolbox:
         sp = brackets.span(cs)
         a, b = sp["first"], sp["last"]
         days = len({c["time"].date() for c in cs})
-        out = [self.fact(f"{len(cs)} commits on {days} different days, from {day(a['time'])} to {day(b['time'])}, a span of {round(sp['claimed_days'])} days", [a["id"], b["id"]])]
+        part = " about this" if self.claim.get("feature") and self.ctx.get("record") else ""
+        out = [self.fact(f"{len(cs)} {things(cs)}{part} on {days} different day{'' if days == 1 and self.ctx.get('record') else 's'}, from {day(a['time'])} to {day(b['time'])}, a span of {round(sp['claimed_days'])} days", [a["id"], b["id"]])]
         for label, c in (("first", a), ("last", b)):
-            out.append(self.fact(f"The {label} commit {c['id']} is dated {day(c['time'])}; {brackets.describe(c)}",
+            out.append(self.fact(f"The {label} {'entry' if c.get('entry') else 'commit'} {c['id']} is dated {day(c['time'])}; {brackets.describe(c)}",
                                  [c["id"], *(c["backing"]), c["not_after"] and c["not_after"][1]], "witness"))
         bad = [c for c in cs if c["impossible"]]
         if bad:
             sig = next((s for s in self.led.kind("signal") if s["data"]["signal"] in ("impossible_date", "future_date")), None)
-            out.append(self.fact(f"{len(bad)} of these {len(cs)} commits carry impossible dates. {sig['data']['detail'] if sig else ''}",
+            out.append(self.fact(f"{len(bad)} of these {len(cs)} {things(cs)} carry impossible dates. {sig['data']['detail'] if sig else ''}",
                                  [sig["id"]] + sig["data"]["evidence"] if sig else [c["id"] for c in bad[:3]], "witness"))
         return out
 
     def t_authorship(self, path=""):
-        cs = self.ctx["commits"]
+        cs = [c for c in self.ctx["commits"] if not c.get("entry")]
+        if not cs:
+            team = [c for c in self.ctx["commits"] if not c["organiser"]]
+            return [self.fact(f"{'The candidate' if a == self.ctx.get('candidate') else a} is named on {k} of {len(team)} entries ({round(100 * k / len(team))}%)", [c["id"] for c in team if did(c, a)][:4])
+                    for a, (k, _) in sorted(authorship(team).items(), key=lambda x: -x[1][0])[:6]]
         if path:
             cs = [{**c, "code": sum(a for p, a, d in c["files"] if path.lower() in p.lower() and CODE.search(p))}
                   for c in cs if any(path.lower() in f[0].lower() for f in c["files"])]
@@ -153,13 +189,13 @@ class Toolbox:
     def _first_mine(self, hits, most=6):
         """Best matches, and for a personal claim the candidate's own work before a teammate's."""
         if self.claim.get("who") == "me" and self.ctx.get("candidate"):
-            mine = [h for h in hits if h[-1]["author"] == self.ctx["candidate"]]
+            mine = [h for h in hits if did(h[-1], self.ctx["candidate"])]
             hits = mine[:most - 2] + [h for h in hits if h not in mine]
         return hits[:most]
 
     def t_search_code(self, query=""):
         words = stems(query)
-        if not words:
+        if not words or not self.ctx["repo"]:
             return []
         raw = git(self.ctx["repo"], "grep", "-n", "-i", "-I", "-F", "--max-count=40", *[x for w in words for x in ("-e", w if len(w) < 7 else w[:max(4, len(w) // 2)])], "HEAD", check=False)
         rows = [h.split(":", 3) for h in raw.splitlines()[:20000]]
@@ -182,11 +218,42 @@ class Toolbox:
 
     def t_search_commits(self, query=""):
         title = lambda c: (c["message"].splitlines() or ["(no message)"])[0]
-        hits = rank(self.ctx["commits"], query, lambda c: title(c) + " " + " ".join(f[0] for f in c["files"][:40]), title)
+        hits = rank([c for c in self.ctx["commits"] if not c.get("entry")], query, lambda c: title(c) + " " + " ".join(f[0] for f in c["files"][:40]), title)
         return [self.fact(f"{c['id']} by {self._who(c)} {self._when(c)}: {title(c)[:110]}", [c["id"]], "code") for c, in self._first_mine([(c,) for _, c in hits])]
 
+    def t_search_record(self, query=""):
+        query = alike(query)
+        team = [c for c in self.ctx["commits"] if c.get("entry") and not c["organiser"]]
+        hits = [c for c, in self._first_mine([(c,) for _, c in rank(team, query, entry_text)])]
+        # What was done about a failure is written in the entries after it, often in other words.
+        for c in [c for c in hits[:3] if c["entry"]["kind"] == "setback"]:
+            after = [x for x in team if x["time"] > c["time"] and x["entry"]["kind"] in ("decision", "design", "test", "build")]
+            hits += [x for _, x in rank(after, c["message"], entry_text)[:3] if x not in hits]
+        return [self._entry(c) for c in hits[:10]]
+
+    def _entry(self, c, most=260):
+        from .record import KINDS
+        e = c["entry"]
+        extra = self.led.by_id[c["id"]]["data"]["attached"]
+        live = ", and a live code in the picture" if self.led.by_id[c["id"]]["data"]["live_code"] else ""
+        return self.fact(f"{c['id']} by {self._who(c)} {self._when(c)}. {KINDS.get(e['kind'], 'Organiser')}: {e['text'][:most]}" + (f" [{extra}{live}]" if extra else ""), [c["id"]], "code")
+
+    def t_read_entry(self, id=""):
+        c = next((c for c in self.ctx["commits"] if c.get("entry") and c["id"] == id.strip().upper()), None)
+        if not c:
+            return []
+        out = [self._entry(c, 900)]
+        for f in c["entry"]["files"]:
+            s = f["says"]
+            if "after" in (s.get("live") or {}):
+                out.append(self.fact(f"{f['name']} in {c['id']} shows the live code {s['live']['code']}, which did not exist before {day(parse_time(s['live']['after']))}", [c["id"]], "witness"))
+        for i in self.led.kind("cad", "telemetry"):
+            if f" in {c['id']}:" in i["summary"]:
+                out.append(self.fact(i["summary"], [i["id"], c["id"]], "file"))
+        return out
+
     def t_read_commit(self, id=""):
-        c = next((c for c in self.ctx["commits"] if c["id"] == id.strip().upper()), None)
+        c = next((c for c in self.ctx["commits"] if c["id"] == id.strip().upper() and not c.get("entry")), None)
         if not c:
             return []
         out = [self.fact(f"{c['id']} by {self._who(c)} adds {c['code']} lines of code in {len(c['files'])} files: {', '.join(f[0] for f in c['files'][:6])}", [c["id"]], "code")]
@@ -196,10 +263,26 @@ class Toolbox:
             out.append(self.fact(f"{c['id']} adds lines such as: {' | '.join(added)[:420]}", [c["id"]], "code"))
         return out
 
+    def _name_in_record(self, name: str) -> str:
+        r = self.ctx["record"]
+        if name.lower() in f"{r['name']} {r['team']}".lower():
+            return "code"
+        plain = lambda t: re.sub(r"[-_. ]", "", t.lower())
+        team = [c for c in self.ctx["commits"] if c.get("entry") and not c["organiser"]]
+        hits = [(c,) for c in team if re.search(rf"(?<![A-Za-z]){re.escape(name)}", entry_text(c), re.I) or (len(name) > 3 and plain(name) in plain(entry_text(c)))]
+        for c, in self._first_mine(hits, 3):
+            self._entry(c)
+        return "code" if hits else ""
+
     def find_name(self, name: str) -> str:
         """Where a named technology appears: "code" (source, file names or package manifests), "title" (only in
         a commit title, which is just a statement) or "". For a personal claim it also looks for a line that
         the candidate touched. Run by code, not by the model."""
+        if self.ctx.get("record"):
+            if where := self._name_in_record(name):
+                return where
+            if not self.ctx["repo"]:
+                return ""
         ext = LANGUAGES.get(name.lower())
         if ext:
             files = [f for f in git(self.ctx["repo"], "ls-tree", "-r", "--name-only", "HEAD").splitlines() if f.lower().endswith(ext) and not NOT_AUTHORED.search(f)]
@@ -227,7 +310,7 @@ class Toolbox:
                 self.fact(f"The repository holds {len(paths)} files named after {name}, for example {paths[0]}", [], "code")
                 where = "code"
         title = lambda c: (c["message"].splitlines() or [""])[0]
-        for c in self.ctx["commits"]:
+        for c in [c for c in self.ctx["commits"] if not c.get("entry")]:
             if len(hits) < 18 and (m := starts.search(title(c))):      # show the words around the match, not just the start of a long title
                 at = max(0, m.start() - 60) if m.end() > 110 else 0
                 hits.append((f"{c['id']} by {self._who(c)} {self._when(c)}: {'...' if at else ''}{title(c)[at:at + 130]}", c))

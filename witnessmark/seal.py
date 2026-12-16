@@ -31,6 +31,18 @@ def public_key() -> str:
     return _key().public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
 
 
+def sign(digest: bytes) -> str:
+    return _key().sign(digest).hex()
+
+
+def signed_by(public: str, digest: bytes, signature: str) -> bool:
+    try:
+        Ed25519PublicKey.from_public_bytes(bytes.fromhex(public)).verify(bytes.fromhex(signature), digest)
+        return True
+    except Exception:
+        return False
+
+
 def seal(result: dict, statement: str, reviewer: str, anchor=True) -> dict:
     undecided = [f["n"] + 1 for f in result["findings"] if not f["decision"]]
     if undecided:
@@ -49,7 +61,8 @@ def seal(result: dict, statement: str, reviewer: str, anchor=True) -> dict:
     cand = ctx.get("candidate")
     att = {
         "type": "witnessmark/attestation/v1",
-        "subject": {"source": result["overview"]["source"], "head": ctx["head"], "root": ctx["root"], "commits": len(ctx["commits"]),
+        "subject": {"source": result["overview"]["source"], "head": ctx["head"], "root": ctx["root"], "commits": sum(not c.get("entry") for c in ctx["commits"]),
+                    **({"record": {k: ctx["record"][k] for k in ("id", "name", "team", "entries", "head", "sample")}} if ctx.get("record") else {}),
                     "candidate": ctx["people"][cand][0] if cand else ""},
         "statement_sha256": sha256(statement.encode("utf8")).hex(),
         "audited_at": result["at"], "sealed_at": iso(datetime.now(UTC)), "reviewer": reviewer.strip(), "model": result["model"].removeprefix("poe-"),
@@ -60,7 +73,7 @@ def seal(result: dict, statement: str, reviewer: str, anchor=True) -> dict:
     }
     digest = sha256(canonical(att))
     bundle = {
-        "id": secrets.token_hex(6), "attestation": att, "digest": digest.hex(), "signature": _key().sign(digest).hex(),
+        "id": secrets.token_hex(6), "attestation": att, "digest": digest.hex(), "signature": sign(digest),
         "evidence": [{"item": led.by_id[e], "salt": tree.salts[e], "path": tree.proof(e)} for e in dict.fromkeys(shown)],
         "ots": None,
     }
@@ -99,12 +112,7 @@ def verify(b: dict) -> dict:
     """The same checks the browser page runs, for the command line and the tests."""
     att = b["attestation"]
     digest = sha256(canonical(att))
-    out = {"digest": digest.hex() == b["digest"], "signature": False}
-    try:
-        Ed25519PublicKey.from_public_bytes(bytes.fromhex(att["public_key"])).verify(bytes.fromhex(b["signature"]), digest)
-        out["signature"] = True
-    except Exception:
-        pass
+    out = {"digest": digest.hex() == b["digest"], "signature": signed_by(att["public_key"], digest, b["signature"])}
     out["evidence"] = all(verify_proof(e["item"], e["salt"], e["path"], att["ledger"]["root"]) for e in b["evidence"])
     have = {e["item"]["id"] for e in b["evidence"]}
     out["complete"] = all(x in have for c in att["claims"] for x in c["evidence"])

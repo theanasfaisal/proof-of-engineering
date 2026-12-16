@@ -23,7 +23,8 @@ def compute(ctx: dict, now: datetime | None = None):
         for p in c["parents"]:
             marks += by_sha.get(p, {}).get("marks", [])
         c["marks"] = _newest(marks)
-        c["not_before"], c["backing"] = _confirmed(c["marks"])
+        # An entry written up later says nothing about how early the work was, only how late.
+        c["not_before"], c["backing"] = (None, []) if c.get("late") else _confirmed(c["marks"])
     for c in commits:
         c["not_after"] = min(ctx["after"].get(c["sha"], []), default=None, key=lambda x: x[0])
     for c in reversed(commits):                         # children come first
@@ -79,6 +80,8 @@ def span(commits: list) -> dict:
 
 def describe(c: dict) -> str:
     nb, na = c["not_before"], c["not_after"]
+    if nb and na and c.get("entry") and day(nb[0]) == day(na[0]):
+        return "outside evidence confirms that day"
     if nb and na:
         return f"outside evidence places it between {day(nb[0])} and {day(na[0])}"
     if nb:

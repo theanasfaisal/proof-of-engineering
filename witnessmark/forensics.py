@@ -12,27 +12,28 @@ INSTRUCTION = re.compile(
 
 
 def run(led: Ledger, ctx: dict, notes: list):
-    commits = ctx["commits"]
+    steps = ctx["commits"]                                    # commits and entries of a build record
+    commits = [c for c in steps if not c.get("entry")]
 
     def add(kind, hard, title, detail, innocent, ev):
         ev = list(dict.fromkeys(ev))
         led.add("S", "signal", f"{title}. {detail}", None, "PoE checks", signal=kind, hard=hard, title=title, detail=detail,
                 innocent=innocent, evidence=ev[:12], count=len(ev), explained=next((n["note"] for n in notes if n["signal"] == kind), None))
 
-    early = [c for c in commits if c["impossible"] and c["impossible"][0] == "early"]
+    early = [c for c in steps if c["impossible"] and c["impossible"][0] == "early"]
     if early:
         worst = max(early, key=lambda c: c["not_before"][0] - c["time"])
         gap = (worst["not_before"][0] - worst["time"]).days
         marks = [m[1] for m in worst["marks"]]
         pk = [led.by_id[m]["data"] for m in worst["backing"] if led.by_id[m]["kind"] == "package"]
         names = " and ".join(f"{p['package']} {p['version']}" for p in pk[:2])
-        add("impossible_date", True, f"{len(early)} of {len(commits)} commits carry an impossible date",
+        add("impossible_date", True, f"{len(early)} of {len(steps)} {things(steps)} carry an impossible date",
             f"{worst['id']} is dated {day(worst['time'])} but contains {names or 'data'} that did not exist until {day(worst['not_before'][0])}, {gap} days later",
             "None known. A wrong computer clock would have to be off by the same amount throughout.",
             [c["id"] for c in early] if len(early) < 4 else [worst["id"], early[0]["id"], early[-1]["id"], *marks])
-    late = [c for c in commits if c["impossible"] and c["impossible"][0] == "late"]
+    late = [c for c in steps if c["impossible"] and c["impossible"][0] == "late"]
     if late:
-        add("future_date", True, f"{len(late)} commits are dated after an outside party had already seen them",
+        add("future_date", True, f"{len(late)} {things(late)} are dated after an outside party had already seen them",
             f"{late[0]['id']} is dated {day(late[0]['time'])}", "A computer clock running ahead.", [c["id"] for c in late])
     stale = [c for c in commits if c["author_stale"]]
     if stale:
@@ -41,7 +42,7 @@ def run(led: Ledger, ctx: dict, notes: list):
             "Normal when someone rebases, amends or squashes. The later date is the honest one.", [c["id"] for c in stale])
 
     total = sum(c["code"] for c in commits)
-    first = commits[0]
+    first = commits[0] if commits else None
     if total > 400 and first["code"] > 0.6 * total and len(commits) > 1:
         add("bulk_start", False, "Most of the code arrived in the first commit",
             f"{first['id']} adds {first['code']} of {total} lines of code ({round(100 * first['code'] / total)}%)",
@@ -68,7 +69,7 @@ def run(led: Ledger, ctx: dict, notes: list):
                     "Normal after a rebase, or after removing a secret or a large file.", [c["id"] for c in w])
                 break
 
-    texts = [(i, i["summary"]) for i in led.kind("message")] + [(led.by_id[c["id"]], c["message"]) for c in commits]
+    texts = [(i, i["summary"]) for i in led.kind("message")] + [(led.by_id[c["id"]], c["message"]) for c in steps]
     hits = [i["id"] for i, t in texts if INSTRUCTION.search(t)]
     if hits:
         add("instruction", True, "The evidence contains text addressed to an AI reviewer",
@@ -88,10 +89,21 @@ def run(led: Ledger, ctx: dict, notes: list):
                 "A logger that restarts, or a sensor that freezes.", [t["id"]])
 
 
+    for s in ctx.get("record_signs", []):
+        add(s["signal"], s["hard"], s["title"], s["detail"], s["innocent"], [f"E{n}" for n in s["entries"]])
+
+
+def things(steps: list) -> str:
+    """What to call a set of steps: commits, entries of a build record, or both."""
+    n = sum(bool(c.get("entry")) for c in steps)
+    return "commits" if not n else "entries" if n == len(steps) else "commits and entries"
+
+
 def authorship(commits: list) -> dict:
-    """-> {author: (commits, code lines added)}"""
+    """-> {author: (commits, code lines added)}. An entry counts for everyone who did the work."""
     out = {}
     for c in commits:
-        n, l = out.get(c["author"], (0, 0))
-        out[c["author"]] = (n + 1, l + c["code"])
+        for who in [] if c.get("organiser") else c.get("who") or [c["author"]]:
+            n, l = out.get(who, (0, 0))
+            out[who] = (n + 1, l + c["code"])
     return out

@@ -1,0 +1,15 @@
+{
+ "kestrel_ribs": 5.3,
+ "kestrel_assembled": 5.0,
+ "kestrel_motor": 4.7,
+ "kestrel_crack": 5.0,
+ "kestrel_wing": 4.5,
+ "kestrel_fuselage": 4.8,
+ "kestrel_field": 11.1,
+ "kestrel_joiner": 4.7,
+ "meridian_wing": 5.2,
+ "meridian_assembled": 5.7,
+ "halcyon_wing": 5.4,
+ "halcyon_aircraft": 4.3,
+ "halcyon_flight": 8.5
+}

@@ -39,7 +39,7 @@ def duration_days(text: str):
     return 2.0 if re.search(r"\bweekend\b", text.lower()) else None
 
 
-def check_plan(claims: list, source: str) -> tuple[list, list]:
+def check_plan(claims: list, source: str, log: str = "") -> tuple[list, list]:
     """Every planned claim must be a real quotation. Its numbers and dates are then read from that
     quotation by claims.refine, never taken from the model."""
     from .claims import refine
@@ -54,7 +54,7 @@ def check_plan(claims: list, source: str) -> tuple[list, list]:
         c["quote"] = q
         good.append(c)
     # Quotations are real; now separate compounds and read every number and date in code.
-    return refine(good, source), problems
+    return refine(good, source, log), problems
 
 
 def _missing(text: str, allowed: str) -> tuple[set, set]:
@@ -86,22 +86,23 @@ def complete_citations(f: dict, box) -> list:
     it was given holds the missing number, and is about the same commit as a cited fact or about a file that
     the explanation names, add that fact.
     -> ids added. A number found nowhere is still refused."""
-    cites, added = [c for c in dict.fromkeys(f.get("citations") or []) if c in box.facts], []
+    cites, added, record = [c for c in dict.fromkeys(f.get("citations") or []) if c in box.facts], [], box.ctx.get("record")
     ground = {e for c in cites for e in box.facts[c]["evidence"]}
     for k, x in box.facts.items():
         n, m = _missing(f.get("explanation", ""), " ".join(box.facts[c]["text"] for c in cites + added))
         if not n and not m:
             break
         named = (p := x["text"].split(" line ")[0]) and "/" in p and p in f.get("explanation", "")
-        if k not in cites and (named or ground & set(x["evidence"])) and (n & numbers(x["text"]) or m & months(x["text"])):
+        named = named or record and x["evidence"] and re.search(rf"\b{x['evidence'][0]}\b", f.get("explanation", ""))
+        if k not in cites and (named or record and x["kind"] == "code" or ground & set(x["evidence"])) and (n & numbers(x["text"]) or m & months(x["text"])):
             added.append(k)
     f["citations"] = list(f.get("citations") or []) + added
     return added
 
 
-def sources(text: str, box, most=4) -> list:
+def sources(text: str, box, most=4, kinds=("witness", "record")) -> list:
     """For a sentence written by code: the facts that show its numbers, fewest first."""
-    facts = {k: x for k, x in box.facts.items() if x["kind"] in ("witness", "record")}
+    facts = {k: x for k, x in box.facts.items() if x["kind"] in kinds}
     picked = []
     for _ in range(most):
         n, m = _missing(text, " ".join(facts[k]["text"] for k in picked))
@@ -112,6 +113,10 @@ def sources(text: str, box, most=4) -> list:
         picked.append(best)
     # Claims about dates always show what outsiders know about them.
     return sorted(picked + [k for k in facts if facts[k]["kind"] == "witness" and k not in picked][:max(0, most - len(picked))], key=lambda k: int(k[1:]))
+
+
+# A model likes a happy ending: "and later flights show improved performance without further issues".
+PRAISE = re.compile(r"\b(improv\w+|success\w*|excellent\w*|smoothly|perfectly|better|robust\w*|reliab\w+|thorough\w*|effective\w*|without (?:any |further )?(?:issues?|problems?)|no (?:further )?(?:issues?|problems?)|resolved|demonstrat\w+)\b", re.I)
 
 
 def check_question(q: str, allowed: str) -> str:
@@ -140,12 +145,49 @@ def check_finding(f: dict, claim: dict, box) -> list:
         probs.append("Your explanation names a month that is not in the facts you cited.")
     if ACCUSING.search(text) or ACCUSING.search(f.get("question", "")):
         probs.append("Describe what the evidence shows. Do not accuse anyone.")
+    if box.ctx.get("record") and (praise := [w for w in PRAISE.findall(text) if w.lower()[:6] not in allowed.lower()]):
+        probs.append(f"No cited fact says {praise[0]!r}. Report what the entries say, without judging how well it went.")
     code = [x for x in cited if x["kind"] in ("code", "file")]
     if not code:
         probs.append("Cite at least one fact about code or files that shows this was built.")
     elif claim.get("who") == "me" and box.ctx.get("candidate") and not any("the candidate" in x["text"] for x in code):
         probs.append("None of the cited code was written by the candidate, and the claim says they did it.")
+    if box.ctx.get("record") and code:
+        from .rules import happened
+        if (names := named_in(claim["quote"])) and not any(n in x["text"] for x in code for n in names):
+            probs.append(f"The claim says that {names[0]} did it, and no cited entry names them.")
+        if swapped := swapped_date(text, code):
+            probs.append(swapped)
+        entries = [c for c in box.ctx["commits"] if c.get("entry") and any(c["id"] in x["evidence"] for x in code)]
+        if entries and not any(happened(c, claim["quote"]) for c in entries):
+            probs.append("The cited entries only report a plan or a decision. Cite one that reports the work itself, or use 'not_found'.")
     return probs
+
+
+DATE = re.compile(r"\b(\d{1,2}) ([A-Z][a-z]{2})[a-z]*\.? (\d{4})\b|\b([A-Z][a-z]{2})[a-z]*\.? (\d{1,2}),? (\d{4})\b")
+
+
+def dates(text: str) -> set:
+    return {(int(m[1] or m[5]), (m[2] or m[4]).lower(), m[3] or m[6]) for m in DATE.finditer(text)}
+
+
+def swapped_date(text: str, cited: list) -> str | None:
+    """Every number can be real and the sentence still wrong: "the repeated bending test on 15 Oct", when
+    the test was on 24 Oct and the 15th was something else. A clause with a date has to share a word with a
+    fact from that date, if it shares one with any."""
+    from .tools import found, stems
+    for clause in re.split(r"[,;.]\s|\band\b", text):
+        for d in dates(clause):
+            words = [w for w in stems(DATE.sub(" ", clause)) if w not in ("test", "record", "entry", "log", "show", "claim", "candidate", "author", "documented", "evidence")]
+            same = [x for x in cited if d in dates(x["text"])]
+            others = [x for x in cited if x not in same and dates(x["text"]) and found(words, x["text"])]
+            if same and others and not any(found(words, x["text"]) for x in same):
+                return f"You wrote {clause.strip()!r}, but the fact from that date is about something else. Check which date belongs to which fact."
+    return None
+
+
+def named_in(text: str) -> list:
+    return re.findall(r"\bAuthor [A-Z]+\b", text)
 
 
 def _judge() -> str:
