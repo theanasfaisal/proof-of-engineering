@@ -96,6 +96,31 @@ def when(s: str) -> datetime:
     return datetime.strptime(f"2026-{s}", "%Y-%m-%d %H:%M").replace(tzinfo=IST).astimezone(UTC)
 
 
+DOWN = []
+
+
+def block_at(t: datetime) -> dict:
+    """The newest Bitcoin block at a moment in the past. One site can look that up. When it is down,
+    another one lists ten blocks at a time, and we walk to the right place."""
+    at = int(t.timestamp())
+    if not DOWN:            # after one failure, do not wait for it again
+        if b := get_json(f"https://mempool.space/api/v1/mining/blocks/timestamp/{at}"):
+            return {"height": b["height"], "hash": b["hash"], "mined": b["timestamp"][:19] + "Z"}
+        DOWN.append(True)
+    height = 980000 + (at - 1797180399) // 600
+    for _ in range(40):
+        height = height // 10 * 10 + 9          # whole tens, so that lookups close to each other share their pages
+        rows = [x for h in (height, height - 10) for x in get_json(f"https://blockstream.info/api/blocks/{h}") or []]
+        fits = [x for x in rows if x["timestamp"] <= at]
+        if not rows:
+            break
+        if fits and len(fits) < len(rows):
+            b = max(fits, key=lambda x: x["height"])
+            return {"height": b["height"], "hash": b["id"], "mined": iso(datetime.fromtimestamp(b["timestamp"], UTC))}
+        height += max((at - rows[0]["timestamp"]) // 600, 10) if fits else -max((rows[-1]["timestamp"] - at) // 600, 10)
+    raise SystemExit("No Bitcoin block explorer answers. Try again later.")
+
+
 def blocks() -> dict:
     """The Bitcoin block that was newest at each moment of the story. Saved, so the renders stay valid."""
     have = json.loads(BLOCKS.read_text(encoding="utf8")) if BLOCKS.exists() else {}
@@ -106,8 +131,7 @@ def blocks() -> dict:
             need.update({f: when(at) - timedelta(minutes=LIVE[f]) for f in fs if isinstance(f, str) and f in LIVE})
     for key, t in need.items():
         if key not in have:
-            b = get_json(f"https://mempool.space/api/v1/mining/blocks/timestamp/{int(t.timestamp())}")
-            have[key] = {"height": b["height"], "hash": b["hash"], "mined": b["timestamp"][:19] + "Z"}
+            have[key] = block_at(t)
     PHOTOS.mkdir(exist_ok=True)
     BLOCKS.write_text(json.dumps(have, indent=1), encoding="utf8")
     return have

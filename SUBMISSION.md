@@ -52,7 +52,7 @@ The model has no way to say that a claim is false. Claims about dates, durations
 |---|---|
 | A trace of one full run | [docs/trace.png](docs/trace.png) and [docs/sample-trace.jsonl](docs/sample-trace.jsonl). It also goes to the Future AGI dashboard once the keys are set |
 | Evals on a small test set, with scores | [evals/REPORT.md](evals/REPORT.md) |
-| One thing fixed because a trace or eval showed it was wrong | Nineteen of them, in [docs/WHAT_THE_EVALS_CHANGED.md](docs/WHAT_THE_EVALS_CHANGED.md) |
+| One thing fixed because a trace or eval showed it was wrong | Twenty-six of them, in [docs/WHAT_THE_EVALS_CHANGED.md](docs/WHAT_THE_EVALS_CHANGED.md) |
 
 ## Before you submit
 

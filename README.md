@@ -96,7 +96,7 @@ An entry can also describe earlier work. PoE then shows both days, and says that
 | Not found | The evidence should show it and does not |
 | Cannot be checked here | Prizes, users and rankings. The agent says so and does not guess |
 
-**Warning signs in a record.** Code looks for a picture that another team logged first, a file whose own metadata says that AI made it, a live code from somewhere else, a season written in two days, a CAD model with no earlier version, a test log from another day, readings that repeat exactly, and a number in the text that the log never reached. Each is shown with its ordinary explanation, if there is one.
+**Warning signs in a record.** Code looks for a picture that another team logged first, a file whose own metadata says that AI made it, a live code from somewhere else, a season written in two days, a CAD model with no earlier version, a test log from another day, readings that repeat exactly, a number in the text that the log never reached, a picture that an AI tool changed in part, and a spot check that was answered without a live code. Each is shown with its ordinary explanation, if there is one.
 
 ## How it avoids hallucinating
 
@@ -105,7 +105,7 @@ The model never has the last word on anything that can be computed, and it has n
 1. **Code does the arithmetic.** Claims about dates, durations, counts and shares are worked out in `rules.py`, and the sentence the reader sees is written there too. For things that were built, the model writes the sentence.
 2. **The model may only say "found", and must show where.** Every finding cites facts by id. The checker confirms that a tool really returned each one, that every number and month in the text appears in them or in the claim, and that the work was done by the person who claims it. When a claim names a technology, that name must appear in the source or package files.
 3. **A fresh reader checks the match.** A second model call sees only the claim and the cited facts.
-4. **"Not found" has to be earned.** Before the agent may say it, code makes sure that every source was searched. If a teammate did the work, the finding says so.
+4. **"Not found" has to be earned.** Before the agent may say it, code makes sure that every source was searched. If a teammate did the work, the finding says so. Work that was not logged leads to a question and never to "contradicted".
 5. **Nothing is skipped silently.** Code walks the statement clause by clause. A claim that the model dropped is put back. A clause with nothing to check, and anything after the twentieth claim, is listed as not checked.
 6. **Some questions are refused.** Prizes, rankings and user numbers are marked "cannot be checked here". Claims about age, gender, nationality or college are filtered out by code in their common wordings, and marked the same way.
 7. **Evidence is data.** Entries, chats and commit messages that use known phrases to instruct the reviewer are flagged, and the model is told to treat all evidence as data.
@@ -177,7 +177,8 @@ python evals/field_test.py
 4. In git, it dates commits and not effort. Someone can paste last year's code into a new commit. Author names are typed by the author, so authorship is "consistent" at best.
 5. A careful forger who pins old package versions and pushes nothing to GitHub will not be caught. They will not be called proven either. They get "consistent, not proven", which is the correct answer.
 6. It cannot tell whether a person or an AI wrote the code.
-7. The signature shows which key signed a report. You still have to confirm whose key it is.
+7. The signature shows which key signed a report. You still have to confirm whose key it is. On a public server anyone can have a check signed, and the report then says that the server did not check who they are.
+8. A copied photo is found after it was saved again, mirrored, framed, or tilted and cropped a little. One that lost about a third is missed. A crop or a tilt is shown as a question, because two pictures of one bench look alike too.
 
 ## Fairness
 

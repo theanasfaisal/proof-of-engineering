@@ -16,7 +16,7 @@ WORDS = {w: i for i, w in enumerate("zero one two three four five six seven eigh
 WORDS |= {"a": 1, "an": 1, "couple": 2, "single": 1, "thirty": 30, "forty": 40, "fifty": 50, "hundred": 100}
 MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 ACCUSING = re.compile(r"\b(fraud\w*|fak(e|ed|ing)|l(ie|ies|ied|ying|iars?)|cheat\w*|dishonest\w*|forg(ed|ery)|fabricat\w*|decei\w*)\b", re.I)
-UNIT_DAYS = {"hour": 1 / 24, "day": 1, "night": 1, "week": 7, "fortnight": 14, "month": 30.4, "year": 365, "weekend": 2}
+UNIT_DAYS = {"hour": 1 / 24, "day": 1, "night": 1, "week": 7, "fortnight": 14, "month": 30.4, "year": 365, "weekend": 2, "evening": 1, "afternoon": 1, "morning": 1}
 
 
 def numbers(text: str) -> set:
@@ -32,14 +32,14 @@ def months(text: str) -> set:
 
 
 def duration_days(text: str):
-    m = re.search(r"\b(\d+(?:\.\d+)?|" + "|".join(WORDS) + r")(?:[\s-]+(?:and a half|short|long|full|straight))?[\s-]+(hour|day|night|weekend|week|fortnight|month|year)s?\b", text.lower())
+    m = re.search(r"\b(\d+(?:\.\d+)?|" + "|".join(WORDS) + r")(?:[\s-]+(?:and a half|short|long|full|straight|of))?[\s-]+(hour|day|night|weekend|week|fortnight|month|year|evening|afternoon|morning)s?\b(?!\s*(?:before|after|later?|ago|early|earlier|ahead|old|behind)\b)", text.lower())
     if m:
         n = float(m[1]) if m[1][0].isdigit() else WORDS[m[1]]
         return n * UNIT_DAYS[m[2]]
     return 2.0 if re.search(r"\bweekend\b", text.lower()) else None
 
 
-def check_plan(claims: list, source: str, log: str = "") -> tuple[list, list]:
+def check_plan(claims: list, source: str, log: str = "", span=None) -> tuple[list, list]:
     """Every planned claim must be a real quotation. Its numbers and dates are then read from that
     quotation by claims.refine, never taken from the model."""
     from .claims import refine
@@ -54,7 +54,7 @@ def check_plan(claims: list, source: str, log: str = "") -> tuple[list, list]:
         c["quote"] = q
         good.append(c)
     # Quotations are real; now separate compounds and read every number and date in code.
-    return refine(good, source, log), problems
+    return refine(good, source, log, span), problems
 
 
 def _missing(text: str, allowed: str) -> tuple[set, set]:
@@ -177,6 +177,8 @@ def check_finding(f: dict, claim: dict, box) -> list:
     extra = numbers(text) - numbers(allowed)
     if extra:
         probs.append(f"Your explanation states {', '.join(sorted(extra))}, which is not in the facts you cited.")
+    if box.ctx.get("record") and claim["kind"] == "count" and claim.get("number") and str(int(claim["number"])) not in numbers(" ".join(x["text"] for x in cited)):
+        probs.append(f"The claim gives the number {claim['number']:g}, and no cited fact does.")
     if months(text) - months(allowed):
         probs.append("Your explanation names a month that is not in the facts you cited.")
     if ACCUSING.search(text) or ACCUSING.search(f.get("question", "")):
@@ -189,7 +191,9 @@ def check_finding(f: dict, claim: dict, box) -> list:
     elif claim.get("who") == "me" and box.ctx.get("candidate") and not any("the candidate" in x["text"] for x in code):
         probs.append("None of the cited code was written by the candidate, and the claim says they did it.")
     if box.ctx.get("record") and code:
-        from .rules import happened
+        from .rules import happened, others_part
+        if claim.get("who") == "me" and (part := others_part(claim["quote"], box.ctx)):
+            probs.append(f"No entry that names the candidate mentions {part!r}. Somebody else's entry does not show that the candidate did it.")
         if (names := named_in(claim["quote"])) and not any(n in x["text"] for x in code for n in names):
             probs.append(f"The claim says that {names[0]} did it, and no cited entry names them.")
         if swapped := swapped_date(text, code):

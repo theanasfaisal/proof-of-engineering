@@ -145,6 +145,16 @@ SECOND = {"type": "object", "additionalProperties": False, "required": ["answer"
     "why": {"type": "string"}, "answer": {"type": "string", "enum": ["yes", "partly", "no"]}}}
 
 
+def before(claim: dict) -> str:
+    """"Every one of them held 9 kN" says nothing without the sentence before it."""
+    return f'\n(The sentence before it, so that you know what it is about: "{claim["before"]}")' if claim.get("before") else ""
+
+
+def asked(claim: dict) -> str:
+    """What to search for: the claim, and the sentence that its "them" or "it" points to."""
+    return f"{claim['quote']} {claim.get('before') or ''}".strip()
+
+
 def intake(source: str, files: Path | None, emit, record: str | None = None) -> tuple[Ledger, dict]:
     """`source` is a repository, `record` the id of a build record. Either may be missing, not both."""
     if not source and not record:
@@ -189,16 +199,18 @@ def intake(source: str, files: Path | None, emit, record: str | None = None) -> 
 
 def plan(statement: str, red: Redactor, emit, check=True, ctx=None) -> tuple[list, list]:
     text, log, w = red.hide(statement, remember=True), ((ctx or {}).get("record") or {}).get("name", ""), words(ctx or {"repo": True})
+    when = [c["time"].date() for c in rules.steps(ctx)] if ctx else []
+    when = (min(when), max(when)) if when else None        # people write "in July" and mean the July of this project
     with span("plan", "CHAIN", text) as s:
         msgs = [{"role": "system", "content": w["say"](PLANNER)}, {"role": "user", "content": f'Statement:\n"""{text}"""'}]
         claims = llm.ask_json(msgs, PLAN_SCHEMA).get("claims", [])
-        good, problems = checker.check_plan(claims, text, log)
+        good, problems = checker.check_plan(claims, text, log, when)
         if problems and check:
             emit({"type": "reject", "claim": None, "problems": problems})
             with span("check plan", "GUARDRAIL", claims) as g:
                 g.out(problems)
             msgs += [{"role": "assistant", "content": json.dumps({"claims": claims})}, {"role": "user", "content": "Fix these problems and return all claims again:\n- " + "\n- ".join(problems)}]
-            again, _ = checker.check_plan(llm.ask_json(msgs, PLAN_SCHEMA).get("claims", []), text, log)
+            again, _ = checker.check_plan(llm.ask_json(msgs, PLAN_SCHEMA).get("claims", []), text, log, when)
             good = again if len(again) >= len(good) else good
         uniq = []
         for c in sorted(good, key=lambda c: len(c["quote"])):      # keep the most specific wording of each claim
@@ -207,7 +219,7 @@ def plan(statement: str, red: Redactor, emit, check=True, ctx=None) -> tuple[lis
                 uniq.append(c)
         # The model decides nothing about what may be left out. Code adds every claim it dropped, and
         # whatever holds no claim is reported as not checked.
-        dropped, unchecked = claim_rules.complete(text, uniq, log) if check else ([], [])
+        dropped, unchecked = claim_rules.complete(text, uniq, log, when) if check else ([], [])
         for c in dropped:
             c["quote_shown"] = red.show(c["quote"])
         s.set_attribute("poe.claims_added_by_code", len(dropped))
@@ -236,7 +248,7 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
 
         if claim["kind"] in ("external", "personal") and check:
             f = {"verdict": "out_of_scope", "explanation": rule["reason"], "citations": [], "written_by": "rules",
-                 "question": "Do you have a link to the official results or a certificate for this?" if claim["kind"] == "external" else ""}
+                 "question": "Do you have a link to the official results or a certificate for this?" if claim["kind"] == "external" and not claim.get("undone") else ""}
             return _done(n, claim, f, box, trail, rejected, emit, sp, None)
 
         if rule:        # arithmetic, so the model is not asked for the verdict or for the sentence
@@ -253,7 +265,7 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
             return _done(n, claim, f, box, trail, rejected, emit, sp, None)
 
         msgs = [{"role": "system", "content": w["say"](INVESTIGATOR)},
-                {"role": "user", "content": f'Claim: "{claim["reads"]}"\nKind: {claim["kind"]}. Topic: {claim.get("topic") or "none"}.'
+                {"role": "user", "content": f'Claim: "{claim["reads"]}"{before(claim)}\nKind: {claim["kind"]}. Topic: {claim.get("topic") or "none"}.'
                  + (" The claim is about the candidate personally." if claim["who"] == "me" else " The claim is about the whole team.")}]
         used = set()
         for _ in range(MAX_TOOL_ROUNDS):
@@ -275,7 +287,7 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
         # The query is the claim itself. The search ranks rare words first, so it needs no clever keyword.
         if check:
             for name in (*(["search_record"] if record else []), *(["search_commits", "search_code"] if ctx["repo"] else []), *(["search_files"] if led.kind("message", "cad", "telemetry") else [])):
-                use(name, {"query": claim["quote"]})
+                use(name, {"query": asked(claim)})
 
             # A claim that names PostgreSQL needs PostgreSQL in the evidence, not just something about storage.
             missing = []
@@ -287,21 +299,24 @@ def investigate(n: int, claim: dict, led, ctx, red, emit, check=True) -> dict:
             if missing:
                 f = absent(claim, box, "", missing)
                 return _done(n, claim, f, box, trail, rejected, emit, sp, None)
-            if record and (gap := rules.unmeasured(claim["quote"], ctx)):     # a value the record never mentions
+            if record and (gap := rules.unmeasured(claim["quote"], ctx, claim.get("before") or "")):     # a value the record never mentions
+                claim["number"] = claim.get("number") or gap.get("value")
                 if gap["working"]:
                     box.fact(gap["working"], gap["ids"], "code")
                 f = {"verdict": gap["verdict"], "explanation": gap["reason"], "citations": checker.sources(gap["reason"], box, kinds=("code",)) if gap["ids"] else [], "written_by": "rules",
                      "question": "How did you measure this, and where is the log of that test?" if gap["verdict"] == "not_found" else "Your log of this test reads lower than the text. Where does the higher value come from?"}
                 return _done(n, claim, f, box, trail, rejected, emit, sp, None)
+            for c in rules.measured(claim["quote"], ctx, claim.get("before") or "") if record else []:         # the value is there, so the reader must see where
+                box._entry(c)
 
-        shown = [x for _, x in tools.rank(list(box.facts.values()), claim["quote"], lambda x: x["text"])] if check else []
+        shown = [x for _, x in tools.rank(list(box.facts.values()), asked(claim), lambda x: x["text"])] if check else []
         shown += [x for x in box.facts.values() if x not in shown]
         shown = shown[:14]
         if record:          # in the order it happened, so that "after it failed" can be read off
             at = {i["id"]: i["time"] or "" for i in led.items}
             shown.sort(key=lambda x: min((at.get(e, "") for e in x["evidence"][:1]), default=""))
         facts = "\n".join(f"[{x['id']}] {x['text']}" for x in shown) or "(no tool found anything)"
-        ask = [{"role": "system", "content": w["say"](INVESTIGATOR)}, {"role": "user", "content": w["say"](WRITE).format(quote=claim["reads"], facts=facts, guide=GUIDE if check else w["say"](RAW_GUIDE))}]
+        ask = [{"role": "system", "content": w["say"](INVESTIGATOR)}, {"role": "user", "content": w["say"](WRITE).format(quote=claim["reads"], facts=facts + before(claim), guide=GUIDE if check else w["say"](RAW_GUIDE))}]
         f = {}
         for attempt in range(1 + (MAX_REWRITES if check else 0)):
             f = llm.ask_json(ask, FINDING_SCHEMA if check else RAW_SCHEMA)
@@ -353,11 +368,13 @@ def absent(claim, box, question, missing=()) -> dict:
     """The model says it is not there, or could not support a finding. Code decides what may be said about
     that, because a wrong "this does not exist" is as unfair to a person as a wrong accusation."""
     w = words(box.ctx)
-    best = tools.rank([x for x in box.facts.values() if x["kind"] in ("code", "file")], claim["quote"], lambda x: x["text"])
+    best = tools.rank([x for x in box.facts.values() if x["kind"] in ("code", "file")], asked(claim), lambda x: x["text"])
     code = {x["id"]: x for _, x in best}
     personal = claim["who"] == "me" and box.ctx.get("candidate")
     person = "the candidate" if personal else next(iter(checker.named_in(claim["quote"])), None) if box.ctx.get("record") else None
     own = {k: x for k, x in code.items() if not person or person in x["text"]}
+    if personal and box.ctx.get("record") and rules.others_part(claim["quote"], box.ctx):
+        own = {}
     out = {"verdict": "not_found", "citations": [], "written_by": "rules",
            "question": checker.check_question(question, claim["quote"]) or w["show"]}
     if missing:
@@ -365,7 +382,7 @@ def absent(claim, box, question, missing=()) -> dict:
         said = " It comes up only in a commit title." if told else ""
         where = "the code or the package files" if not box.ctx.get("record") else "the build record" if not box.ctx["repo"] else "the build record, the code or the package files"
         return {**out, "citations": list(told)[:2], "explanation": f"Nothing in {where} mentions {' or '.join(missing)}.{said}", "question": f"Where does {missing[0]} come in? Could you show me that part?"}
-    if own and box.ctx.get("record") and (f := quoted(claim, own, box)):
+    if own and box.ctx.get("record") and (f := valued(claim, own, box) or quoted(claim, own, box)):
         return {**out, **f}
     if own and box.ctx.get("record") and (lost := rules.unsaid(claim["quote"], list(own.values()), box.ctx)):
         ids = [k for k in own][:2]
@@ -385,6 +402,16 @@ def absent(claim, box, question, missing=()) -> dict:
     return {**out, "explanation": "The agent searched the code, commit titles and supplied files, and found nothing that shows this." if not box.ctx.get("record") else f"The agent searched the {w['place']} and found nothing that shows this."}
 
 
+def valued(claim, own, box) -> dict | None:
+    """The claim states a measured value, and an entry about the same thing holds it. If a second reader
+    agrees, the reader gets that entry word for word."""
+    for c in rules.measured(claim["quote"], box.ctx, claim.get("before") or ""):
+        k = next((k for k, x in own.items() if x["kind"] == "code" and x["evidence"][:1] == [c["id"]]), None)
+        if k and rules.happened(c, claim["quote"]) and not second_look(claim, [box.facts[k]], box, strict=True):
+            return {"verdict": "consistent", "citations": [k], "explanation": rules.said(c, f"{claim['quote']} {claim.get('before') or ''}")}
+    return None
+
+
 def quoted(claim, own, box) -> dict | None:
     """When the model could not word a finding, the entry can speak for itself: if one entry uses every
     word of the claim, and a second reader agrees, the reader gets that entry word for word."""
@@ -401,9 +428,12 @@ def quoted(claim, own, box) -> dict | None:
 def second_look(claim, cited, box, strict=False) -> list:
     """A fresh call that sees the claim and the cited facts, not the finding or the reasoning behind it.
     strict: a plain yes is needed, for when the first reader was not convinced."""
+    ids = {e for x in cited for e in x["evidence"]}
+    fits = box.ctx.get("record") and claim_rules.measures(claim["quote"]) and any(c["id"] in ids for c in rules.measured(claim["quote"], box.ctx, claim.get("before") or ""))
+    hint = "\n\nThe numbers were compared already, and they agree with the claim. Judge only whether the facts are about the same thing." if fits else ""        # a small model is poor at "more than"
     with span("second look", "GUARDRAIL", claim["quote"]) as s:
         r = llm.ask_json([{"role": "system", "content": words(box.ctx)["second"]},
-                          {"role": "user", "content": f'Claim: "{claim["reads"]}"\n\nFacts:\n' + "\n".join("- " + x["text"] for x in cited)}], SECOND)
+                          {"role": "user", "content": f'Claim: "{claim["reads"]}"{before(claim)}\n\nFacts:\n' + "\n".join("- " + x["text"] for x in cited) + hint}], SECOND)
         s.out(r)
     if r.get("answer") == "no" or (strict and r.get("answer") != "yes"):
         return ["A second reader who saw only your cited facts did not agree that they show this. Cite better facts, or use 'not_found'."]
@@ -425,13 +455,16 @@ def _done(n, claim, f, box, trail, rejected, emit, sp, score):
 
 
 def audit(source: str, statement: str, candidate: str | None = None, files: Path | None = None, emit=lambda e: None, check=True, prepared=None, record: str | None = None) -> dict:
-    """Run everything. `candidate` is an author key such as 'Author A'."""
+    """Run everything. `candidate` is the person who speaks: a name, or the label the agent uses, such as 'Author A'."""
     with span("audit", "AGENT", {"source": Path(source).name if source and not source.startswith("http") else source, **({"record": record} if record else {}), "statement_length": len(statement)}) as s:
         trace = current_trace_id()
         emit({"type": "stage", "stage": "intake"})
         led, ctx = prepared or intake(source, files, emit, record)
         people = list(ctx["people"])
-        ctx["candidate"] = candidate if candidate in people else (people[0] if len(people) == 1 else None)
+        who = next((k for k, (name, _) in ctx["people"].items() if candidate and candidate.strip().lower() in (k.lower(), name.strip().lower())), None)
+        if candidate and not who:       # to go on would check "I did this" as if nobody had said it
+            raise ValueError(f"{candidate} is not named in this evidence. Choose one of: {', '.join(n for n, _ in ctx['people'].values())}.")
+        ctx["candidate"] = who or (people[0] if len(people) == 1 else None)
         red = Redactor(ctx["people"])
         emit({"type": "evidence", "overview": overview(led, ctx)})
         emit({"type": "stage", "stage": "plan"})

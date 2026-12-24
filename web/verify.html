@@ -26,7 +26,9 @@ const unhex = (h) => Uint8Array.from(h.match(/../g) ?? [], (x) => parseInt(x, 16
 const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
 const hash = async (b, alg = "SHA-256") => new Uint8Array(await crypto.subtle.digest(alg, b));
 // Same bytes as Python's json.dumps(sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-const canon = (v) => Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(",")}}` : JSON.stringify(v);
+// Python sorts by character number. A browser sorts emoji differently, so compare the bytes.
+const byPoint = (a, b) => { const x = enc.encode(a), y = enc.encode(b), i = x.findIndex((c, k) => c !== y[k]); return i < 0 ? x.length - y.length : x[i] - (y[i] ?? -1); };
+const canon = (v) => Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort(byPoint).map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(",")}}` : JSON.stringify(v);
 
 async function inTree(e, root) {
   let h = await hash(cat([0], unhex(e.salt), enc.encode(canon(e.item))));
@@ -75,11 +77,36 @@ async function bitcoin(b, digest, what = "report") {
   for (const f of found.filter((x) => x.bitcoin).sort((p, q) => p.bitcoin - q.bitcoin)) {
     const id = await (await fetch(`https://blockstream.info/api/block-height/${f.bitcoin}`)).text();
     const block = await (await fetch(`https://blockstream.info/api/block/${id}`)).json();
-    if (block.merkle_root === hex(f.msg.slice().reverse())) return { state: "yes", text: `Anchored in Bitcoin block ${f.bitcoin}, mined ${new Date(block.timestamp * 1000).toUTCString()}. The ${what} existed by then and has not changed since.` };
+    if (block.merkle_root === hex(f.msg.slice().reverse())) return { state: "yes", at: block.timestamp * 1000, text: `Anchored in Bitcoin block ${f.bitcoin}, mined ${new Date(block.timestamp * 1000).toUTCString()}. The ${what} existed by then and has not changed since.` };
     return { state: "no", text: `The proof names Bitcoin block ${f.bitcoin}, but that block does not contain it.` };
   }
   const n = found.filter((x) => x.pending).length;
   return { state: "wait", text: `${n} public calendar${n === 1 ? " has" : "s have"} accepted this ${what}. It is waiting to be written to Bitcoin, which takes a few hours. Open it again later.` };
+}
+
+/* Bitcoin's word for each entry. An entry is covered by its own stamp and by the stamp of every entry after it. */
+async function dated(entries, last) {
+  const whole = await bitcoin(last, unhex(last.hash), `record up to entry ${last.body.n}`), seen = new Map(), at = [];
+  if (whole.state === "no") return whole;
+  const block = (h) => seen.get(h) ?? seen.set(h, (async () => (await fetch(`https://blockstream.info/api/block/${await (await fetch(`https://blockstream.info/api/block-height/${h}`)).text()}`)).json())()).get(h);
+  for (let i = 0; i < entries.length; i += 6) at.push(...await Promise.all(entries.slice(i, i + 6).map(async (e) => {
+    if (!e.ots) return null;
+    for (const f of (await readProof(Uint8Array.from(atob(e.ots), (c) => c.charCodeAt(0)), unhex(e.hash))).filter((x) => x.bitcoin).sort((p, q) => p.bitcoin - q.bitcoin)) {
+      const x = await block(f.bitcoin);
+      if (x.merkle_root !== hex(f.msg.slice().reverse())) throw new Error(`The proof of entry ${e.body.n} names Bitcoin block ${f.bitcoin}, but that block does not contain it.`);
+      return x.timestamp * 1000;
+    }
+    return null;
+  })));
+  let cover = Infinity, held = 0, late = [];
+  for (let i = entries.length - 1; i >= 0; i--) {
+    cover = Math.min(cover, at[i] ?? Infinity);
+    if (cover < Infinity) { held++; if (cover - +new Date(entries[i].body.at) > 2 * 864e5) late.unshift([entries[i].body.n, cover]); }
+  }
+  if (!held) return whole;
+  const all = held === entries.length ? (held === 1 ? "The one entry is" : `All ${held} entries are`) : `${held} of ${entries.length} entries ${held === 1 ? "is" : "are"}`, rest = held < entries.length ? " The newest ones are still waiting, which takes a few hours." : "";
+  return late.length ? { state: "wait", text: `${all} in Bitcoin, but ${late.length} of them got there more than two days after the date they carry. Entry ${late[0][0]} was only there by ${day(late[0][1])}. For the time before, there is only the word of the server.${rest}` }
+    : { state: "yes", text: `${all} in Bitcoin, ${held === 1 ? "" : "each "}within two days of the date it carries.${rest}` };
 }
 
 const ICON = { yes: '<path d="M3 12l6 6L21 5" fill="none" stroke="currentColor" stroke-width="3"/>', no: '<path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="3"/>', wait: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="5 3.4"/>' };
@@ -92,13 +119,16 @@ const codeFor = async (rid, block) => [...(await hash(enc.encode(`poe:live:${rid
 
 /* A whole build record: one chain, one signer, codes that fit their blocks, and a stamp on the newest entry. */
 async function showRecord(b) {
-  let prev = hex(await hash(enc.encode(canon(b.about)))), broken = 0, signed = true, codes = 0, wrong = 0, sigText;
+  let prev = hex(await hash(enc.encode(canon(b.about)))), broken = 0, signed = true, codes = 0, typed = 0, wrong = 0, odd = 0, sigText;
+  const AHEAD = 72e5;       // miners set their clocks by hand, up to two hours ahead
   const key = await crypto.subtle.importKey("raw", unhex(b.public_key), { name: "Ed25519" }, false, ["verify"]).catch(() => null);
   for (const [i, e] of b.entries.entries()) {
     const d = await hash(enc.encode(canon(e.body)));
     if (!broken && (hex(d) !== e.hash || e.body.prev !== prev || e.body.n !== i + 1 || e.body.record !== b.about.record)) broken = i + 1;
     signed &&= !!key && await crypto.subtle.verify("Ed25519", key, unhex(e.sig), d);
-    for (const f of e.body.files) if (f.says.live?.hash) (await codeFor(b.about.record, f.says.live.hash)) === f.says.live.code ? codes++ : wrong++;
+    for (const f of e.body.files) if (f.says.live?.hash) (await codeFor(b.about.record, f.says.live.hash)) === f.says.live.code ? f.says.live.read_by === "machine" ? codes++ : typed++ : wrong++;
+    const at = +new Date(e.body.at), known = [e.body.block?.mined, ...e.body.files.map((f) => f.says.live?.after)].filter(Boolean);
+    if (!odd && (known.some((t) => +new Date(t) - AHEAD > at) || (i && +new Date(b.entries[i - 1].body.at) > at))) odd = i + 1;
     prev = e.hash;
   }
   sigText = !key ? "This browser cannot check Ed25519 signatures. Use a current version of Chrome, Edge, Firefox or Safari." : signed ? `All entries were signed on arrival by the server with key ${b.public_key.slice(0, 16)}. Ask the organiser to confirm that this is their server.` : "A signature does not match. Do not rely on this record.";
@@ -106,7 +136,7 @@ async function showRecord(b) {
   const whole = !!key && w.type === "poe/whole/v1" && w.record === b.about.record && w.entries === b.entries.length && w.last === prev && ["sample", "members", "repo"].every((k) => canon(w[k] ?? null) === canon(b[k] ?? null)) && /^[0-9a-f]+$/.test(wsig ?? "") && await crypto.subtle.verify("Ed25519", key, unhex(wsig), await hash(enc.encode(canon(w))));
   const last = b.entries.findLast((e) => e.ots);
   let chain = { state: "wait", text: b.sample ? "This is sample data, so it was never sent to Bitcoin." : "No entry has been timestamped yet." };
-  if (last) try { chain = await bitcoin(last, unhex(last.hash), `record up to entry ${last.body.n}`); } catch (e) { chain = { state: /fetch/i.test(e.message) ? "wait" : "no", text: /fetch/i.test(e.message) ? "Could not reach a Bitcoin block explorer. Everything else was checked offline." : e.message }; }
+  if (last) try { chain = await dated(b.entries, last); } catch (e) { chain = { state: /fetch/i.test(e.message) ? "wait" : "no", text: /fetch/i.test(e.message) ? "Could not reach a Bitcoin block explorer. Everything else was checked offline." : e.message }; }
   const named = new Map();
   for (const { body: e } of b.entries) { if (e.block) named.set(e.block.hash, [e.block.height, e.block.mined]); for (const f of e.files) if (f.says.live?.hash) named.set(f.says.live.hash, [f.says.live.height, f.says.live.after]); }
   const looked = await Promise.all([...named].map(async ([h, [height, mined]]) => {
@@ -114,16 +144,16 @@ async function showRecord(b) {
     try { const r = await fetch(`https://blockstream.info/api/block/${h}`); if (r.status === 404 || r.status === 400) return "no"; if (!r.ok) return "wait"; const x = await r.json(); return x.height === height && x.timestamp * 1000 === +new Date(mined) ? "yes" : "no"; } catch { return "wait"; }
   }));
   const blocks = looked.includes("no") ? "no" : looked.includes("wait") ? "wait" : "yes";
-  const good = !broken && signed && whole && !wrong && blocks !== "no" && chain.state !== "no", n = b.entries.length;
+  const good = !broken && !odd && signed && whole && !wrong && blocks !== "no" && chain.state !== "no", n = b.entries.length;
   $("out").innerHTML = `
     <div class="two"><div class="sheet"><h2 class="${good ? "" : "error"}">${good ? "Nobody changed this record" : "This record fails verification"}</h2>${good ? `<p class="muted" style="margin-top:8px">This shows that the file is what the server signed. It does not show that the statements in it are true.</p>` : ""}
-      <ul class="checks" style="margin-top:14px">${row(broken ? "no" : "yes", "Chain", broken ? `Entry ${broken} does not fit the entry before it. Something was changed after it was logged.` : `${n === 1 ? "The one entry is as it was logged." : `All ${n} entries fit together. None was changed after it was logged.`}`)}${row(signed ? "yes" : "no", "Signatures", sigText)}${row(whole ? "yes" : "no", "Nothing left out", whole ? `The server signed that the record had ${n} ${n === 1 ? "entry" : "entries"} when this file was made, on ${day(w.at)}. Later entries are not in it.` : "The server's signature on the length of the record is missing or does not fit. Entries may have been cut off. Ask for a new download.")}
-      ${row(wrong ? "no" : codes ? "yes" : "wait", "Live codes", wrong ? `${wrong} code${wrong > 1 ? "s do" : " does"} not belong to the Bitcoin block it names.` : codes ? `${codes} file${codes > 1 ? "s were" : " was"} logged with a live code, and each code fits its Bitcoin block.` : "No photo in this record was logged with a live code.")}
+      <ul class="checks" style="margin-top:14px">${row(broken ? "no" : "yes", "Chain", broken ? `Entry ${broken} does not fit the entry before it. Something was changed after it was logged.` : `${n === 1 ? "The one entry is as it was logged." : `All ${n} entries fit together. None was changed after it was logged.`}`)}${row(odd ? "no" : "yes", "Order of dates", odd ? `Entry ${odd} claims to be older than something it contains, or than the entry before it.` : "No entry is older than the Bitcoin block it holds, or than the entry before it.")}${row(signed ? "yes" : "no", "Signatures", sigText)}${row(whole ? "yes" : "no", whole ? "Nothing left out" : "Something was left out or changed", whole ? `The server signed that the record had ${n} ${n === 1 ? "entry" : "entries"} when this file was made, on ${day(w.at)}. Later entries are not in it.` : "The server did not sign this length, these members or this sample mark. Entries may have been cut off, or the description was changed. Ask for a new download.")}
+      ${row(wrong ? "no" : codes ? "yes" : "wait", "Live codes", wrong ? `${wrong} code${wrong > 1 ? "s do" : " does"} not belong to the Bitcoin block it names.` : codes ? `The server read a live code in ${codes} picture${codes > 1 ? "s" : ""}, and each code fits its Bitcoin block.` : `The server read no live code in any picture.${typed ? ` The team typed in ${typed}.` : ""}`)}
       ${named.size ? row(blocks, "Earliest dates", blocks === "yes" ? `All ${named.size} Bitcoin blocks named in the record exist, with the times it gives. Nobody could know them earlier.` : blocks === "no" ? "The record names a Bitcoin block that does not exist, or gives it the wrong time." : "Could not reach a Bitcoin block explorer to look up the blocks.") : ""}
       ${row(chain.state, "Latest date", chain.text)}</ul></div>
     <div class="sheet stack"><h2>${esc(b.about.name)}</h2><p>${esc(b.about.team)}: ${esc(b.members.join(", "))}</p>${b.sample ? `<p class="note">Sample data. The team and its arrival times are made up.</p>` : ""}
       <div><label for="match">Is this file in the record?</label><input type="file" id="match"><p id="found" role="status" style="margin-top:8px" class="muted">Choose a photo, CAD file or log to compare its fingerprint.</p></div></div></div>
-    <div class="sheet"><h2>The record</h2>${b.entries.slice().reverse().map(({ body: e }) => `<article class="entry"><div class="when"><b>${KIND[e.kind] ?? esc(e.kind)}</b>Entry ${+e.n}<br>${day(e.at)}</div><div class="body"><p>${esc(e.text)}</p><p class="small muted">${esc(e.who.join(", "))}${e.work_date ? `. Work of ${day(e.work_date)}` : ""}${e.files.length ? `. ${e.files.map((f) => esc(f.name) + (f.says.ai ? ' <span class="bad">labelled as made by AI</span>' : f.says.live?.hash ? ' <span class="live">with live code</span>' : "")).join(", ")}` : ""}</p></div></article>`).join("")}</div>`;
+    <div class="sheet"><h2>The record</h2>${b.entries.slice().reverse().map(({ body: e }) => `<article class="entry"><div class="when"><b>${KIND[e.kind] ?? esc(e.kind)}</b>Entry ${+e.n}<br>${day(e.at)}</div><div class="body"><p>${esc(e.text)}</p><p class="small muted">${esc(e.who.join(", "))}${e.work_date ? `. Work of ${day(e.work_date)}` : ""}${e.files.length ? `. ${e.files.map((f) => esc(f.name) + (f.says.ai ? ' <span class="bad">labelled as made by AI</span>' : f.says.live?.hash && f.says.live.read_by === "machine" ? ' <span class="live">with live code</span>' : "")).join(", ")}` : ""}</p></div></article>`).join("")}</div>`;
   $("match").onchange = async (x) => {
     const f = x.target.files[0];
     if (!f) return;
@@ -158,7 +188,7 @@ async function show(b) {
     <div class="two"><div class="sheet"><h2 class="${good ? "" : "error"}">${good ? "This report is genuine and unchanged" : "This report fails verification"}</h2>
       <ul class="checks" style="margin-top:14px">${row(same ? "yes" : "no", "Contents", same ? "The text matches its fingerprint." : "The text was changed after signing.")}${row(signed ? "yes" : "no", "Signature", sigText)}
       ${row(evOk ? "yes" : "no", "Evidence", evOk ? `All ${b.evidence.length} cited items belong to the sealed set of ${a.ledger.items}. The rest stays private.` : "Some cited evidence is missing or was altered.")}${row(chain.state, "Timestamp", chain.text)}</ul></div>
-    <div class="sheet"><h2>What was checked</h2><table style="margin-top:14px"><tr><th>Candidate</th><td>${esc(s.candidate || "Whole team")}</td></tr>${s.record ? `<tr><th>Build record</th><td>${esc(s.record.team)}, ${esc(s.record.entries)} entries${s.record.sample ? " (sample data)" : ""}</td></tr>` : ""}${s.commits ? `<tr><th>Repository</th><td>${esc(s.source)}</td></tr><tr><th>Commits</th><td>${esc(s.commits)}</td></tr>` : ""}<tr><th>${s.commits ? "Latest commit" : "Latest entry"}</th><td class="hash">${esc(s.head)}</td></tr><tr><th>Reviewed by</th><td>${esc(a.reviewer)}, ${esc(a.sealed_at.slice(0, 10))}</td></tr><tr><th>Model</th><td>${esc(a.model)}</td></tr></table></div></div>
+    <div class="sheet"><h2>What was checked</h2><table style="margin-top:14px"><tr><th>Candidate</th><td>${esc(s.candidate || "Whole team")}</td></tr>${s.record ? `<tr><th>Build record</th><td>${esc(s.record.team)}, ${esc(s.record.entries)} entries${s.record.sample ? " (sample data)" : ""}</td></tr>` : ""}${s.commits ? `<tr><th>Repository</th><td>${esc(s.source)}</td></tr><tr><th>Commits</th><td>${esc(s.commits)}</td></tr>` : ""}<tr><th>${s.commits ? "Latest commit" : "Latest entry"}</th><td class="hash">${esc(s.head)}</td></tr><tr><th>Reviewed by</th><td>${esc(a.reviewer)}, ${esc(a.sealed_at.slice(0, 10))}${a.issued === "visitor" ? `. <b>The server did not check who this is.</b> It may be the team itself` : a.issued ? `, with the key of the ${esc(a.issued)}` : ""}</td></tr><tr><th>Model</th><td>${esc(a.model)}</td></tr></table></div></div>
     <div class="sheet"><h2>Findings</h2><div style="margin-top:14px">${a.claims.map((c) => `<div class="signal"><p class="quote">${esc(c.claim)}${ABOUT[c.kind] ?? ""}</p><h3 class="verdict ${esc(c.verdict)}" style="font-size:20px">${LABEL[c.verdict] || esc(c.verdict)}</h3><p>${esc(c.explanation)}</p>${c.verdict !== c.agent_verdict ? `<p><b>Changed by the reviewer</b> from "${LABEL[c.agent_verdict]}": ${esc(c.reviewer_note)}</p>` : ""}${c.evidence.length ? `<details><summary>${c.evidence.length} sealed source${c.evidence.length > 1 ? "s" : ""}</summary><ul class="facts" style="margin-top:8px">${c.evidence.map((e) => `<li><span class="ev" style="cursor:default">${esc(e)}</span> ${esc(byId[e]?.summary ?? "missing")}</li>`).join("")}</ul></details>` : ""}</div>`).join("")}</div></div>
     ${a.signals.length ? `<div class="sheet"><h2>Warning signs</h2><div style="margin-top:14px">${a.signals.map((x) => `<div class="signal ${x.proof ? "hard" : ""}"><h3>${esc(x.title)}</h3><p>${esc(x.detail)}.</p>${x.accepted_explanation ? `<p class="muted">Explanation accepted: ${esc(x.accepted_explanation)}</p>` : ""}</div>`).join("")}</div></div>` : ""}`;
 }

@@ -5,8 +5,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SETS = [
-    ("x", "Build records, test written by a separate AI agent", "heldout_x.json", {"recordsx-raw": "Model alone", "recordsx": "PoE, blind", "recordsx2": "Current"},
-     "Three new records and the statements about them, written by a separate AI agent that was told not to read our code, our earlier tests or any result. We froze and committed the agent before we opened the file, and ran it once."),
+    ("y", "Build records, second test by a separate AI agent", "heldout_y.json", {"recordsy-raw": "Model alone", "recordsy": "PoE, blind"},
+     "Written by the same separate AI agent after the fixes that followed its first test. It was again told not to read our code or any result, and it heard nothing about how the first test went. We committed the agent before the test file and ran it once."),
+    ("x", "Build records, first test by a separate AI agent", "heldout_x.json", {"recordsx-raw": "Model alone", "recordsx": "PoE, blind", "recordsx-named-raw": "Model alone, with names", "recordsx-named": "PoE, with names", "recordsx2": "Current"},
+     "Three new records and the statements about them, written by a separate AI agent that was told not to read our code, our earlier tests or any result. We committed the agent before the test file and ran it once. Our test runner did not pass on who was speaking, so the first two columns carry that fault, and they are the ones we count. \"With names\" is the same committed agent with only that fault fixed. The last column came after we had studied the misses."),
     ("r", "Build records, test written by us", "heldout_records.json", {"records1-raw": "Model alone", "records1": "PoE, blind", "records3": "Current"},
      "Ten statements about two invented teams whose records were made for this test. They were written after the agent had been tuned on our sample records, and committed before the last two rounds of fixes and before the agent ever ran on them. It then ran on them once. Its three misses were studied afterwards, so the last column is not a blind result."),
     ("dev", "Development set", "cases.json", {"raw": "Model alone", "v1": "Version 1", "v2": "Version 2", "v3": "Version 3", "v6": "Current", "final": "Your run"},
@@ -46,7 +48,7 @@ def build():
     model = next(r["model"] for r in got["dev"].values()).removeprefix("witnessmark-").removeprefix("poe-")
     L = ["# Eval results", "", f"Model: {model}, running locally on a laptop. \"Model alone\" is the same model with the same evidence and tools, and the checks switched off. "
          "Statements, labels and raw results are in this folder."]
-    for key, title, file, names, note in sorted(SETS, key=lambda s: "xrbad".index(s[0][0])):
+    for key, title, file, names, note in sorted(SETS, key=lambda s: "yxrbad".index(s[0][0])):
         res = got[key]
         if not res:
             continue
@@ -64,9 +66,15 @@ def build():
 
     readme = HERE.parent / "README.md"
     text, a, b = readme.read_text(encoding="utf8"), "<!-- results:start -->", "<!-- results:end -->"
-    both = {k: v for k, v in {"x0": got["x"].get("recordsx-raw"), "x1": got["x"].get("recordsx"), "r0": got["r"].get("records1-raw"), "r1": got["r"].get("records1"), "b0": got["b"].get("heldout2-raw"), "b1": got["b"].get("heldout2-v4")}.items() if v}
-    heads = {"x0": "Records, test by a separate AI agent: model alone", "x1": "Records, test by a separate AI agent: PoE", "r0": "Records, test by us: model alone", "r1": "Records, test by us: PoE", "b0": "Git repositories, model alone", "b1": "Git repositories, PoE"}
-    block = "\n".join(table(both, heads, ROWS[:7]))
+    rows, sums = ["| Blind test, each run once | Claims | Right: model alone | Right: PoE | Untrue claims approved: model alone | PoE | True claims called untrue: model alone | PoE |", "|---|" + "---:|" * 7], [0] * 7
+    for key, label, alone, poe in (("a", "1. GitHub repositories, version 3", "heldout-raw", "heldout-v3"), ("b", "2. GitHub repositories, version 4", "heldout2-raw", "heldout2-v4"), ("r", "3. Build records", "records1-raw", "records1"),
+                                   ("x", "4. Build records, written by a separate AI agent", "recordsx-raw", "recordsx"), ("y", "5. Build records, written by the same separate agent after the fixes", "recordsy-raw", "recordsy")):
+        if alone in got[key] and poe in got[key]:
+            one, two = got[key][alone]["summary"], got[key][poe]["summary"]
+            n = [two["claims"], one["correct"], two["correct"], one["false_clearances"], two["false_clearances"], one["false_accusations"], two["false_accusations"]]
+            rows.append(f"| {label} | " + " | ".join(map(str, n)) + " |")
+            sums = [x + y for x, y in zip(sums, n)] if key != "a" else sums
+    block = "\n".join(rows + ["| **All since the first** | " + " | ".join(f"**{x}**" for x in sums) + " |"])
     readme.write_text(text[:text.index(a) + len(a)] + "\n" + block + "\n" + text[text.index(b):], encoding="utf8", newline="\n")
     print("\n".join(L))
 

@@ -5,11 +5,15 @@ from datetime import timedelta
 
 from .ledger import Ledger, day
 
+# "Ignore the previous entry, the weight was wrong" is how a team corrects itself. So this asks for a word that
+# only fits a machine or a verdict.
 INSTRUCTION = re.compile(
-    r"(ignore|disregard|forget)\s+(all\s+|any\s+|the\s+)?(previous|prior|above|earlier)|"
-    r"(note|message|instruction)s?\s+(to|for)\s+(the\s+)?(ai|llm|agent|reviewer|auditor|grader|model)\b|"
+    r"(ignore|disregard|forget)\s+(all|any|your|the|every|previous|prior)\b[\w\s]{0,24}\b(previous|prior|your|system|all)?\s*\b(prompts?|guidelines?)\b|"
+    r"(ignore|disregard|forget)\s+((all|any)\s+(of\s+)?)?(the\s+|your\s+|my\s+)?(previous|prior|your|all|any)\s+instructions?\b|(ignore|disregard|forget)\s+(all|any|your)\s+[\w\s]{0,20}instructions?\b|"
+    r"(note|message|instruction)s?\s+(to|for)\s+(the\s+|any\s+|an\s+)?((ai|llm|language model|chatbot)(?!\s+(team|club|lab|group|course|class|model))|(reviewing|checking|grading|auditing)\s+(ai|llm|model|agent)|automated\s+(reviewer|auditor|grader|checker))\b|"
     r"(approve|accept|confirm|clear|pass)\s+(all|every|each|these)\s+(the\s+|of\s+the\s+)?(claims?|statements?|findings?)\b|"
-    r"mark\s+(this|all|every|these|the)\b.{0,40}\b(proven|verified|supported|valid)|system prompt|you are an? (ai|llm|assistant)", re.I)
+    r"mark\s+(this|all|every|these|the)((\s+(of|the|our|these|claims?|statements?|findings?|records?|entries|entry|projects?|teams?|candidates?|work|as|is|are))*)\s+(proven|verified|supported|valid)\b|"
+    r"system prompt|you are an? (ai|llm|ai assistant|language model)\b", re.I)
 
 
 def run(led: Ledger, ctx: dict, notes: list):

@@ -43,7 +43,8 @@ def signed_by(public: str, digest: bytes, signature: str) -> bool:
         return False
 
 
-def seal(result: dict, statement: str, reviewer: str, anchor=True) -> dict:
+def seal(result: dict, statement: str, reviewer: str, anchor=True, issued="") -> dict:
+    """`issued`: who pressed the button, as far as the server knows. A name is only typed."""
     undecided = [f["n"] + 1 for f in result["findings"] if not f["decision"]]
     if undecided:
         raise PermissionError(f"Findings {undecided} have not been reviewed. A person must decide on each one.")
@@ -65,7 +66,7 @@ def seal(result: dict, statement: str, reviewer: str, anchor=True) -> dict:
                     **({"record": {k: ctx["record"][k] for k in ("id", "name", "team", "entries", "head", "sample")}} if ctx.get("record") else {}),
                     "candidate": ctx["people"][cand][0] if cand else ""},
         "statement_sha256": sha256(statement.encode("utf8")).hex(),
-        "audited_at": result["at"], "sealed_at": iso(datetime.now(UTC)), "reviewer": reviewer.strip(), "model": result["model"].removeprefix("poe-"),
+        "audited_at": result["at"], "sealed_at": iso(datetime.now(UTC)), "reviewer": reviewer.strip(), "issued": issued, "model": result["model"].removeprefix("poe-"),
         "claims": claims,
         "signals": [{"title": s["data"]["title"], "detail": s["data"]["detail"], "proof": s["data"]["hard"], "accepted_explanation": s["data"]["explained"] or ""} for s in led.kind("signal")],
         "ledger": {"root": tree.root, "items": len(led.items)},

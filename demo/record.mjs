@@ -208,8 +208,8 @@ try {
   // Does it work?
   await go("/evals.html");
   await until("document.querySelector('h1')");
-  const [now, alone] = await js("const { runs } = await (await fetch('/api/evals')).json(); const add = (a, b, k) => runs[a].summary[k] + runs[b].summary[k]; return [['records1', 'heldout2-v4'], ['records1-raw', 'heldout2-raw']].map(([a, b]) => ({ correct: add(a, b, 'correct'), claims: add(a, b, 'claims'), passed: add(a, b, 'false_clearances') }))");
-  await say(`Two blind tests, ${now.claims} claims. The model alone got ${alone.correct} right and approved ${alone.passed} untrue ones. PoE got ${now.correct}, and approved ${now.passed || "none"}.`, 7500);
+  const [now, alone] = await js("const { runs } = await (await fetch('/api/evals')).json(); const add = (names, k) => names.reduce((t, n) => t + runs[n].summary[k], 0); return [['records1', 'heldout2-v4', 'recordsx', 'recordsy'], ['records1-raw', 'heldout2-raw', 'recordsx-raw', 'recordsy-raw']].map((l) => ({ correct: add(l, 'correct'), claims: add(l, 'claims'), passed: add(l, 'false_clearances') }))");
+  await say(`Four blind tests, ${now.claims} claims. The model alone got ${alone.correct} right and approved ${alone.passed} untrue ones. PoE got ${now.correct} right and approved ${now.passed || "none"}.`, 7500);
   await shot("evals");
   await go("/");
   await say("AI can fake any photo. It cannot fake the past. Proof of Engineering (PoE).", 4000);

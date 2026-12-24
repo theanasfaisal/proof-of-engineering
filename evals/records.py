@@ -5,6 +5,7 @@ The projects are invented. "photo" is a plain picture, "photo+code" shows the li
 import io
 import json
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -32,10 +33,9 @@ def picture(name: str, code: str | None, ai: bool) -> bytes:
 
 
 def build():
-    from build_records import IST
+    from build_records import IST, block_at
     from witnessmark import record
     from witnessmark.ledger import UTC
-    from witnessmark.net import get_json
     record.DB = ROOT / "data" / "eval-records.db"
     record.DB.unlink(missing_ok=True)
     cache = ROOT / "evals" / "blocks.json"
@@ -44,12 +44,16 @@ def build():
     def block(t):
         key = str(int(t.timestamp()))
         if key not in blocks:
-            b = get_json(f"https://mempool.space/api/v1/mining/blocks/timestamp/{key}")
-            blocks[key] = {"height": b["height"], "hash": b["hash"], "mined": b["timestamp"][:19] + "Z"}
+            blocks[key] = block_at(t)
         return blocks[key]
 
-    for r in [r for f in sorted((ROOT / "evals").glob("records*.json")) for r in json.loads(f.read_text(encoding="utf8"))]:
-        when = lambda s: datetime.fromisoformat(s).replace(tzinfo=IST).astimezone(UTC)
+    records = [r for f in sorted((ROOT / "evals").glob("records*.json")) for r in json.loads(f.read_text(encoding="utf8"))]
+    when = lambda s: datetime.fromisoformat(s).replace(tzinfo=IST).astimezone(UTC)
+    times = [when(e[0]) - timedelta(minutes=m) for r in records for e in r["entries"] for m in ((0, 25) if e[4] else (0,))]
+    with ThreadPoolExecutor(6) as pool:         # a few at a time, so that a new test set does not take minutes
+        list(pool.map(block, times))
+    cache.write_text(json.dumps(blocks, indent=1) + "\n", encoding="utf8")
+    for r in records:
         record.new_record(r["name"], r["team"], r["members"], rid=r["id"], sample=True, now=when(r["entries"][0][0]) - timedelta(minutes=5))
         for i, (at, kind, who, text, pictures, extra) in enumerate(r["entries"]):
             t, kept = when(at), []
@@ -60,4 +64,3 @@ def build():
                 code = f"POE:{r['id'].upper()}:{record.code_for(r['id'], b['hash'])}" if "+code" in p else None
                 kept.append(record.keep(io.BytesIO(picture(f"{r['id']}{i}", code, "+ai" in p)), f"photo_{i + 1}.jpg"))
             record.append(r["id"], kind, text, who[0], who=who, attached=kept, now=t, block=block(t), anchor=False, **extra)
-    cache.write_text(json.dumps(blocks, indent=1) + "\n", encoding="utf8")

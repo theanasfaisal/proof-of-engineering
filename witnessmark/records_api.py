@@ -127,6 +127,8 @@ async def entry(request: Request, rid: str, kind: str = Form(...), text: str = F
     sent = [f for f in files if f.filename]
     if len(sent) > MOST_FILES or any((f.size or 0) > MOST_BYTES for f in sent):
         raise HTTPException(400, f"Send up to {MOST_FILES} files of up to {MOST_BYTES // 1_000_000} MB each.")
+    if any(f.filename.lower().endswith((".heic", ".heif")) for f in sent):
+        raise HTTPException(400, "PoE cannot read HEIC pictures. Save the photo as JPEG, which keeps its date, and add it again.")
     names = [str(n)[:60] for n in _ask(json.loads, who)][:20]
     if not by.strip():
         raise HTTPException(400, "Say who is writing this entry.")
@@ -154,6 +156,8 @@ async def spot_check(request: Request, rid: str):
 @api.post("/records/{rid}/confirm")
 async def confirm(request: Request, rid: str):
     r, b = open_record(request, rid, "organise"), await request.json()
+    if not r["event"]:
+        raise HTTPException(400, "Only the organiser of an event can confirm work, and this record is not part of one.")
     if b.get("about") not in {e["n"] for e in r["entries"] if e["body"]["kind"] in record.KINDS}:
         raise HTTPException(400, "Choose the entry that you saw in person.")
     by = (record.event(r["event"]) or {}).get("organiser") or (b.get("by") or "Organiser")
@@ -175,7 +179,7 @@ async def suggest(request: Request, rid: str):
 @api.get("/records/{rid}/export")
 def export(request: Request, rid: str):
     open_record(request, rid)
-    return Response(json.dumps(record.export(rid), ensure_ascii=False, indent=1), media_type="application/json", headers={"Content-Disposition": f'attachment; filename="poe-record-{rid}.json"'})
+    return Response(json.dumps(_ask(record.export, rid), ensure_ascii=False, indent=1), media_type="application/json", headers={"Content-Disposition": f'attachment; filename="poe-record-{rid}.json"'})
 
 
 @api.post("/records/{rid}/refresh")
@@ -194,7 +198,7 @@ async def bring_in(request: Request):
         raise HTTPException(400, "That file is too large for a build record.")
     try:
         b = json.loads(raw)
-    except ValueError:
+    except (ValueError, RecursionError):
         raise HTTPException(400, "That file is not a build record from PoE.")
     return {"id": await asyncio.to_thread(lambda: _ask(record.bring_in, b))}
 

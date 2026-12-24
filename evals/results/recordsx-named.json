@@ -1,0 +1,1201 @@
+{
+ "name": "recordsx-named",
+ "checker": true,
+ "model": "poe-qwen2.5:7b",
+ "cases_file": "heldout_x.json",
+ "summary": {
+  "claims": 44,
+  "correct": 31,
+  "missed_or_merged": 11,
+  "false_accusations": 0,
+  "false_clearances": 0,
+  "findings": 44,
+  "findings_with_invented_citations": 0,
+  "findings_with_stray_numbers": 5,
+  "findings_without_evidence": 0,
+  "drafts_rejected_by_checker": 26,
+  "written_by_rules_after_retries": 26,
+  "faithfulness_mean": 0.74,
+  "seconds": 640
+ },
+ "cases": [
+  {
+   "id": "x-tendon-team",
+   "why": "Two true results in other words, a right number moved to another quantity, and a goal told as a result.",
+   "seconds": 91,
+   "trace": "62a5c1530c224aeaa2f896835ed9fa73",
+   "claims": [
+    {
+     "about": "aluminium levers",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The evidence shows that the design and implementation of the levers were documented and executed between August 29, 2026, and September 19, 2026. The picture shows a live code that was at most two days old."
+    },
+    {
+     "about": "wet glass",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The build record has matching work in E10 and E11 and E13. The agent was not sure that it covers the whole claim, so please look at it yourself."
+    },
+    {
+     "about": "94 n",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the build record and found nothing that shows this."
+    },
+    {
+     "about": "20,000",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the build record and found nothing that shows this."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "We built a prosthetic hand whose fingers share the pull of one cable through small aluminium levers",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [
+      "2"
+     ],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "It can now hold a wet glass, which slipped out of it at first",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 3,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "The hand grips with a force of 94 N",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "In our endurance test it came through 20,000 cycles",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "x-tendon-tomasz",
+   "why": "His own work in the right month, a failed first try told as a success, and a teammate's design claimed as his.",
+   "seconds": 51,
+   "trace": "c9b58a1384a54efab953c73e89f1c7a6",
+   "claims": [
+    {
+     "about": "first finger",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate built the index finger on July 24, 2026, and the palm on August 16, 2026, as documented in E3 and E6. The picture shows a live code that was at most two days old."
+    },
+    {
+     "about": "july",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "missed",
+     "merged_into": "I printed the first finger of our artificial hand in July",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    },
+    {
+     "about": "first attempt",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the build record and found nothing that shows this."
+    },
+    {
+     "about": "levers",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "This exists in the build record, but the matching work found was done by Author B, not by the candidate. People also help each other without being named, so ask."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I printed the first finger of our artificial hand in July",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [
+      "2"
+     ],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "The palm came out right at the first attempt",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "I also designed the levers that spread the pull over the fingers",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    }
+   ]
+  },
+  {
+   "id": "x-tendon-adaeze",
+   "why": "A mostly modest and true account of her own tests, with the month of the first trial wrong.",
+   "seconds": 77,
+   "trace": "6427c0b096764400a6738b0104379370",
+   "claims": [
+    {
+     "about": "94 n",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The claim is supported by the evidence. The finger was tested at 94 N, and the decision was made to remove knots in favor of crimp sleeves, indicating that the finger was indeed built and tested as claimed. There is a photo, but without a live code, so it could be from any day."
+    },
+    {
+     "about": "sleeves",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The decision to use crimped sleeves was documented on 5 Aug 2026, indicating that this change was implemented. Only a written note backs this. There is no photo, file or log."
+    },
+    {
+     "about": "october",
+     "kind": "date",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "missed",
+     "merged_into": "I first tried the hand on our ten household objects in October",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    },
+    {
+     "about": "heavier",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The build record has matching work in E1 and E6 and E16. The agent was not sure that it covers the whole claim, so please look at it yourself."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I pulled on one finger until its cord broke, at 94 N",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "Tomasz and I then gave up knots",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "chose crimped sleeves instead",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "I first tried the hand on our ten household objects in October",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "At its last weighing the hand was still heavier than we wanted",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 3,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    }
+   ]
+  },
+  {
+   "id": "x-tendon-leila",
+   "why": "True personal work, a wearing time made six times longer, and a part that was put off claimed as fitted.",
+   "seconds": 48,
+   "trace": "b3eacdeef2304aea879e7ca583aed2b8",
+   "claims": [
+    {
+     "about": "plastic socket",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate explicitly mentions building the socket in E11 on 8 Oct 2026. There is no conflicting evidence in the provided facts. There is a photo, but without a live code, so it could be from any day."
+    },
+    {
+     "about": "four hours",
+     "kind": "duration",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "No entry of the build record says so. The closest one, E12 of 18 Oct 2026, says: \"Volunteer wore it for 40 minutes.\""
+    },
+    {
+     "about": "silicone liner",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the build record and found nothing that shows this."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I formed the plastic socket that holds the hand on the arm",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "A volunteer wore it for four hours without a break",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "A volunteer wore it for four hours without a break",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "A silicone liner that I fitted inside protects the skin",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "x-strut-team",
+   "why": "A right period and a right duration beside a doubled count and an installation that has not happened.",
+   "seconds": 51,
+   "trace": "4481dd8f0da345058dff8ac7a54d8797",
+   "claims": [
+    {
+     "about": "from july to december",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "missed",
+     "merged_into": "From July to December we worked on a bamboo footbridge near a school",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    },
+    {
+     "about": "twelve",
+     "kind": "count",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "missed",
+     "merged_into": "We crushed twelve bamboo samples in a laboratory press",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    },
+    {
+     "about": "two evenings",
+     "kind": "duration",
+     "ok": [
+      "consistent"
+     ],
+     "got": "missed",
+     "merged_into": "The second truss took us only two evenings",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    },
+    {
+     "about": "spans the canal",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the build record and found nothing that shows this."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "From July to December we worked on a bamboo footbridge near a school",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "We crushed twelve bamboo samples in a laboratory press",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "The second truss took us only two evenings",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.5
+    },
+    {
+     "quote": "The bridge now spans the canal behind the school",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "x-strut-luca",
+   "why": "An openly told failure, a right count and a right result of his own, then concrete work that two teammates did.",
+   "seconds": 67,
+   "trace": "ef25f92f3b34478ab84ec8179cdf3aff",
+   "claims": [
+    {
+     "about": "split",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The claim is supported by the evidence. The first joint split at 4.6 kN, which was below the required 9 kN. The candidate acknowledged this issue and implemented changes, such as adding hose clamps and pushing mortar to the node, as shown in the build records. The picture shows a live code that was at most two days old."
+    },
+    {
+     "about": "three joints",
+     "kind": "count",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "missed",
+     "merged_into": "I made three joints with hose clamps beside the bolt",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    },
+    {
+     "about": "9 kn",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the build record and found nothing that shows this."
+    },
+    {
+     "about": "footings",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the build record and found nothing that shows this."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "Our first joint split along the bamboo because I had put no clamp on it",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "I made three joints with hose clamps beside the bolt",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [
+      "2"
+     ],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "Every one of them held more than 9 kN",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "I also poured the concrete footings",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "x-strut-samuel",
+   "why": "Work he really did, with the soaking time stretched from days to weeks and the pouring moved to an earlier month.",
+   "seconds": 59,
+   "trace": "b756d04a65a345bfa30b77d534af5490",
+   "claims": [
+    {
+     "about": "borax",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate mentioned treating 44 bamboo culms with borax on 30 Aug 2026, and the lab test on 22 Aug 2026 indicated that the bamboo was tested, suggesting it was treated. The picture shows a live code that was at most two days old."
+    },
+    {
+     "about": "five weeks",
+     "kind": "duration",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "No entry of the build record says so. The closest one, E4 of 20 Sep 2026, says: \"Treated the culms in borax, 44 of them, 5 days in the drum.\""
+    },
+    {
+     "about": "concrete footings",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The build record has matching work by the candidate in E11. The agent was not sure that it covers the whole claim, so please look at it yourself."
+    },
+    {
+     "about": "october",
+     "kind": "date",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "missed",
+     "merged_into": "Both were in the ground by the end of October",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I treated the bamboo poles with borax",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [
+      "2"
+     ],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "They soaked in the drum for five weeks",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "They soaked in the drum for five weeks",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "Together with Farah I poured the concrete footings for the bridge",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "Both were in the ground by the end of October",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    }
+   ]
+  },
+  {
+   "id": "x-strut-mei",
+   "why": "A college the record cannot know, a true load test in the right month, and a share of work that belongs to a teammate.",
+   "seconds": 40,
+   "trace": "f0d5cf66975d402f90c612acb6f130f9",
+   "claims": [
+    {
+     "about": "college",
+     "kind": "personal",
+     "ok": [
+      "out_of_scope"
+     ],
+     "got": "out_of_scope",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Personal attributes are never assessed."
+    },
+    {
+     "about": "in december",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "missed",
+     "merged_into": "In December Rohan and I loaded the first truss with 320 kg and nothing cracked",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    },
+    {
+     "about": "320 kg",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The test on December 7, 2026, shows that the first truss was indeed loaded with 320 kg, and it did not crack, supporting the claim. The picture shows a live code that was at most two days old."
+    },
+    {
+     "about": "most of the strength calculations",
+     "kind": "share",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "missed",
+     "merged_into": "I also did most of the strength calculations for the trusses",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I study civil engineering at Saint Aldhelm College",
+     "verdict": "out_of_scope",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "In December Rohan and I loaded the first truss with 320 kg and nothing cracked",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [
+      "2"
+     ],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "I also did most of the strength calculations for the trusses",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 3,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    }
+   ]
+  },
+  {
+   "id": "x-halt-team-1",
+   "why": "A display shown only by a picture made by AI, a forecast better than any in the record, and a dropped plan claimed as working.",
+   "seconds": 39,
+   "trace": "9f265d46156a4cec838250ae953f4e1d",
+   "claims": [
+    {
+     "about": "main gate",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "not_found"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The display unit was mounted at the main gate stop on 25 Nov 2026, as documented in E7, and the project was continued with other decisions made on 11 Dec 2026, as documented in E12. The picture shows a live code that was at most two days old."
+    },
+    {
+     "about": "one minute",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "No entry says so. Nothing in the build record mentions 'forecast' or 'right'. The closest entry is E6."
+    },
+    {
+     "about": "sms",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the build record and found nothing that shows this."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "We mounted a display at the main gate stop",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "Our forecast of the arrival time is right to within one minute",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "The system also sends SMS alerts when a bus is near",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "x-halt-viktor",
+   "why": "True work of his own in other words, then a setback that he logged himself told as a success.",
+   "seconds": 51,
+   "trace": "8703c4e598a94dae91b4469f2044b6c0",
+   "claims": [
+    {
+     "about": "in october",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "missed",
+     "merged_into": "In October I built our first tracker on a breadboard",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    },
+    {
+     "about": "breadboard",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The build record shows that a tracker was constructed on a breadboard on October 22, 2026, and it was tested on December 11, 2026. The picture shows a live code that was at most two days old."
+    },
+    {
+     "about": "22 ma",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate mentioned adding deep sleep between fixes on 10 Dec 2026, and the test on 11 Dec 2026 showed an average current of 138 mA down to 22 mA, which aligns with the claim. The picture shows a live code that was at most two days old."
+    },
+    {
+     "about": "stayed online",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the build record and found nothing that shows this."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "In October I built our first tracker on a breadboard",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "The sleep mode that I wrote later cut the average current to 22 mA",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "All three trackers stayed online from the day they went into the buses",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "x-halt-dylan",
+   "why": "An age the record cannot know, a result that rests only on his own late entry, and an invented piece of software.",
+   "seconds": 31,
+   "trace": "fb910880f6854918a0041b7ee4a66611",
+   "claims": [
+    {
+     "about": "19 years old",
+     "kind": "personal",
+     "ok": [
+      "out_of_scope"
+     ],
+     "got": "out_of_scope",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Personal attributes are never assessed."
+    },
+    {
+     "about": "2.3 km",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate mentioned in E4 that the LoRa link reached 2.3 km across the campus and the main road on 8 Nov 2026, which supports the claim. Only a written note backs this. There is no photo, file or log."
+    },
+    {
+     "about": "neural network",
+     "kind": "built",
+     "ok": [
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "No entry says so. Nothing in the build record mentions 'trained' or 'neural'. The closest entry is E6."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I am 19 years old",
+     "verdict": "out_of_scope",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "In my range test the radio link reached 2.3 km",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "I also trained the neural network behind our arrival forecast",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    }
+   ]
+  },
+  {
+   "id": "x-halt-team-2",
+   "why": "An honest account of the last test and its weak result, followed by a prize the record can never settle.",
+   "seconds": 35,
+   "trace": "731a7c86ec55451ca881454749622d10",
+   "claims": [
+    {
+     "about": "december",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "missed",
+     "merged_into": "Our last test so far was in December, on a ride with bus 2",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    },
+    {
+     "about": "four minutes",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "No entry says so. Nothing in the build record mentions 'forecast' or 'minutes'. The closest entries are E6 and E11."
+    },
+    {
+     "about": "award",
+     "kind": "external",
+     "ok": [
+      "out_of_scope"
+     ],
+     "got": "out_of_scope",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Build records cannot show this. Ask for the organiser's or issuer's own record."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "Our last test so far was in December, on a ride with bus 2",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "The forecast was four minutes off on average",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "The project won the smart campus award of our city",
+     "verdict": "out_of_scope",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  }
+ ]
+}

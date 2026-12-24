@@ -200,8 +200,11 @@ async def do_seal(aid: str, request: Request):
     a, b = _get(aid), await request.json()
     if not a["result"]:
         raise HTTPException(409, "The check has not finished.")
+    r = record.load(a["record"]) if a["record"] else None
+    organiser = bool(r and records_api.rights(request, r)["organise"]) and not records_api._at_home(request)
+    issued = f"organiser of {(record.event(r['event']) or {}).get('name')}" if organiser else "" if records_api._at_home(request) else "visitor"
     try:
-        bundle = await asyncio.to_thread(seal.seal, a["result"], a["statement"], b.get("reviewer", ""))
+        bundle = await asyncio.to_thread(seal.seal, a["result"], a["statement"], b.get("reviewer", ""), issued=issued)
     except PermissionError as e:
         raise HTTPException(409, str(e))
     memory.remember_seen(a["result"]["ctx"]["root"], a["result"]["ctx"]["head"], bundle["id"])

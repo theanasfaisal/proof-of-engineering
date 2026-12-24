@@ -13,14 +13,17 @@ const list = (a) => new Intl.ListFormat("en").format(a);
 
 function proof(f, n) {
   const s = f.says, out = [], l = s.live, twin = r.copies.find((c) => c.n === n && c.name === f.name);
-  if (twin) out.push(`<span class="bad">${esc(twin.team)} logged this picture before</span>, on ${fmt(twin.at)}`);
+  if (twin) out.push(twin.sure ? `<span class="bad">${esc(twin.team)} logged this picture before</span>, on ${fmt(twin.at)}` : `<b>Looks much like a picture that ${esc(twin.team)} logged</b> on ${fmt(twin.at)}`);
+  if (s.unread) out.push(`<span class="bad">${{ log: "PoE could not read this as a test log.</span> It needs a column for the time and at least nine rows of readings", photo: "PoE could not open this picture.</span> Nothing in it was checked", video: "This is not a video that PoE can read</span>", cad: "This is not a CAD file that PoE can read</span>" }[f.type] ?? "PoE could not read this file</span>"}`);
+  if (s.edited) out.push(`Saved with ${esc(s.edited)}`);
   if (s.ai) out.push(`<span class="bad">Made by AI:</span> ${esc(s.ai)}`);
-  if (l?.after) out.push(`<span class="live">Shows live code ${esc(l.code)}</span>, which nobody could know before ${fmt(l.after)}, ${clock(l.after)}${l.read_by === "person" ? ". Typed in by the team" : ""}`);
+  if (l?.after && l.read_by === "machine") out.push(`<span class="live">Shows live code ${esc(l.code)}</span>, which nobody could know before ${fmt(l.after)}, ${clock(l.after)}`);
+  if (l?.after && l.read_by !== "machine") out.push(`The team says it shows code ${esc(l.code)}. PoE could not read it, so check by eye`);
   if (l?.foreign) out.push(`<span class="bad">Shows code ${esc(l.code)}</span>, which this record never issued`);
   if (s.points) out.push(`${+s.points} points${s.kept ? `, ${+s.kept.percent}% kept from the version in entry ${+s.kept.entry}` : ", first version"}`);
   if (s.samples) out.push(`${+s.samples} readings over ${+s.minutes} min. Highest: ${list(Object.entries(s.peaks || {}).map(reading)) || "none"}`);
   if (s.repeats) out.push(`<span class="bad">${+s.repeats} blocks of readings repeat exactly</span>`);
-  if (f.type === "photo" && !l && !s.ai && !twin) out.push("No live code in the picture");
+  if (f.type === "photo" && !l && !s.ai && !twin && !s.unread) out.push("No live code in the picture");
   return out.join(". ");
 }
 
@@ -32,7 +35,7 @@ function entry(e) {
   return `<article class="entry ${org ? "org" : ""}" id="e${e.n}"><div class="when"><b>${VERB[e.kind]}</b>Entry ${e.n}<br>${fmt(e.at)}, ${clock(e.at)}</div>
     <div class="body"><p>${esc(e.text)}</p>${shots ? `<div class="shots">${shots}</div>` : ""}
     <p class="small muted">${org ? esc(e.by) : esc(list(e.who))}${ms ? `. Milestone: ${esc(ms.title)}` : ""}${e.due ? `. Answer by ${fmt(e.due)}` : ""}${e.answers ? `. Answers the spot check in <a href="#e${+e.answers}">entry ${+e.answers}</a>` : ""}${e.about ? `. About <a href="#e${+e.about}">entry ${+e.about}</a>` : ""}${late > 1 ? `. <span class="${late > 7 ? "bad" : ""}">Work of ${fmt(e.work_date)}, logged ${late} days later</span>` : ""}</p>
-    <div class="row">${open && r.may.write ? `<button class="btn" data-answer="${e.n}">Answer this</button>` : ""}${!org && r.may.organise ? `<button class="btn" data-saw="${e.n}" style="padding:6px 12px;font-size:14px">I saw this in person</button>` : ""}
+    <div class="row">${open && r.may.write ? `<button class="btn" data-answer="${e.n}">Answer this</button>` : ""}${!org && r.may.organise && r.event ? `<button class="btn" data-saw="${e.n}" style="padding:6px 12px;font-size:14px">I saw this in person</button>` : ""}
     <details class="small"><summary>Why this date holds</summary><ul class="facts" style="margin-top:6px"><li>Not before: holds Bitcoin block ${e.block ? `<a href="https://blockstream.info/block/${esc(e.block.hash)}" target="_blank" rel="noopener noreferrer">${+e.block.height}</a>, mined ${fmt(e.block.mined)}, ${clock(e.block.mined)}` : "none, the server was offline"}</li>
       <li>Not after: ${r.imported ? "received by another PoE server, which counts for nothing here" : `signed by this server on ${fmt(e.at)}, ${clock(e.at)}${r.sample ? " (a sample time)" : ""}`}${e.bitcoin ? `, and anchored in Bitcoin block <a href="https://blockstream.info/block-height/${e.bitcoin}" target="_blank" rel="noopener noreferrer">${e.bitcoin}</a> of ${fmt(e.anchored_at)}` : r.sample ? "" : e.stamped ? ". The timestamp calendars have it, and Bitcoin follows within hours" : ". Not yet with the timestamp calendars"}</li>
       <li>Not changed: <span class="hash">${esc(e.hash)}</span></li></ul></details></div></div></article>`;
@@ -41,7 +44,7 @@ function entry(e) {
 function draw() {
   const work = r.entries.filter((e) => e.kind in r.kinds), log = r.may.write;
   m.innerHTML = `
-    <div><h1>${esc(r.name)}</h1><p class="lead">${esc(r.team)}: ${esc(list(r.members))}${r.event ? `. In <a href="/events/${esc(r.event.id)}">${esc(r.event.name)}</a>` : ""}</p>
+    <div><h1>${esc(r.name)}</h1><p class="lead">${esc(r.team)}: ${esc(list(r.members))}${r.event ? `. In <a href="/events/${esc(r.event.id)}">${esc(r.event.name)}</a>, set up by ${esc(r.event.organiser || "an unnamed organiser")}` : ""}</p>
       <div class="row" style="margin-top:14px"><a class="btn" href="/check?record=${esc(id)}${esc(carry)}">Check a statement against this record</a><a class="btn" href="${withKey(`/api/records/${id}/export`)}" download>Download the record</a>${r.keys && !r.sample ? `<button class="btn" data-share="write">Copy the link for your team</button><button class="btn" data-share="read">Copy a read-only link</button>` : ""}</div></div>
     ${r.sample ? `<p class="note">Sample data. The team, its people, its photos and its arrival times are made up. The Bitcoin blocks are real.</p>` : ""}
     ${r.imported ? `<p class="note">This record was brought in from another server. Its entries fit together. Only Bitcoin vouches for its dates here.</p>` : ""}
@@ -89,8 +92,8 @@ function logger() {
   };
   const show = () => api(`/api/records/${id}/code`).then((c) => {
     $("code").innerHTML = `<div class="code"><div class="qrbox">${c.svg}</div><div class="stack" style="gap:8px"><p class="six">${esc(c.code)}</p><p class="small muted">Made from Bitcoin block ${c.height}, mined ${fmt(c.mined)} at ${clock(c.mined)}. It changes about every ten minutes, and nobody can work out the next one.</p></div></div>
-      <p style="margin-top:14px">Put this in your photo: hold up a phone that shows it, or write the six characters on tape next to the part. A picture that shows it cannot be older than ${clock(c.mined)}.</p>
-      <div style="margin-top:12px"><label for="typed">Written by hand, or shown in a video? Type it here</label><input type="text" id="typed" maxlength="8" autocomplete="off" style="max-width:180px"></div>`;
+      <p style="margin-top:14px">Put this in your photo: hold up a phone that shows the square, close enough to be sharp. PoE reads it by itself. A picture that shows it cannot be older than ${clock(c.mined)}.</p>
+      <div style="margin-top:12px"><label for="typed">Wrote the six characters on tape, or filmed them? Type them here</label><p class="small muted">Code that you type in is shown to the judges, but only a square that PoE can read counts for a milestone.</p><input type="text" id="typed" maxlength="8" autocomplete="off" style="max-width:180px"></div>`;
   }).catch((x) => ($("code").innerHTML = `<p class="error">${esc(x.message)}</p>`));
   if ($("logbox").open) show();
   $("logbox").addEventListener("toggle", () => $("logbox").open && !document.querySelector(".qrbox") && show());

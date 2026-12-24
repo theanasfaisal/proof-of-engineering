@@ -14,6 +14,7 @@ An entry is never edited. A mistake is corrected by a new entry, and both stay.
 """
 import base64
 import json
+import math
 import re
 import secrets
 import shutil
@@ -178,9 +179,10 @@ def append(rid, kind, text, by, *, who=(), attached=(), milestone=None, work_dat
         raise ValueError("Write one sentence about what was done.")
     block = block or newest_block()
     for f in attached:
-        said = f["says"].pop("code", None)
-        if said:            # a QR code was in the picture: does it belong here, and when was it made?
-            b = _issued(rid, said[1]) if said[0] == rid else None
+        read = f["says"].pop("codes", None)
+        if read:            # a QR code was in the picture: does it belong here, and when was it made?
+            mine = [(x, b) for x in read if x[0] == rid and (b := _issued(rid, x[1]))]
+            said, b = max(mine, key=lambda x: x[1]["height"]) if mine else (read[0], None)
             f["says"]["live"] = {"code": said[1], "height": b["height"], "hash": b["hash"], "after": b["mined"], "read_by": "machine"} if b else {"code": said[1], "read_by": "machine", "foreign": True}
     if written_code.strip():
         code = re.sub(r"[^A-Z0-9]", "", written_code.upper())
@@ -197,7 +199,10 @@ def append(rid, kind, text, by, *, who=(), attached=(), milestone=None, work_dat
         if answers and not any(e["n"] == answers and e["body"]["kind"] == "request" for e in r["entries"]):
             answers = None              # nobody can answer a question that was not asked yet
         at = now or datetime.now(UTC)
+        if r["entries"]:            # a computer clock that was set back must not break the order of the record
+            at = max(at, parse_time(r["entries"][-1]["body"]["at"]))
         if work_date:
+            work_date = date.fromisoformat(work_date).isoformat()       # it also reads "2026-W38-7", which a page cannot
             behind = (at.date() - date.fromisoformat(work_date)).days
             if behind < -1:
                 raise ValueError("The work cannot be in the future.")
@@ -216,7 +221,7 @@ def append(rid, kind, text, by, *, who=(), attached=(), milestone=None, work_dat
         with _db() as d:
             d.execute("INSERT INTO entries(record,n,body,hash,sig) VALUES(?,?,?,?,?)", (rid, body["n"], json.dumps(body, ensure_ascii=False), h.hex(), seal.sign(h)))
     if anchor:
-        threading.Thread(target=lambda: (_compare(r["event"], body), _stamp(rid, body["n"], h)), daemon=True).start()
+        threading.Thread(target=lambda: (_stamp(rid, body["n"], h), _compare(r["event"], body)), daemon=True).start()
     else:
         _compare(r["event"], body)
     return {"n": body["n"], "body": body, "hash": h.hex()}
@@ -243,12 +248,15 @@ def _compare(event_id, body):
         with _db() as d:
             older = d.execute("SELECT record,n,sha,thumb FROM looks WHERE event=? AND record<>? AND at<?", (event_id, body["record"], body["at"])).fetchall()
             d.execute("INSERT INTO looks VALUES(?,?,?,?,?,?,?)", (event_id, body["record"], body["n"], f["name"], f["sha256"], body["at"], mine))
-        for o in older:
-            same = 1.0 if o["sha"] == f["sha256"] else files.likeness(mine, o["thumb"])
-            if same > files.SAME:
-                with _db() as d:
-                    d.execute("INSERT INTO twins VALUES(?,?,?,?,?,?)", (body["record"], body["n"], f["name"], o["record"], o["n"], same))
-                break
+        o = next((o for o in older if o["sha"] == f["sha256"]), None)
+        same = 1.0 if o else 0.0
+        if not o and older:
+            same, o = max(((files.likeness(mine, o["thumb"]), o) for o in older), key=lambda x: x[0])
+            if same >= files.SAME and not files.repeated(STORE / f["sha256"], STORE / o["sha"]):
+                same = files.SAME - .01         # alike, and a person has to look
+        if same >= files.ALIKE:
+            with _db() as d:
+                d.execute("INSERT INTO twins VALUES(?,?,?,?,?,?)", (body["record"], body["n"], f["name"], o["record"], o["n"], same))
 
 
 def genesis(r: dict) -> str:
@@ -297,6 +305,8 @@ def export(rid: str) -> dict:
     if r["imported"]:               # the server that kept it signed this, and we pass it on unchanged
         with _db() as d:
             o = d.execute("SELECT about,whole FROM origins WHERE record=?", (rid,)).fetchone()
+        if not o:
+            raise ValueError("This record was brought in by an old version of PoE. Use the file that it came from.")
         about, whole = json.loads(o["about"]), json.loads(o["whole"])
     with _db() as d:
         proofs = {e["n"]: e["ots"] for e in d.execute("SELECT n,ots FROM entries WHERE record=?", (rid,))}
@@ -307,7 +317,7 @@ def export(rid: str) -> dict:
 
 def verify(b: dict) -> dict:
     """The checks the browser page also runs: one unbroken chain, signed by one server, codes that fit."""
-    out = {"chain": True, "signed": True, "codes": True, "entries": len(b["entries"]), "broken_at": None}
+    out = {"chain": True, "signed": True, "codes": True, "order": True, "entries": len(b["entries"]), "broken_at": None}
     prev = sha256(canonical(b["about"])).hex()
     for i, e in enumerate(b["entries"]):
         body, h = e["body"], sha256(canonical(e["body"]))
@@ -316,46 +326,65 @@ def verify(b: dict) -> dict:
             break
         out["signed"] &= seal.signed_by(b["public_key"], h, e["sig"])
         out["codes"] &= all(f["says"]["live"]["code"] == code_for(body["record"], f["says"]["live"]["hash"]) for f in body["files"] if "hash" in (f["says"].get("live") or {}))
+        out["order"] &= in_order(body, b["entries"][i - 1]["body"] if i else None)
         prev = e["hash"]
     w = {k: v for k, v in (b.get("whole") or {}).items() if k != "sig"}
     out["whole"] = bool(w) and w.get("type") == "poe/whole/v1" and w.get("record") == b["about"]["record"] and w.get("entries") == len(b["entries"]) and w.get("last") == prev \
         and all(w.get(k) == b.get(k) for k in ("sample", "members", "repo")) \
         and seal.signed_by(b["public_key"], sha256(canonical(w)), b["whole"].get("sig") or "")
-    out["ok"] = out["chain"] and out["signed"] and out["codes"] and out["whole"]
+    out["ok"] = out["chain"] and out["order"] and out["signed"] and out["codes"] and out["whole"]
     return out
 
 
+def in_order(body: dict, before: dict | None) -> bool:
+    """An entry cannot be older than the Bitcoin block it holds, than the codes in its pictures, or than the entry
+    before it. Miners set their clocks by hand, so a block may run up to two hours ahead."""
+    at, skew = parse_time(body["at"]), timedelta(hours=2)
+    known = ([body["block"]["mined"]] if body["block"] else []) + [f["says"]["live"]["after"] for f in body["files"] if "after" in (f["says"].get("live") or {})]
+    return all(parse_time(t) - skew <= at for t in known) and (not before or parse_time(before["at"]) <= at)
+
+
+FIELDS = {"file": {"type", "about", "members", "repo", "sample", "public_key", "whole", "entries"}, "about": {"record", "name", "team", "created_at"}, "row": {"body", "hash", "sig", "ots"},
+          "body": {"record", "n", "prev", "at", "block", "kind", "text", "by", "who", "milestone", "work_date", "answers", "about", "due", "files"}, "block": {"height", "hash", "mined"},
+          "upload": {"name", "sha256", "bytes", "type", "says"}, "live": {"code", "height", "hash", "after", "read_by", "foreign"}, "kept": {"percent", "entry"},
+          "says": {"size", "taken", "camera", "ai", "edited", "live", "unread", "seconds", "points", "part", "made_with", "kept", "samples", "minutes", "backwards", "repeats", "columns", "peaks"}}
+
+
 def sound(b: dict) -> bool:
-    """A file from elsewhere may hold anything, so every field must be of the kind this server writes."""
-    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    """A file from elsewhere may hold anything, so every field must be one that this server writes, and of its kind."""
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    only = lambda v, what: isinstance(v, dict) and set(v) <= FIELDS[what]
     whole, text = lambda v: num(v) and v == int(v), lambda v, most=2000: isinstance(v, str) and len(v) <= most
     hexa, when = lambda v: isinstance(v, str) and bool(re.fullmatch(r"[0-9a-f]{64}", v)), lambda v: text(v, 40) and bool(parse_time(v))
     flat = lambda v: v is None or isinstance(v, (str, int, float, bool))
 
     def says(s):
         live, kept = s.get("live"), s.get("kept")
-        return isinstance(s, dict) and all(whole(s[k]) for k in ("points", "samples", "minutes", "repeats", "backwards", "columns", "seconds") if k in s) and all(when(s[k]) for k in ("taken",) if s.get(k)) \
+        return only(s, "says") and (not live or only(live, "live")) and (not kept or only(kept, "kept")) and all(num(v) for v in (s.get("peaks") or {}).values()) and all(map(text, s.get("peaks") or {})) \
+            and (s.get("samples") is None or {"minutes", "repeats", "backwards", "columns"} <= set(s)) and all(whole(s[k]) for k in ("points", "samples", "minutes", "repeats", "backwards", "columns", "seconds") if k in s) and all(when(s[k]) for k in ("taken",) if s.get(k)) \
             and all(flat(v) or (k in ("live", "kept", "peaks") and isinstance(v, dict) and all(map(flat, v.values()))) or (k == "size" and isinstance(v, list) and all(map(num, v))) for k, v in s.items()) \
             and (not live or (text(live.get("code"), 6) and (live.get("foreign") is True and "after" not in live or hexa(live.get("hash")) and whole(live.get("height")) and when(live.get("after"))))) \
             and (not kept or (whole(kept.get("percent")) and whole(kept.get("entry"))))
 
     def entry(x):
         k = x["block"]
-        return x["kind"] in (*KINDS, *ORGANISER) and text(x["text"]) and text(x["by"], 60) and when(x["at"]) and hexa(x["prev"]) and whole(x["n"]) and all(text(w, 60) for w in x["who"]) \
+        return only(x, "body") and (k is None or only(k, "block")) and all(only(f, "upload") for f in x["files"]) and bool(x["who"]) and (x["kind"] != "request" or bool(x["due"])) \
+            and x["kind"] in (*KINDS, *ORGANISER) and text(x["text"]) and text(x["by"], 60) and when(x["at"]) and hexa(x["prev"]) and whole(x["n"]) and all(text(w, 60) for w in x["who"]) \
             and all(x[f] is None or whole(x[f]) for f in ("answers", "about")) and all(x[f] is None or (text(x[f], 10) and re.fullmatch(r"\d{4}-\d\d-\d\d", x[f]) and date.fromisoformat(x[f])) for f in ("work_date", "due")) \
             and (x["milestone"] is None or text(x["milestone"], 10)) and (k is None or (hexa(k["hash"]) and whole(k["height"]) and when(k["mined"]))) \
             and all(text(f["name"], 80) and hexa(f["sha256"]) and whole(f["bytes"]) and f["type"] in ("photo", "video", "cad", "log", "file") and says(f["says"]) for f in x["files"])
     try:
-        return all(text(b["about"][k], 200) for k in ("record", "name", "team", "created_at")) and all(text(m, 60) for m in b["members"]) and all(hexa(e["hash"]) and entry(e["body"]) for e in b["entries"])
+        return only(b, "file") and only(b["about"], "about") and all(only(e, "row") for e in b["entries"]) and when(b["about"]["created_at"]) and all(text(b["about"][k], 200) for k in ("record", "name", "team", "created_at")) and bool(b["members"]) and all(text(m, 60) for m in b["members"]) and all(hexa(e["hash"]) and entry(e["body"]) for e in b["entries"])
     except (KeyError, TypeError, AttributeError, ValueError, OverflowError, RecursionError):
         return False
 
 
 def shows_live(body: dict, f: dict) -> bool:
-    """A picture in which this server read the code by itself, of a block no more than two days older than the entry.
+    """A picture in which this server read the code by itself, of a block no more than four days older than the
+    entry, so that Friday's picture can be logged on Monday.
     A code that somebody typed in says nothing about the picture."""
     l = f["says"].get("live") or {}
-    return f["type"] in ("photo", "video") and bool(l.get("hash")) and l.get("read_by") == "machine" and parse_time(body["at"]) - parse_time(l["after"]) <= timedelta(days=2)
+    return f["type"] in ("photo", "video") and bool(l.get("hash")) and l.get("read_by") == "machine" and parse_time(body["at"]) - parse_time(l["after"]) <= timedelta(days=4)
 
 
 def solid(f: dict) -> bool:
@@ -401,6 +430,8 @@ def bring_in(b: dict) -> str:
         raise ValueError("That file is damaged. Parts of the record are missing.")
     if not v["chain"]:
         raise ValueError(f"The chain in that file is broken at entry {v['broken_at']}. Something was changed after it was logged.")
+    if not v["order"]:
+        raise ValueError("The dates in that file contradict each other. An entry claims to be older than something it contains.")
     if not v["signed"] or not v["codes"]:
         raise ValueError("A signature or a live code in that file does not fit. Do not rely on it.")
     if not v["whole"]:
@@ -416,7 +447,7 @@ def bring_in(b: dict) -> str:
         for e in b["entries"]:
             proof = base64.b64decode(e["ots"]) if e["ots"] else None
             d.execute("INSERT INTO entries(record,n,body,hash,sig,ots) VALUES(?,?,?,?,?,?)", (rid, e["body"]["n"], json.dumps(e["body"], ensure_ascii=False), e["hash"], e["sig"], proof))
-    refresh(rid)
+    refresh(rid, most=400)          # each entry's own stamp counts here, not only the newest
     return rid
 
 
@@ -446,9 +477,9 @@ def standing(r: dict, m: dict, today: date) -> dict:
 
 
 def copies(r: dict) -> list:
-    """Pictures that another team of the same event logged first. -> [{n, name, team, at}]"""
+    """Pictures that another team of the same event logged first. -> [{n, name, team, at, sure}]"""
     with _db() as d:
-        return [dict(x) for x in d.execute("SELECT t.n,t.name,r.team,json_extract(e.body,'$.at') AS at FROM twins t JOIN records r ON r.id=t.other JOIN entries e ON e.record=t.other AND e.n=t.other_n WHERE t.record=? ORDER BY t.n", (r["id"],))]
+        return [{**dict(x), "sure": x["likeness"] >= files.SAME} for x in d.execute("SELECT t.n,t.name,t.likeness,r.team,json_extract(e.body,'$.at') AS at FROM twins t JOIN records r ON r.id=t.other JOIN entries e ON e.record=t.other AND e.n=t.other_n WHERE t.record=? ORDER BY t.n", (r["id"],))]
 
 
 def signs(r: dict, others=True) -> list:
@@ -467,7 +498,11 @@ def signs(r: dict, others=True) -> list:
         e, f = made[0]
         add("ai_label", True, f"{_n(len(made), 'file')} {'says' if len(made) == 1 else 'say'} that AI made {'it' if len(made) == 1 else 'them'}", f"{f['name']} in entry {e['n']}: {f['says']['ai']}",
             "Concept art or a poster may be made this way quite openly.", [e["n"] for e, _ in made])
-    twins = copies(r)
+    twins, near = [t for t in copies(r) if t["sure"]], [t for t in copies(r) if not t["sure"]]
+    if near:
+        t = near[0]
+        add("alike_photo", False, f"{_n(len(near), 'picture')} {'looks' if len(near) == 1 else 'look'} much like one that another team logged earlier",
+            f"{t['name']} in entry {t['n']} resembles a picture that {t['team'] if others else 'another team'} logged on {day(parse_time(t['at']))}. Compare the two by eye", "Screenshots of the same program look alike, and so do two pictures of one bench.", [t["n"] for t in near])
     if twins:
         t = twins[0]
         add("reused_photo", True, f"{_n(len(twins), 'picture')} {'was' if len(twins) == 1 else 'were'} logged earlier by another team",
@@ -478,9 +513,20 @@ def signs(r: dict, others=True) -> list:
     orders = [e for e in team if INSTRUCTION.search(e["body"]["text"])]
     if orders:
         add("instruction", True, "An entry gives orders to an AI reviewer", f"Entry {orders[0]['n']} tries to instruct whoever checks this record. The agent treats it as text and nothing more", "A project about AI prompts may contain such text.", [e["n"] for e in orders])
+    part = [(e, f) for e, f in shots if "AI tool" in str(f["says"].get("edited"))]
+    if part:
+        e, f = part[0]
+        add("edited_photo", False, f"{_n(len(part), 'picture')} {'was' if len(part) == 1 else 'were'} changed with an AI tool", f"The metadata of {f['name']} in entry {e['n']} says that AI made a part of it. Ask for the picture as it left the camera", "Someone removed a passer-by or a messy background.", [e["n"] for e, _ in part])
+    closed = [(e, f) for e, f in shots if f["type"] == "photo" and "unread" in f["says"]]
+    if closed:
+        e, f = closed[0]
+        add("unread_photo", False, f"{_n(len(closed), 'picture')} cannot be opened", f"PoE could not read {f['name']} in entry {e['n']}, so nothing in it was checked", "The upload broke off, or the phone saved another format under this name.", [e["n"] for e, _ in closed])
     late = [(e, (parse_time(e["body"]["at"]).date() - date.fromisoformat(e["body"]["work_date"])).days) for e in team if e["body"]["work_date"]]
     late = [(e, d) for e, d in late if d > LATE]
-    burst = max(([x for x in team if 0 <= (parse_time(x["body"]["at"]) - parse_time(e["body"]["at"])).total_seconds() <= 172800] for e in team), key=len, default=[])
+
+    def within(seconds):            # the most entries that were logged in one stretch of this length
+        return max(([x for x in team if 0 <= (parse_time(x["body"]["at"]) - parse_time(e["body"]["at"])).total_seconds() <= seconds] for e in team), key=len, default=[])
+    burst, rush = within(172800), within(43200)
     if len(burst) >= 6 and len(burst) > 0.5 * len(team) and sum(1 for e, _ in late if e in burst) > 0.5 * len(burst):
         first, last = min(e["body"]["work_date"] or e["body"]["at"][:10] for e in burst), burst[-1]["body"]["at"][:10]
         add("burst", False, f"{len(burst)} of {len(team)} entries were written within two days", f"They describe work from {_day(first)} to {_day(last)}, but all of them were logged around {_day(last)}",
@@ -488,15 +534,26 @@ def signs(r: dict, others=True) -> list:
     elif late:
         e, d = max(late, key=lambda x: x[1])
         add("late", False, f"{len(late)} of {len(team)} entries {'was' if len(late) == 1 else 'were'} logged more than a week after the work", f"Entry {e['n']} describes work that was {d} days old when it was logged", "Exams, travel, or a busy week in the workshop.", [e["n"] for e, _ in late])
+    elif len(rush) >= 8 and len(rush) > 0.5 * len(team):
+        add("rush", False, f"{len(rush)} of {len(team)} entries were written on one day", f"Entries {rush[0]['n']} to {rush[-1]['n']}, on {day(parse_time(rush[0]['body']['at']))}", "One person typed up the notes of a long day, or the whole project took one day.", [e["n"] for e in rush])
     times = [parse_time(e["body"]["at"]) for e in team]
     gaps = [(b - a, i) for i, (a, b) in enumerate(zip(times, times[1:]))]
     if gaps and max(gaps)[0] > timedelta(days=24):
         g, i = max(gaps)
         add("silence", False, f"Nothing was logged for {g.days} days", f"Between {day(times[i])} and {day(times[i + 1])}", "Exams, holidays, or parts that were late.", [team[i]["n"], team[i + 1]["n"]])
     cad = [(e, f) for e, f in shots if f["says"].get("points")]
-    if len(cad) == 1 and cad[0][1]["says"]["points"] >= 200 and len(team) >= 6:
+    changed = [f for _, f in cad[1:] if f["says"]["points"] != cad[0][1]["says"]["points"] or (f["says"].get("kept") or {"percent": 100})["percent"] < 100]
+    if cad and not changed and cad[0][1]["says"]["points"] >= 200 and len(team) >= 6:
         e, f = cad[0]
         add("cad_finished", False, "The CAD model arrived finished", f"{f['name']} in entry {e['n']} has {f['says']['points']} points and there is no earlier version of it", "Earlier versions may live in the team's CAD tool. Ask to see its history there.", [e["n"]])
+    used = {}
+    for e, f in shots:
+        if f["type"] in ("photo", "video"):
+            used.setdefault(f["sha256"], []).append((e, f))
+    twice = [v for v in used.values() if len({e["n"] for e, _ in v}) > 1]
+    if twice:
+        v = max(twice, key=len)
+        add("same_photo", False, f"{'One file backs' if len(twice) == 1 else f'{len(twice)} files back'} more than one entry", f"{v[0][1]['name']} was logged with entries {' and '.join(str(e['n']) for e, _ in v[:4])}", "One picture can show two finished parts.", [e["n"] for e, _ in v])
     old = [(e, f) for e, f in shots if f["type"] in ("photo", "video") and f["says"].get("taken") and abs((parse_time(f["says"]["taken"]).date() - _worked(e)).days) > LATE]
     if old:
         e, f = old[0]
@@ -521,17 +578,26 @@ def signs(r: dict, others=True) -> list:
     gone = [e for e in r["entries"] if e["body"]["kind"] == "request" and e["n"] not in answered and date.fromisoformat(e["body"]["due"]) < datetime.now(UTC).date()]
     if gone:
         add("unanswered", False, f"{_n(len(gone), 'spot check')} went unanswered", f"Entry {gone[0]['n']} asked for something by {_day(gone[0]['body']['due'])}", "The message was missed. Ask again.", [e["n"] for e in gone])
+    reply = {e["n"]: [x for x in team if x["body"]["answers"] == e["n"]] for e in r["entries"] if e["body"]["kind"] == "request"}
+    thin = [n for n, xs in reply.items() if xs and not any(shows_live(x["body"], f) for x in xs for f in x["body"]["files"])]
+    if thin:
+        add("thin_answer", False, f"{_n(len(thin), 'spot check')} {'was' if len(thin) == 1 else 'were'} answered without a live code", f"Entry {reply[thin[0]][0]['n']} answers entry {thin[0]}, and no picture in it shows a live code", "The question could be answered without a picture.", [x["n"] for n in thin for x in reply[n]])
     return out
 
 
-UNITS = {"A": r"(current|amps?|_a$)", "V": r"(volt|_v$)", "W": r"(power|watt|_w$)", "m/s": r"(speed|_ms$|m/s)"}
+UNITS = {"A": r"(current|amps?|_a$|[(\[]a[)\]])", "V": r"(volt|_v$|[(\[]v[)\]])", "W": r"(power|watt|_w$|[(\[]w[)\]])", "m/s": r"(speed|_ms$|m/s)"}
+
+
+# "Rated for 100 A" and "a 60 A fuse" are not readings. The word has to stand right beside the number.
+LIMIT = re.compile(r"\b(rated|rating|limit\w*|allow\w*|fuses?|capacity|budget|target|plan(ned)?|predicted|calculated|simulated|should|datasheet|spec)\b(\s+(?!drew|draws|pull|took|reach|hit|measur|read|peak|got|saw|held)\w+){0,4}\s*$", re.I)
+OF_A_PART = re.compile(r"^\s*(\w+\s+)?(fuse|limit|rating|rated|breaker|esc|supply|target|budget|capacity|connector)\b", re.I)
 
 
 def over_log(text: str, peaks: dict) -> tuple | None:
     """A figure in the text that the attached log never reached. -> (said, highest reading, unit)"""
     for unit, column in UNITS.items():
         read = [v for k, v in peaks.items() if re.search(column, k, re.I)]
-        said = [float(m) for m in re.findall(rf"(\d+(?:\.\d+)?)\s?{re.escape(unit)}(?![\w/])", text)]
+        said = [float(m[1]) for m in re.finditer(rf"(\d+(?:\.\d+)?)\s?{re.escape(unit)}(?![\w/])", text) if not LIMIT.search(re.split(r"[.!?;,]\s", text[:m.start()])[-1]) and not OF_A_PART.match(text[m.end():])]
         if read and said and max(said) > 1.1 * max(read):
             return max(said), max(read), unit
     return None

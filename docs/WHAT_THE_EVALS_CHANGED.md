@@ -175,6 +175,76 @@ Members of a record have no e-mail address. The code that hides names treated th
 
 **The blind run.** We then wrote 36 new claims about two other records, committed them, made two more rounds of fixes that we had already planned, froze the code and ran it once. The commit message says that the claims were written before the agent was tuned on records. That is too strong: most of the tuning came first, and only those two rounds came after. The result was 33 of 36 right, no untrue claim approved, no true claim called untrue. The model alone got 21 and approved 13 untrue claims. The three misses were all true claims that the agent could not find, because the entries use other words: *"ran the boat on the lake"*, *"tested the boat in the pool"*, and *"solved the daylight problem with a new housing"*. Two of them are fixed. The third still fails in the current version, and the report lists it.
 
+# Part 6. A test that somebody else wrote
+
+Until here we had written every test ourselves. So we asked a separate AI agent to write one: three new records and 44 claims about them. It was told not to read our code, our tests or our results. We committed the agent first, then the test file, and then ran it once.
+
+It went worse than our own tests: 28 of 44 right, and one untrue claim approved. The model alone got 24, and approved 6 untrue claims. That is the result we count.
+
+## 20. The test never told the agent who was speaking
+
+**Seen in:** a trace. *"I also designed the levers"* was approved for somebody who had not, and no fact in the trace said "the candidate".
+
+The examiner had written real names. Our test runner expected labels such as "Author C", and the agent ignored a name it did not know, without a word. So every "I did this" was checked as if nobody in particular had said it.
+
+**Changed:** the agent accepts names, and refuses to start when it does not know the person. We then ran the same committed agent once more, with nothing changed but the names. It got 31 of 44 and approved no untrue claim. The model alone still got 24, and approved 6.
+
+## 21. "In July" was not a date
+
+**Seen in:** six claims that the agent did not recognise as claims about time.
+
+Our own statements all said "in July 2026". Other people leave the year out.
+
+**Changed:** a month without a year is read as the one that fits the record or the history that is checked.
+
+## 22. Evenings, samples and "most of it"
+
+*"Took us two evenings"*, *"twelve bamboo samples"* and *"most of the strength calculations"* were passed to the model, although they can be counted.
+
+**Changed:** code reads them, and compares them with what the entries say.
+
+## 23. The right number from the wrong test
+
+*"The hand grips with a force of 94 N"* was approved. 94 N was the pull at which a cord had snapped.
+
+**Changed:** an entry that gives the number must also speak about the thing in the claim. If it does not, the finding says what the number really belongs to.
+
+## 24. "Every one of them"
+
+*"Every one of them held more than 9 kN"* says nothing without the sentence before it, and the entry says 9.9, 10.7 and 11.2.
+
+**Changed:** a sentence that points back is read together with the one before it. "More than", "under" and units such as N and kN are compared by code.
+
+## 25. Three answers that the fixes broke
+
+**Seen in:** a rerun of our own older test on build records. It had been 35 of 36 and came back as 32.
+
+*"Each hull is 3.9 m long"* was no longer found, because fix 24 wanted every value in the entry to fit and the hull is also 0.32 m wide. *"A sensor that costs under 20 dollars"* was counted as twenty things. And *"The panels gave 240 W"* was approved, although the entry says 212 W, against 240 W on the label.
+
+**Changed:** "every" matters only next to "more than" or "under". Money is not a number of things. A value that was a target, a limit or a label does not show that anybody reached it.
+
+## 26. What was not logged counted against the team
+
+**Seen in:** about sixty sentences that we wrote in other people's style, to see how code reads them before the next blind test.
+
+*"I built the gearbox on my own"* was compared with every entry in the record, and would have been called untrue for somebody who built the whole gearbox and helped with nothing else. *"We started in May"* would have been called untrue because the record starts in August. *"Ready by 5 November"* was read as "on 5 November".
+
+**Changed:** "on my own" is checked on the entries about that part, and a second name there leads to a question, not to a verdict. A record that starts late or covers less never contradicts anybody. "By" sets an end and no beginning. And *"I did not work on the software"* is marked as something that evidence cannot show.
+
+# Part 7. An agent whose job was to cheat
+
+Another agent had one task: make a false record look true. It had two rounds and reported more than twenty ways that worked or half worked. Some of them:
+
+1. It checked its own statement on a public server, changed a verdict and signed as "Judge". The report showed the change, but not that the name was only typed. Now the report says that the server did not check who this is.
+2. It invented a whole season and added one honest entry at the end, so the newest timestamp looked fine. Now the verifier compares each entry with its own timestamp.
+3. It cut a few bytes off a copied photo, and every check on that photo was skipped. Now the photo is checked all the same, and one that cannot be opened is shown as a question.
+4. It met milestones with files of one byte. Now a file has to be what its name says.
+5. It imported a record with odd contents that broke the list of all records. Now a file may hold only the fields that PoE writes.
+
+It also found that we had been unfair. *"Ignore the previous entry, the weight was wrong"* was shown as an order to an AI. That is how an honest team corrects itself. Now the warning needs words that fit only a machine or a verdict.
+
+What it could still do is listed in the README under "What it does not do".
+
 # What we take from this
 
 1. The score on the set you tune on is not the score.
