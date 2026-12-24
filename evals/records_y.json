@@ -1,0 +1,68 @@
+[
+ {
+  "id": "eval-yield",
+  "name": "Second Fry",
+  "team": "Second Fry",
+  "members": ["Priyanka Rao", "Jonas Weber", "Abdul Rahim Khan", "Sofia Marin"],
+  "entries": [
+   ["2026-07-03T16:20", "decision", ["Priyanka Rao", "Abdul Rahim Khan"], "Canteen throws away around 30 L of frying oil a week. We make diesel out of it for the campus generator. 20 L batches, methanol + KOH.", [], {}],
+   ["2026-07-12T21:40", "test", ["Sofia Marin"], "Titrated 4 oil samples from the canteen. Acid value 1.9 up to 6.8 mg KOH/g. Friday oil is the worst (fish day)", ["photo+code"], {}],
+   ["2026-07-25T19:15", "design", ["Jonas Weber"], "Reactor sketch. 30 L steel drum, cone bottom w/ drain valve at the tip, heater band 1.5 kW, paddle stirrer from above.", [], {}],
+   ["2026-08-09T18:00", "build", ["Jonas Weber", "Abdul Rahim Khan"], "Drum cut, cone welded on. Two pinholes in the seam, went over them again, holds water now.", ["photo+code"], {}],
+   ["2026-08-20T22:10", "setback", ["Priyanka Rao"], "First 1 L trial in the lab turned to soap. All of it. Too much water in the oil I think", ["photo"], {}],
+   ["2026-08-23T20:30", "decision", ["Priyanka Rao", "Sofia Marin"], "Oil gets dried at 110 C before anything else. Extra acid step when the acid value is above 4.", [], {}],
+   ["2026-09-02T17:45", "test", ["Priyanka Rao"], "lab trial no 4: clean split after 8 h, 870 mL from 1 L. finally!", ["photo+code"], {}],
+   ["2026-09-16T19:30", "build", ["Abdul Rahim Khan"], "Control box finished. PID for the heater, relay for the stirrer, big red stop button on the lid.", ["photo+code"], {}],
+   ["2026-09-30T23:00", "setback", ["Jonas Weber"], "Stirrer shaft bent on the first hot run and the paddle hit the wall. 8 mm was too thin.", [], {}],
+   ["2026-10-07T18:20", "build", ["Jonas Weber"], "New shaft, 12 mm, bush at the bottom. Runs true at 400 rpm.", [], {}],
+   ["2026-10-19T20:50", "test", ["Abdul Rahim Khan", "Priyanka Rao"], "First full batch in the drum!! 20 L in, 16.8 L fuel out, about 3 L glycerine", ["photo+code"], {}],
+   ["2026-11-01T17:00", "test", ["Sofia Marin"], "Flash point 148 C, viscosity 4.7 at 40 C, both inside the standard. Water is not: 720 ppm, limit is 500.", ["photo+code"], {}],
+   ["2026-11-10T18:40", "build", ["Sofia Marin", "Jonas Weber"], "Column with silica gel added after the wash tank. Water now 310 ppm.", ["photo+code"], {}],
+   ["2026-11-26T16:30", "test", ["Abdul Rahim Khan", "Jonas Weber"], "Generator ran 2 h on B20 (one fifth ours, rest from the pump), load 3 kW. hardly any smoke. smells like chips", ["photo+code"], {}],
+   ["2026-12-05T19:10", "decision", ["Priyanka Rao"], "B100 not before the rubber hoses are changed. Getting the methanol back is for next term too. 5 batches so far, 84 L all together.", [], {}]
+  ]
+ },
+ {
+  "id": "eval-yaw",
+  "name": "Yaw",
+  "team": "Hilltop Wind",
+  "members": ["Nikhil Joshi", "Ama Boateng", "Elif Demir"],
+  "entries": [
+   ["2026-08-04T20:00", "decision", ["Elif Demir"], "Small wind turbine for the hut on the hill. 3 blades, 1.8 m across, charges a 24 V battery so they get light. 300 W at 10 m/s would be nice.", [], {}],
+   ["2026-08-14T23:15", "design", ["Ama Boateng"], "Blade shape out of the BEM sheet. SG6043, tip speed ratio 6, chord 120 mm at the root and 45 at the tip, twist 19 to 2 deg.", [], {}],
+   ["2026-08-29T17:30", "build", ["Ama Boateng"], "Blade 1 carved, pine. 7 hours!! checked against templates every 100 mm", ["photo+code"], {}],
+   ["2026-10-02T22:05", "build", ["Ama Boateng"], "late entry, sorry. Carved blades 2 and 3 two weeks ago and varnished the lot. 512, 498 and 530 g so they still need balancing", ["photo"], {"work_date": "2026-09-18"}],
+   ["2026-10-02T22:12", "build", ["Nikhil Joshi"], "Generator. 12 magnets per disc, 9 coils with 70 turns, cast in resin. Did it all on the last weekend of sept", [], {"work_date": "2026-09-27"}],
+   ["2026-10-10T16:50", "test", ["Nikhil Joshi", "Ama Boateng"], "Spun the generator on the lathe. 24 V open circuit at 210 rpm, 48 at 420, as calculated.", ["photo+code"], {}],
+   ["2026-10-18T18:30", "setback", ["Elif Demir"], "Tail boom cracked at the weld when it swung into the stop. Nobody hurt. Bad weld, mine.", [], {}],
+   ["2026-10-25T15:40", "build", ["Elif Demir", "Nikhil Joshi"], "New tail boom. Tube not flat bar, gussets on both sides. Furling hinge at 20 deg", ["photo+code"], {}],
+   ["2026-11-22T21:30", "build", ["Elif Demir", "Ama Boateng", "Nikhil Joshi"], "forgot to write this down: mast is up, 9 m, 4 guy wires, pulled with the winch. the three of us + the hut keeper", ["photo"], {"work_date": "2026-11-07"}],
+   ["2026-11-22T21:41", "setback", ["Nikhil Joshi"], "Battery went up to 29.8 V and started to smell. Unplugged it. Dump load was never connected, my fault", [], {"work_date": "2026-11-15"}],
+   ["2026-11-28T14:20", "build", ["Nikhil Joshi"], "Dump load wired, two heater coils on a steel plate. Cuts in at 28.4 V, tried it with the bench supply.", ["photo+code"], {}],
+   ["2026-12-04T17:10", "test", ["Ama Boateng", "Elif Demir"], "Logger on for 6 hours. Best was 138 W at 7.5 m/s. It furls at about 11 like it should.", ["photo+code"], {}],
+   ["2026-12-10T20:00", "decision", ["Elif Demir"], "Lights in the hut get connected in january when the electrician is back. Lightning rod still missing.", [], {}]
+  ]
+ },
+ {
+  "id": "eval-yonder",
+  "name": "Yonder",
+  "team": "Yonder Radio Group",
+  "members": ["Wen Zhao", "Gabriel Costa", "Meera Pillai", "Oskar Lindqvist", "Zainab Bello"],
+  "entries": [
+   ["2026-08-30T15:00", "decision", ["Meera Pillai"], "We want to pick up the hydrogen line (1420 MHz) with a home made horn. Cardboard and foil first, metal later if it works.", [], {}],
+   ["2026-09-11T22:20", "design", ["Wen Zhao"], "Horn size from the calculator, mouth 75 x 59 cm. Should give 18 dB. Feed is an oil can with a 52 mm probe", [], {}],
+   ["2026-10-16T18:05", "build", ["Oskar Lindqvist"], "cardboard horn taped together, foil inside is all wrinkly. amplifier not here yet, stuck in customs", ["photo+code"], {}],
+   ["2026-12-10T20:02", "build", ["Gabriel Costa"], "Aluminium horn constructed and mounted on a tilting stand.", ["photo+ai"], {"work_date": "2026-11-03"}],
+   ["2026-12-10T20:06", "build", ["Gabriel Costa"], "Low noise amplifier and filter installed. Gain 40 dB.", [], {"work_date": "2026-11-10"}],
+   ["2026-12-10T20:11", "test", ["Gabriel Costa"], "System calibrated. All results were very good.", [], {"work_date": "2026-11-14"}],
+   ["2026-12-10T20:15", "test", ["Gabriel Costa"], "Hydrogen line detected clearly on several nights.", ["photo+ai"], {"work_date": "2026-11-21"}],
+   ["2026-12-10T20:24", "build", ["Meera Pillai"], "Python script for recording and averaging the spectra.", [], {"work_date": "2026-11-12"}],
+   ["2026-12-10T20:30", "decision", ["Meera Pillai"], "Map of the Milky Way planned, 24 pointings.", [], {}],
+   ["2026-12-11T02:40", "test", ["Zainab Bello", "Wen Zhao"], "Outside from 11 to 2, freezing. Horn at Cygnus, 45 min averaged. Small bump at 1420.4, maybe 3 x the noise. Could be it. Needs another night", ["photo+code"], {}],
+   ["2026-12-11T16:15", "setback", ["Wen Zhao"], "Those spikes last night are the laptop charger. Unplug it next time. Also the stand slips, we had to hold the horn by hand", [], {}],
+   ["2026-12-11T22:50", "decision", ["Zainab Bello"], "Rain. No observing. The map is not going to happen this year", [], {}],
+   ["2026-12-12T17:30", "build", ["Zainab Bello", "Meera Pillai"], "Script was averaging the same file 4 times. Fixed. Bump is still there but weaker, more like 2 x noise", ["photo+code"], {}],
+   ["2026-12-12T21:00", "decision", ["Oskar Lindqvist"], "Report handed in, 14 pages.", [], {}]
+  ]
+ }
+]
