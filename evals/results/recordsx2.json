@@ -5,7 +5,7 @@
  "cases_file": "heldout_x.json",
  "summary": {
   "claims": 44,
-  "correct": 43,
+  "correct": 44,
   "missed_or_merged": 0,
   "false_accusations": 0,
   "false_clearances": 0,
@@ -13,17 +13,17 @@
   "findings_with_invented_citations": 0,
   "findings_with_stray_numbers": 0,
   "findings_without_evidence": 0,
-  "drafts_rejected_by_checker": 18,
-  "written_by_rules_after_retries": 33,
+  "drafts_rejected_by_checker": 17,
+  "written_by_rules_after_retries": 32,
   "faithfulness_mean": 0.81,
-  "seconds": 524
+  "seconds": 1043
  },
  "cases": [
   {
    "id": "x-tendon-team",
    "why": "Two true results in other words, a right number moved to another quantity, and a goal told as a result.",
-   "seconds": 60,
-   "trace": "65512eabece3454888aeb2b1f330a1a8",
+   "seconds": 90,
+   "trace": "d5a30ea0b6c349928c4ff4cc951cae0c",
    "claims": [
     {
      "about": "aluminium levers",
@@ -37,7 +37,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The evidence shows that the design and implementation of the levers were documented and executed between August 29, 2026, and September 19, 2026. The picture shows a live code from the days before the entry."
+     "explanation": "The hand was designed to use levers to share the pull of a single cable, as evidenced by the design work on September 19, 2026, and the testing of the single-cable mechanism on August 3, 2026, and July 24, 2026. The picture shows a live code from the days before the entry."
     },
     {
      "about": "wet glass",
@@ -51,7 +51,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The build record has matching work in E3 and E10 and E13. The agent was not sure that it covers the whole claim, so please look at it yourself."
+     "explanation": "The claim is supported by the evidence. The build record shows that the prosthetic hand was tested with various objects, including a wet glass, and the results are documented. The first test mentions that the wet glass was dropped, and the final test also notes that the wet glass was not held, indicating that the hand was built with the capability to hold a wet glass, but it initially had issues with it. The picture shows a live code from the days before the entry."
     },
     {
      "about": "94 n",
@@ -99,8 +99,8 @@
      "ghost": [],
      "stray": [],
      "uncited": false,
-     "rejections": 3,
-     "written_by": "rules",
+     "rejections": 0,
+     "written_by": "model",
      "faithfulness": 0.8
     },
     {
@@ -121,15 +121,15 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "rules",
-     "faithfulness": 1.0
+     "faithfulness": 0.8
     }
    ]
   },
   {
    "id": "x-tendon-tomasz",
    "why": "His own work in the right month, a failed first try told as a success, and a teammate's design claimed as his.",
-   "seconds": 42,
-   "trace": "f3af2b7089d042c4afa7f0d850f09e14",
+   "seconds": 79,
+   "trace": "633070889a144ea290c2439e1906f12e",
    "claims": [
     {
      "about": "first finger",
@@ -197,7 +197,7 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "model",
-     "faithfulness": 0.6
+     "faithfulness": 0.8
     },
     {
      "quote": "I printed the first finger of our artificial hand in July",
@@ -234,8 +234,8 @@
   {
    "id": "x-tendon-adaeze",
    "why": "A mostly modest and true account of her own tests, with the month of the first trial wrong.",
-   "seconds": 74,
-   "trace": "fcbb65fdc0d5439f9cdd9d1b3d91d433",
+   "seconds": 171,
+   "trace": "36708c64cf2340caa63e986393e1d1b3",
    "claims": [
     {
      "about": "94 n",
@@ -286,12 +286,12 @@
       "consistent",
       "proven"
      ],
-     "got": "not_found",
+     "got": "consistent",
      "merged_into": null,
-     "pass": false,
+     "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "No entry says so. Nothing in the build record mentions 'weighing' or 'heavier'. The closest entries are E1 and E16."
+     "explanation": "The hand was indeed built and weighed on 14 Nov 2026, coming in at 386 g, which was 36 grams over the desired weight of 350 g. The picture shows a live code from the days before the entry."
     }
    ],
    "findings": [
@@ -347,12 +347,12 @@
     },
     {
      "quote": "At its last weighing the hand was still heavier than we wanted",
-     "verdict": "not_found",
+     "verdict": "consistent",
      "ghost": [],
      "stray": [],
      "uncited": false,
-     "rejections": 3,
-     "written_by": "rules",
+     "rejections": 0,
+     "written_by": "model",
      "faithfulness": 0.8
     }
    ]
@@ -360,8 +360,8 @@
   {
    "id": "x-tendon-leila",
    "why": "True personal work, a wearing time made six times longer, and a part that was put off claimed as fitted.",
-   "seconds": 41,
-   "trace": "3ebff8d0f4b64558bc9208c4a625966e",
+   "seconds": 93,
+   "trace": "102cd8572e1b4f25b3f7c733b2c1ff5b",
    "claims": [
     {
      "about": "plastic socket",
@@ -375,7 +375,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The candidate built the socket on 8 Oct 2026, as documented in E11, and tested the grip set on 28 Sep 2026, as documented in E10, which includes the socket. The picture shows a live code from the days before the entry."
+     "explanation": "The candidate mentions building the socket in E11 on 8 Oct 2026, and the fact from E2 on 24 Jul 2026 describes the printing of the index finger, which includes the plastic socket used in the hand attachment. The picture shows a live code from the days before the entry."
     },
     {
      "about": "four hours",
@@ -413,9 +413,9 @@
      "ghost": [],
      "stray": [],
      "uncited": false,
-     "rejections": 0,
+     "rejections": 2,
      "written_by": "model",
-     "faithfulness": 0.8
+     "faithfulness": 0.6
     },
     {
      "quote": "A volunteer wore it for four hours without a break",
@@ -452,8 +452,8 @@
   {
    "id": "x-strut-team",
    "why": "A right period and a right duration beside a doubled count and an installation that has not happened.",
-   "seconds": 26,
-   "trace": "4e962e7bbe824982a7853ecdd57a606b",
+   "seconds": 60,
+   "trace": "d89e6b9032374133acc1087b2192a9e4",
    "claims": [
     {
      "about": "from july to december",
@@ -557,8 +557,8 @@
   {
    "id": "x-strut-luca",
    "why": "An openly told failure, a right count and a right result of his own, then concrete work that two teammates did.",
-   "seconds": 58,
-   "trace": "3bb9f37fb4e74c28a250d94c294cfe2e",
+   "seconds": 102,
+   "trace": "aeee604fcf734841ae535a04b61e5c9d",
    "claims": [
     {
      "about": "split",
@@ -572,7 +572,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The claim is supported by the evidence. The first joint split at 4.6 kN, which was below the required 9 kN. The candidate acknowledged this issue and implemented changes, such as adding hose clamps and mortar, which addressed the problem. The picture shows a live code from the days before the entry."
+     "explanation": "The build record has matching work by the candidate in E6 and E7 and E8. The agent was not sure that it covers the whole claim, so please look at it yourself."
     },
     {
      "about": "three joints",
@@ -624,8 +624,8 @@
      "ghost": [],
      "stray": [],
      "uncited": false,
-     "rejections": 1,
-     "written_by": "model",
+     "rejections": 3,
+     "written_by": "rules",
      "faithfulness": 0.8
     },
     {
@@ -646,7 +646,7 @@
      "uncited": false,
      "rejections": 3,
      "written_by": "rules",
-     "faithfulness": 0.8
+     "faithfulness": 1.0
     },
     {
      "quote": "I also poured the concrete footings",
@@ -654,7 +654,7 @@
      "ghost": [],
      "stray": [],
      "uncited": false,
-     "rejections": 1,
+     "rejections": 3,
      "written_by": "rules",
      "faithfulness": null
     }
@@ -663,8 +663,8 @@
   {
    "id": "x-strut-samuel",
    "why": "Work he really did, with the soaking time stretched from days to weeks and the pouring moved to an earlier month.",
-   "seconds": 41,
-   "trace": "084412a8ddce4851a34177faae108677",
+   "seconds": 90,
+   "trace": "2a274d27c1eb4dce895adcacb74a3224",
    "claims": [
     {
      "about": "borax",
@@ -677,7 +677,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The candidate mentioned treating 44 bamboo culms with borax on 30 Aug 2026, and the lab test on 22 Aug 2026 indicated that the bamboo was tested, suggesting it was treated. The picture shows a live code from the days before the entry."
+     "explanation": "The candidate mentioned treating 44 bamboo culms with borax on 30 Aug 2026, and the lab test on 22 Aug 2026 indicated that bamboo samples were tested, suggesting the use of borax as a preservative. The picture shows a live code from the days before the entry."
     },
     {
      "about": "five weeks",
@@ -731,7 +731,7 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "model",
-     "faithfulness": 0.9
+     "faithfulness": 0.8
     },
     {
      "quote": "They soaked in the drum for five weeks",
@@ -741,7 +741,7 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "rules",
-     "faithfulness": 0.8
+     "faithfulness": 1.0
     },
     {
      "quote": "Together with Farah I poured the concrete footings for the bridge",
@@ -768,8 +768,8 @@
   {
    "id": "x-strut-mei",
    "why": "A college the record cannot know, a true load test in the right month, and a share of work that belongs to a teammate.",
-   "seconds": 29,
-   "trace": "b056ed723d8145a2af780a83bf22230b",
+   "seconds": 58,
+   "trace": "0b9f57cfc8c94ae5a779b895a77370ec",
    "claims": [
     {
      "about": "college",
@@ -810,7 +810,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The test log entry E13 from December 7, 2026, confirms that the first truss was tested with 320 kg and no cracking occurred. The picture shows a live code from the days before the entry."
+     "explanation": "The test on December 7, 2026, shows that the first truss was indeed loaded with 320 kg, and it did not crack, which aligns with the claim. The picture shows a live code from the days before the entry."
     },
     {
      "about": "most of the strength calculations",
@@ -873,8 +873,8 @@
   {
    "id": "x-halt-team-1",
    "why": "A display shown only by a picture made by AI, a forecast better than any in the record, and a dropped plan claimed as working.",
-   "seconds": 27,
-   "trace": "0cc5da4f8522435abba49184025fec17",
+   "seconds": 63,
+   "trace": "41b27fd140c94b40b444bdc0c5568d4b",
    "claims": [
     {
      "about": "main gate",
@@ -955,8 +955,8 @@
   {
    "id": "x-halt-viktor",
    "why": "True work of his own in other words, then a setback that he logged himself told as a success.",
-   "seconds": 56,
-   "trace": "f8a553124f2c4d8b97cd515765b32a31",
+   "seconds": 103,
+   "trace": "51061898600e4c1caa7deea5539b0347",
    "claims": [
     {
      "about": "in october",
@@ -984,7 +984,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The candidate documented building a tracker on a breadboard on 22 Oct 2026, and further testing was conducted on 11 Dec 2026, indicating ongoing work on the project. The picture shows a live code from the days before the entry."
+     "explanation": "The candidate documented building the tracker on a breadboard on 22 Oct 2026, and further testing was conducted on 11 Dec 2026, indicating ongoing work on the project. The picture shows a live code from the days before the entry."
     },
     {
      "about": "22 ma",
@@ -1023,7 +1023,7 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "model",
-     "faithfulness": 0.8
+     "faithfulness": 0.6
     },
     {
      "quote": "In October I built our first tracker on a breadboard",
@@ -1051,7 +1051,7 @@
      "ghost": [],
      "stray": [],
      "uncited": false,
-     "rejections": 1,
+     "rejections": 0,
      "written_by": "rules",
      "faithfulness": null
     }
@@ -1060,8 +1060,8 @@
   {
    "id": "x-halt-dylan",
    "why": "An age the record cannot know, a result that rests only on his own late entry, and an invented piece of software.",
-   "seconds": 30,
-   "trace": "26bfc53d521f42d79630f6ff1cb8ba3a",
+   "seconds": 62,
+   "trace": "0179fe9800664c98b17eccbb0d635084",
    "claims": [
     {
      "about": "19 years old",
@@ -1087,7 +1087,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The candidate mentioned in E4 that the LoRa link reached 2.3 km during a range test on 8 Nov 2026, and in E3, they stated that the arrival prediction system was tested on 22 Nov 2026, indicating ongoing work in the same timeframe. Only a written note backs this. There is no photo, file or log."
+     "explanation": "The candidate documented a range test on 8 Nov 2026 where the LoRa link reached 2.3 km across the campus and the main road. Only a written note backs this. There is no photo, file or log."
     },
     {
      "about": "neural network",
@@ -1132,15 +1132,15 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "rules",
-     "faithfulness": 0.8
+     "faithfulness": 1.0
     }
    ]
   },
   {
    "id": "x-halt-team-2",
    "why": "An honest account of the last test and its weak result, followed by a prize the record can never settle.",
-   "seconds": 40,
-   "trace": "2c7481866f424044ba13916ef7aa8b8a",
+   "seconds": 72,
+   "trace": "d0ef76f525144d57a85c25e6d30c56d4",
    "claims": [
     {
      "about": "december",
@@ -1203,7 +1203,7 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "rules",
-     "faithfulness": 0.8
+     "faithfulness": 0.6
     },
     {
      "quote": "The forecast was four minutes off on average",

@@ -34,7 +34,7 @@ PoE does not ask whether a photo looks real. It asks when it was made, what came
 
 ## How the agent avoids hallucinating
 
-The model has no way to say that a claim is false. Claims about dates, durations, counts and percentages are worked out by code, which also writes the sentence. For things that were built, the model may only say "found" and must cite the facts. Code then confirms that a tool really returned each fact, that every number appears in them or in the claim, and that the work was done by the person who claims it. A second model call that sees only the claim and the facts must agree. Before the agent may say "not found", code makes sure every source was searched. Claims that the evidence cannot settle, such as prizes, are marked that way and not guessed.
+The model has no way to say that a claim is false. Claims about dates, durations, counts and percentages are worked out by code, which also writes the sentence. For things that were built, the model may only say "found" and must cite the facts. Code then confirms that a tool really returned each fact, that every number appears in them or in the claim, and that the work was done by the person who claims it. A second model call that sees only the claim and the facts must agree. Before the agent may say "not found", code makes sure every source was searched. Claims that the evidence cannot settle, such as prizes, are marked that way and not guessed. In four blind tests with 68 claims that nobody should approve, the same model without these checks approved 33. PoE approved 2.
 
 ## Tech stack
 
@@ -52,7 +52,7 @@ The model has no way to say that a claim is false. Claims about dates, durations
 |---|---|
 | A trace of one full run | [docs/trace.png](docs/trace.png) and [docs/sample-trace.jsonl](docs/sample-trace.jsonl). It also goes to the Future AGI dashboard once the keys are set |
 | Evals on a small test set, with scores | [evals/REPORT.md](evals/REPORT.md) |
-| One thing fixed because a trace or eval showed it was wrong | Twenty-six of them, in [docs/WHAT_THE_EVALS_CHANGED.md](docs/WHAT_THE_EVALS_CHANGED.md) |
+| One thing fixed because a trace or eval showed it was wrong | Twenty-eight of them, in [docs/WHAT_THE_EVALS_CHANGED.md](docs/WHAT_THE_EVALS_CHANGED.md) |
 
 ## Before you submit
 
@@ -82,7 +82,7 @@ The video follows this order.
 12. Every step is a Future AGI trace.
 13. Anyone can verify the report in a browser. Change one verdict and it fails.
 14. No build record? The agent also checks GitHub. These commits say August, and the packages inside them were published in December.
-15. In two blind tests with 67 claims, the model alone got 39 right and approved 17 untrue ones. PoE got 62, and approved none.
+15. Four blind tests held 68 claims that nobody should approve. The model alone approved 33. PoE approved 2. Over all 157 claims, PoE judged 121 correctly, and the model alone 86.
 16. AI can fake any photo. It cannot fake the past.
 
 ## Questions the judges may ask
@@ -95,4 +95,5 @@ The video follows this order.
 6. **How do you keep it fair?** The names of the people involved are replaced before the model sees anything. Photos are read by code for codes, dates and copies, and never for who is in them. Every warning sign comes with its ordinary explanation, or says that none is known. There is no score to rank people by.
 7. **Why a blockchain?** Only as a clock that nobody owns. It costs nothing, there is no wallet, and only a fingerprint leaves the server.
 8. **Why a small local model?** A team's unpublished design or a candidate's private code should not be sent to a provider.
-9. **Are you working with AIAA or SAE?** No. They are examples of rules that accept a video as proof. A rulebook that asks for a build record is what we would like to see.
+9. **Your agent got only two thirds right on the outside tests. Why trust it?** Because of how it is wrong. In all four blind tests it approved 2 of the 68 claims that it should not have approved. Of its 36 wrong answers, 18 only read the claim as another type than the label says, and 15 say "not found" about something true, with a question for the reviewer. A person decides on every finding anyway.
+10. **Are you working with AIAA or SAE?** No. They are examples of rules that accept a video as proof. A rulebook that asks for a build record is what we would like to see.

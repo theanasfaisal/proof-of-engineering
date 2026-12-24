@@ -115,18 +115,19 @@ The model never has the last word on anything that can be computed, and it has n
 "Model alone" is the same 7B model with the same evidence and tools, and the checks switched off.
 
 <!-- results:start -->
-| | First held-out set, model alone | First held-out set, PoE version 3 | Second held-out set, model alone | Second held-out set, PoE version 4 |
-|---|---:|---:|---:|---:|
-| Claims judged correctly | 22 of 29 | 21 of 29 | 18 of 31 | 29 of 31 |
-| Untrue claims approved | 1 | 1 | 4 | 0 |
-| True claims called untrue | 1 | 1 | 1 | 1 |
-| Claims missed or merged into another | 3 | 2 | 0 | 0 |
-| Findings stating a number not in their sources | 4 | 3 | 3 | 2 |
-| Findings citing a source that does not exist | 1 | 0 | 3 | 0 |
-| Verdicts with no source | 1 | 0 | 1 | 0 |
+| Blind test, each run once | Claims | Right: model alone | Right: PoE | Untrue claims approved: model alone | PoE | True claims called untrue: model alone | PoE |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1. GitHub repositories, version 3 | 29 | 22 | 21 | 1 | 1 | 1 | 1 |
+| 2. GitHub repositories, version 4 | 31 | 18 | 29 | 4 | 0 | 1 | 1 |
+| 3. Build records | 36 | 21 | 33 | 13 | 0 | 0 | 0 |
+| 4. Build records, written by a separate AI agent | 44 | 24 | 28 | 6 | 1 | 0 | 0 |
+| 5. Build records, written by the same separate agent after the fixes | 46 | 23 | 31 | 10 | 1 | 1 | 0 |
+| **All since the first** | **157** | **86** | **121** | **33** | **2** | **2** | **1** |
 <!-- results:end -->
 
-Two honest notes. An earlier version scored 42 of 43 on the set we had tuned it on, and then 21 of 29 on our first blind test, no better than the model alone. The tests above came after that. And the sets are small, so read these numbers as a direction and not as a guarantee. [What the evals changed](docs/WHAT_THE_EVALS_CHANGED.md) tells the whole story, and [evals/REPORT.md](evals/REPORT.md) lists every claim the current version gets wrong.
+**What this shows.** These four tests hold 68 claims that nobody should approve. The model alone approved 33 of them, and PoE approved 2. PoE is weaker with new wording. Of its 36 wrong answers, 18 read the claim as another type than the label says, which we count as wrong even when the verdict fits. Another 15 say "not found" about something true, and give the reviewer a question to ask. Two are the wrong approvals, and one calls a true claim untrue.
+
+Three honest notes. An earlier version scored 42 of 43 on the set we had tuned it on, and then 21 of 29 on our first blind test, no better than the model alone. The other tests came after that. PoE did better on the tests we wrote ourselves, 62 of 67, than on those by a separate AI agent, 59 of 90. And the sets are small, so read these numbers as a direction and not as a guarantee. [What the evals changed](docs/WHAT_THE_EVALS_CHANGED.md) tells the whole story, and [evals/REPORT.md](evals/REPORT.md) lists every claim the current version gets wrong.
 
 ## Future AGI
 

@@ -225,3 +225,17 @@ def test_a_percentage_is_only_a_share_when_it_is_about_the_work():
     assert kinds("I did 70% of the backend") == kinds("I wrote 80% of the code") == kinds("I wrote the parser by myself") == {"share"}
     assert set(parsed("I soldered the board by myself in October")) == {"share", "date"}
     assert "share" not in kinds("We reduced memory use by 30 percent") | kinds("The app is 30% faster now")
+
+
+def test_wordings_from_the_last_blind_test():
+    say = lambda text: claims.complete(text, [], "Kestrel", (date(2026, 8, 20), date(2026, 12, 12)))[0]
+    assert "share" not in parsed("The campus generator now runs on our fuel alone")
+    assert "duration" in parsed("The first one alone cost me seven hours") and "share" not in parsed("The first one alone cost me seven hours")
+    assert set(parsed("I built the gearbox alone in October")) == {"share", "date"}
+    assert set(parsed("The college has promised us 50,000 rupees for a second plant")) == {"external"}
+    assert set(parsed("I study engineering at a college in Pune")) == {"personal"}
+    assert set(parsed("A journal has accepted our paper")) == {"external"}
+    assert len(say("After my first tail boom cracked at the weld, Author C and I made a stronger one")) == 1
+    assert [(c["who"], c["kind"]) for c in say("The steel drum was cut and welded by me")] == [("me", "built")]
+    then = say("I put the horn together in October. The amplifier was already in place at that time.")[-1]
+    assert (then["kind"], then["start"], then["end"]) == ("date", None, "2026-10-31")

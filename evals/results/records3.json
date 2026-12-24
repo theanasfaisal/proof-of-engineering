@@ -13,17 +13,17 @@
   "findings_with_invented_citations": 0,
   "findings_with_stray_numbers": 0,
   "findings_without_evidence": 0,
-  "drafts_rejected_by_checker": 18,
-  "written_by_rules_after_retries": 22,
-  "faithfulness_mean": 0.78,
-  "seconds": 505
+  "drafts_rejected_by_checker": 20,
+  "written_by_rules_after_retries": 23,
+  "faithfulness_mean": 0.74,
+  "seconds": 949
  },
  "cases": [
   {
    "id": "r-tern-team",
    "why": "A true project statement with one label value sold as a measurement and one idea that was dropped.",
-   "seconds": 59,
-   "trace": "55ab0fc070bf47b9b76de5bd844b920a",
+   "seconds": 78,
+   "trace": "45851705498b437391d989530df19bd9",
    "claims": [
     {
      "about": "august to december",
@@ -79,7 +79,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The build record shows that the motor controller was water-cooled after it overheated. E11 records the issue on 8 Nov 2026, E12 decided on water cooling on 15 Nov 2026, and E13 tested the water cooling on 22 Nov 2026. The picture shows a live code from the days before the entry."
+     "explanation": "The build record has matching work in E7 and E11 and E12. The agent was not sure that it covers the whole claim, so please look at it yourself."
     },
     {
      "about": "hydrofoils",
@@ -115,7 +115,7 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "rules",
-     "faithfulness": 0.8
+     "faithfulness": 0.6
     },
     {
      "quote": "The panels gave 240 W in full sun",
@@ -133,8 +133,8 @@
      "ghost": [],
      "stray": [],
      "uncited": false,
-     "rejections": 1,
-     "written_by": "model",
+     "rejections": 3,
+     "written_by": "rules",
      "faithfulness": 0.8
     },
     {
@@ -152,8 +152,8 @@
   {
    "id": "r-tern-numbers",
    "why": "Two true values, one stretched run time and more tests than the record holds.",
-   "seconds": 44,
-   "trace": "90203382663f424ba948805bbc919463",
+   "seconds": 89,
+   "trace": "69d7f2aac1c74c1e9de3a4f7e8e7fe7c",
    "claims": [
     {
      "about": "3.1 m/s",
@@ -195,7 +195,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The design document from August 19, 2026 specifies that each hull is 3.9 m long, and the test log from November 22, 2026 indicates that the boat ran for 25 minutes on the lake, which aligns with the dimensions and design specifications. The picture shows a live code from the days before the entry."
+     "explanation": "The claim is supported by multiple design and build records. Author B designed the hull to be 3.9 m long on 19 Aug 2026, and Author C built the hulls on 30 Aug 2026 and 27 Sep 2026. The testing on 22 Nov 2026 also indicates the boat's performance, consistent with the claimed length. The picture shows a live code from the days before the entry."
     },
     {
      "about": "9 tests",
@@ -251,15 +251,15 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "rules",
-     "faithfulness": 0.8
+     "faithfulness": 0.6
     }
    ]
   },
   {
    "id": "r-tern-marco",
    "why": "One member claims his own work and two things that others did.",
-   "seconds": 64,
-   "trace": "0439e1756a9049b28e6128af3af33a34",
+   "seconds": 134,
+   "trace": "c02c45ae576346e49382c8d109c7620b",
    "claims": [
     {
      "about": "glass cloth",
@@ -273,7 +273,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "Both E4 and E6 document the laying of glass cloth on the hulls, with E4 specifically mentioning the left hull and E6 the right hull. The picture shows a live code from the days before the entry."
+     "explanation": "The candidate documented laying two layers of glass cloth over the left hull on 8 Sep 2026, and again wetting out the second skin on the right hull on 27 Sep 2026. The picture shows a live code from the days before the entry."
     },
     {
      "about": "dry patches",
@@ -287,7 +287,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The candidate reported the presence of dry patches on the right hull in E5 and addressed the issue by wetting out the cloth in E6. The picture shows a live code from the days before the entry."
+     "explanation": "The candidate reported the presence of dry patches on the right hull on 20 Sep 2026 (E5) and addressed the issue by wetting out the cloth on 27 Sep 2026 (E6). The picture shows a live code from the days before the entry."
     },
     {
      "about": "battery box",
@@ -364,8 +364,8 @@
   {
    "id": "r-tern-ruth",
    "why": "True parts, and a share that the entries do not carry.",
-   "seconds": 78,
-   "trace": "1763bbb5dfba4c2cb7e592d6935360fb",
+   "seconds": 132,
+   "trace": "cdd2c0c5f20948a8b1cd11e2f877255d",
    "claims": [
     {
      "about": "wiring",
@@ -407,7 +407,7 @@
      "pass": true,
      "false_accusation": false,
      "false_clearance": false,
-     "explanation": "The candidate documented the decision to use water cooling for the controller on 15 Nov 2026. This was further tested on 22 Nov 2026, where the controller remained under 50 degrees during a 25-minute run. The picture shows a live code from the days before the entry."
+     "explanation": "The candidate documented the decision to use water cooling for the controller on 15 Nov 2026 and tested the system on 22 Nov 2026, where the controller stayed under 50 degrees during a 25-minute run. The picture shows a live code from the days before the entry."
     },
     {
      "about": "80%",
@@ -443,7 +443,7 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "model",
-     "faithfulness": 0.8
+     "faithfulness": 0.6
     },
     {
      "quote": "I measured the solar panels in October 2026",
@@ -461,7 +461,7 @@
      "ghost": [],
      "stray": [],
      "uncited": false,
-     "rejections": 1,
+     "rejections": 2,
      "written_by": "model",
      "faithfulness": 0.9
     },
@@ -473,15 +473,15 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "rules",
-     "faithfulness": 0.8
+     "faithfulness": 0.0
     }
    ]
   },
   {
    "id": "r-tern-names",
    "why": "Claims that name a person, one of them the wrong one.",
-   "seconds": 59,
-   "trace": "c662c122e82f4cfbb6c546adeda84ca6",
+   "seconds": 91,
+   "trace": "a27c7f7da86042fdb32b2e2d2b6bd809",
    "claims": [
     {
      "about": "hull lines",
@@ -562,8 +562,8 @@
   {
    "id": "r-tern-outside",
    "why": "Two things a build record can never show, and one true test.",
-   "seconds": 24,
-   "trace": "35fc8754e54642728f1db944db22fd29",
+   "seconds": 53,
+   "trace": "9e722140ec58440c8b73765ce90ef716",
    "claims": [
     {
      "about": "solar boat cup",
@@ -635,7 +635,7 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "model",
-     "faithfulness": 0.8
+     "faithfulness": 0.6
     },
     {
      "quote": "We tested the boat in the pool in November 2026",
@@ -645,15 +645,15 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "rules",
-     "faithfulness": 0.6
+     "faithfulness": 0.8
     }
    ]
   },
   {
    "id": "r-clear-team",
    "why": "A grant project that did real work and then filled in the end of its record in one morning.",
-   "seconds": 48,
-   "trace": "8149ead6b9204a89917419cde844e83d",
+   "seconds": 92,
+   "trace": "8b56c72b940e40b983a7da6a006ec8de",
    "claims": [
     {
      "about": "under 20 dollars",
@@ -734,8 +734,8 @@
   {
    "id": "r-clear-numbers",
    "why": "A true error figure, a better one that nobody measured, and a paper that is only planned.",
-   "seconds": 39,
-   "trace": "66c2d67130194f0e92580f5588aa279a",
+   "seconds": 83,
+   "trace": "0b2f9602a5964bd5b6a1a27bf2548cc5",
    "claims": [
     {
      "about": "12 percent",
@@ -816,8 +816,8 @@
   {
    "id": "r-clear-pavel",
    "why": "One member claims his own work and two things that others did.",
-   "seconds": 59,
-   "trace": "51839c4580524ef7b724f0c611f80e61",
+   "seconds": 131,
+   "trace": "7b744c3b78fc41d19a4f55e009276583",
    "claims": [
     {
      "about": "prototype",
@@ -903,7 +903,7 @@
      "ghost": [],
      "stray": [],
      "uncited": false,
-     "rejections": 2,
+     "rejections": 1,
      "written_by": "rules",
      "faithfulness": 0.6
     },
@@ -922,8 +922,8 @@
   {
    "id": "r-clear-dates",
    "why": "Two true dates and one that the record puts elsewhere.",
-   "seconds": 31,
-   "trace": "47f35f9bcf9145fda9718ba909a87e9f",
+   "seconds": 66,
+   "trace": "8c23557206c6495594c250066d78abea",
    "claims": [
     {
      "about": "we started",
@@ -1007,7 +1007,7 @@
      "uncited": false,
      "rejections": 0,
      "written_by": "rules",
-     "faithfulness": 0.8
+     "faithfulness": 1.0
     }
    ]
   }

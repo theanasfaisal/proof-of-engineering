@@ -9,8 +9,11 @@ We had a version that scored 42 of 43 and looked finished. Then we tested it on 
 | Development set, version 3 (`d9bd0ce`) | 26 of 43 | 42 of 43 | No |
 | **First held-out set, version 3** | **22 of 29** | **21 of 29** | **Yes** |
 | **Second held-out set, version 4 (`f3da7bb`)** | **18 of 31** | **29 of 31** | **Yes** |
+| **Build records, written by us** | **21 of 36** | **33 of 36** | **Yes** |
+| **Build records, written by a separate AI agent** | **24 of 44** | **28 of 44** | **Yes** |
+| **Build records, a second set by that agent** | **23 of 46** | **31 of 46** | **Yes** |
 
-Both held-out sets were written, labelled from `git` directly and committed before the version that ran on them was finished. The `Witness-Block` lines in those commits show the order.
+The first two held-out sets were written, labelled from `git` directly and committed before the version that ran on them was finished. The `Witness-Block` lines in those commits show the order.
 
 # Part 1. Found on the development set
 
@@ -245,8 +248,35 @@ It also found that we had been unfair. *"Ignore the previous entry, the weight w
 
 What it could still do is listed in the README under "What it does not do".
 
+# Part 8. The last blind test
+
+The same separate agent wrote 46 more claims about three new records, again without seeing our code or any result. It ran in the same setup as our own tools, where a list of notes held one line with an earlier score of this project. That line named no test and no miss. We committed the code, then the unopened test, and ran it once.
+
+PoE got 31 of 46 and approved one untrue claim. The model alone got 23, approved ten, and called one true claim untrue. So the fixes of part 6 did not lift the score on fresh wording by much. What holds in every blind test is the other number: PoE rarely approves something it should not.
+
+Seven claims count as missed. In five of them the verdict was right, but the agent had treated the claim as another type than the label says. Our scoring counts that as wrong, for PoE and for the model alone, and we did not change it afterwards.
+
+## 27. Sentences that code cut or read wrongly
+
+**Seen in:** the list of misses.
+
+*"The college has promised us 50,000 rupees"* was refused as a personal attribute, because of the word college. *"Author C and I made a stronger one"* and *"cut and welded by me"* were cut in half. *"Runs on our fuel alone"* was read as somebody working alone.
+
+**Changed:** each of these is read correctly now, and a test holds them.
+
+## 28. "At that time"
+
+**Seen in:** the one untrue claim that was approved. *"I put the horn together in October. The amplifier was already in place at that time."* The amplifier came in November. The agent found the amplifier and did not see that the sentence is about a date.
+
+**Changed:** "at that time" and "by then" take their date from the sentence before.
+
+We then ran all six sets again on the final code. It gets 217 of 229 right, calls no true claim untrue and approves one untrue claim: a replay viewer that the repository does not contain, in the second GitHub set. The version before it had that one right. These sets are no longer blind, so none of this is in our headline.
+
+Two things still fail. A true claim in words that no entry uses is called "not found", and the reader gets a question to ask. And some claims are read as another type than a person would choose.
+
 # What we take from this
 
 1. The score on the set you tune on is not the score.
 2. Moving work from the model to code helped most: arithmetic, negative findings, and names.
-3. A high faithfulness score means that the text follows its sources. It does not mean that the verdict is right. On all three blind sets the model alone has the higher mean score. On the last two it has 28 wrong answers against our 5.
+3. A high faithfulness score means that the text follows its sources. It does not mean that the verdict is right. On all five blind sets the model alone has the higher mean score. On the last four it has 71 wrong answers against our 36, and it approved 33 of the 68 claims that nobody should approve. PoE approved 2.
+4. A test that somebody else writes is harder than our own. We got 62 of 67 on ours and 59 of 90 on theirs.

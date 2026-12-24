@@ -1,0 +1,1257 @@
+{
+ "name": "recordsy",
+ "checker": true,
+ "model": "poe-qwen2.5:7b",
+ "cases_file": "heldout_y.json",
+ "summary": {
+  "claims": 46,
+  "correct": 31,
+  "missed_or_merged": 7,
+  "false_accusations": 0,
+  "false_clearances": 1,
+  "findings": 48,
+  "findings_with_invented_citations": 0,
+  "findings_with_stray_numbers": 0,
+  "findings_without_evidence": 0,
+  "drafts_rejected_by_checker": 20,
+  "written_by_rules_after_retries": 31,
+  "faithfulness_mean": 0.76,
+  "seconds": 783
+ },
+ "cases": [
+  {
+   "id": "y-yield-team-1",
+   "why": "A modest and wholly true account in everyday words, with a failure and a limit told openly.",
+   "seconds": 89,
+   "trace": "8c9a97875fa24b4386691ba213e7923e",
+   "claims": [
+    {
+     "about": "seventeen litres",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "missed",
+     "merged_into": "Twenty litres of old frying oil go into our drum, and almost seventeen litres of fuel come out",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    },
+    {
+     "about": "soap",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The first lab trial on 20 Aug 2026 resulted in soap, as documented in entry F1. There is a photo, but without a live code, so it could be from any day."
+    },
+    {
+     "about": "five full batches",
+     "kind": "count",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The record shows that 5 batches have been completed, with a total of 84 L produced by 5 Dec 2026. The picture shows a live code from the days before the entry."
+    },
+    {
+     "about": "ordinary diesel",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "No entry says so. Nothing in the build record mentions 'mixture' or 'ordinary'. The closest entries are E1 and E15."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "Twenty litres of old frying oil go into our drum, and almost seventeen litres of fuel come out",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "The very first trial in the lab ended as soap",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "Five full batches are behind us by now",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "So far the generator has only run on a mixture with ordinary diesel",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    }
+   ]
+  },
+  {
+   "id": "y-yield-jonas",
+   "why": "Metal work that he really did, then the control box of a teammate claimed as his.",
+   "seconds": 102,
+   "trace": "724469147aa84b0bb454aa05d108e851",
+   "claims": [
+    {
+     "about": "welded",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the build record and found nothing that shows this."
+    },
+    {
+     "about": "12 mm",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate reported that the stirrer shaft bent on the first hot run, and the record shows that a new shaft of 12 mm was built on 7 Oct 2026 to address the issue. There is a photo, but without a live code, so it could be from any day."
+    },
+    {
+     "about": "heater",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "This exists in the build record, but the matching work found was done by Author B, not by the candidate. People also help each other without being named, so ask."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "the steel drum in which our biodiesel is made was cut",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.9
+    },
+    {
+     "quote": "welded by me",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 3,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "Its first stirrer shaft turned out too thin, so I swapped it for one of 12 mm",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.9
+    },
+    {
+     "quote": "The box that controls the heater is my work as well",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    }
+   ]
+  },
+  {
+   "id": "y-yield-sofia",
+   "why": "Right month and right measurement, a count more than doubled, and a failed check told as passed.",
+   "seconds": 63,
+   "trace": "b3f5c8eb12524e1986d3afe47e789447",
+   "claims": [
+    {
+     "about": "in july",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "This was logged on 12 Jul 2026. That matches the claim, but no outside party confirms the date."
+    },
+    {
+     "about": "nine samples",
+     "kind": "count",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "No entry gives 9. The closest one, E2 of 12 Jul 2026, says: \"Titrated 4 oil samples from the canteen.\""
+    },
+    {
+     "about": "148 degrees",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The flash point measurement of 148°C was documented on 1 Nov 2026, and the first full batch was tested on 19 Oct 2026, indicating that the fuel was indeed built and tested. The picture shows a live code from the days before the entry."
+    },
+    {
+     "about": "water content",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the build record and found nothing that shows this."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "My part began in July, when I titrated nine samples of waste oil from the canteen",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "My part began in July, when I titrated nine samples of waste oil from the canteen",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "In the finished fuel I later measured a flash point of 148 degrees",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "Its water content met the standard straight away",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "y-yield-team-2",
+   "why": "A sales pitch: two steps that were put off, a total ten times too high, and money the record cannot settle.",
+   "seconds": 46,
+   "trace": "b19c7f13b356402c8ff183c3a7d5fb5c",
+   "claims": [
+    {
+     "about": "alone",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "missed",
+     "merged_into": "The campus generator now runs on our fuel alone",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    },
+    {
+     "about": "800 litres",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Nothing in the build record gives 800 l."
+    },
+    {
+     "about": "methanol",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the build record and found nothing that shows this."
+    },
+    {
+     "about": "50,000 rupees",
+     "kind": "external",
+     "ok": [
+      "out_of_scope"
+     ],
+     "got": "missed",
+     "merged_into": "The college has promised us 50,000 rupees for a second plant",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    }
+   ],
+   "findings": [
+    {
+     "quote": "The campus generator now runs on our fuel alone",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.0
+    },
+    {
+     "quote": "More than 800 litres have left our reactor already",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "We recover the methanol from every batch and use it again",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "The college has promised us 50,000 rupees for a second plant",
+     "verdict": "out_of_scope",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "y-yaw-team",
+   "why": "True building work, the hoped-for power given as the measured one, and a last step that is still to come.",
+   "seconds": 57,
+   "trace": "3358fd5a41f246d291f8d17611b07c7f",
+   "claims": [
+    {
+     "about": "nine-metre mast",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The build record shows that the blades were carved from pine, the generator was constructed, and the mast was erected at the specified times. The picture shows a live code from the days before the entry."
+    },
+    {
+     "about": "pine",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The build record shows that the blades were carved from pine, the generator was constructed, and the mast was erected at the specified times. The picture shows a live code from the days before the entry."
+    },
+    {
+     "about": "300 w",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "No entry says so. Nothing in the build record mentions 'gave'. The closest entries are E1 and E5."
+    },
+    {
+     "about": "lamps",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "No entry says so. Nothing in the build record mentions 'lamps'. The closest entries are E1 and E9."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "On top of a nine-metre mast turns a rotor whose blades we carved from pine",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "In a wind of 7.5 m/s it gave us 300 W",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "The lamps in the hut already run on it",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    }
+   ]
+  },
+  {
+   "id": "y-yaw-ama",
+   "why": "Her own work with a right duration and a right spread of weights, and an honest slip about the month it was finished.",
+   "seconds": 58,
+   "trace": "e9de225667694902835f95d3d63b2ffe",
+   "claims": [
+    {
+     "about": "three blades",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate documented the carving of the blades in multiple entries, specifically on 29 Aug 2026 and 2 Oct 2026. The picture shows a live code from the days before the entry."
+    },
+    {
+     "about": "seven hours",
+     "kind": "duration",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "missed",
+     "merged_into": "the first one alone cost me seven hours",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    },
+    {
+     "about": "august",
+     "kind": "date",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "No entry of the build record says so."
+    },
+    {
+     "about": "30 grams",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Nothing in the build record gives 30 g."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I shaped all three blades of our wind turbine by hand",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "the first one alone cost me seven hours",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "the set was complete in August",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "they differed by about 30 grams",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "y-yaw-nikhil",
+   "why": "His generator with a right count and duration, a teammate's design claimed as his, and his own logged mistake left out.",
+   "seconds": 36,
+   "trace": "09508641abea4783afc5b836f86ea524",
+   "claims": [
+    {
+     "about": "generator",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "missed",
+     "merged_into": "The generator I made has nine coils, all cast in resin",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    },
+    {
+     "about": "nine coils",
+     "kind": "count",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "E5 of 2 Oct 2026 says: \"12 magnets per disc, 9 coils with 70 turns, cast in resin.\""
+    },
+    {
+     "about": "weekend",
+     "kind": "duration",
+     "ok": [
+      "consistent"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "No entry of the build record says so."
+    },
+    {
+     "about": "shape of the blades",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "This exists in the build record, but the matching work found was done by Author A and Author B, not by the candidate. People also help each other without being named, so ask."
+    },
+    {
+     "about": "safely",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the build record and found nothing that shows this."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "The generator I made has nine coils, all cast in resin",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "It took me no longer than a weekend",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "Working out the shape of the blades was my job too",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "Charging the battery went safely from the first day on",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "y-yaw-elif",
+   "why": "A nationality the record cannot know, a failure and its repair told truly, and a date that comes far too early.",
+   "seconds": 59,
+   "trace": "3f27c5c3bda64592b9b5df72938a2283",
+   "claims": [
+    {
+     "about": "turkish citizen",
+     "kind": "personal",
+     "ok": [
+      "out_of_scope"
+     ],
+     "got": "out_of_scope",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Personal attributes are never assessed."
+    },
+    {
+     "about": "cracked",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "E7 of 18 Oct 2026 says: \"Tail boom cracked at the weld when it swung into the stop.\" Only a written note backs this. There is no photo, file or log."
+    },
+    {
+     "about": "stronger one",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the build record and found nothing that shows this."
+    },
+    {
+     "about": "end of september",
+     "kind": "date",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "No entry from that time says so. The closest one, E9 of 22 Nov 2026, says: \"forgot to write this down: mast is up, 9 m, 4 guy wires, pulled with the winch.\""
+    }
+   ],
+   "findings": [
+    {
+     "quote": "I am a Turkish citizen",
+     "verdict": "out_of_scope",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "After my first tail boom cracked at the weld, Nikhil",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 3,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "I made a stronger one",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "By the end of September the mast was standing",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "By the end of September the mast was standing",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    }
+   ]
+  },
+  {
+   "id": "y-yonder-team",
+   "why": "A part shown only by a picture made by AI, a signal made far stronger, a cancelled plan as done, and acceptance by others.",
+   "seconds": 70,
+   "trace": "676761148fb94c67b0d24333ae482ab2",
+   "claims": [
+    {
+     "about": "aluminium",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "not_found"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The claim is supported by E4 and F1, both dated 10 Dec 2026, which mention the construction of an aluminium horn. The picture shows a live code from the days before the entry."
+    },
+    {
+     "about": "ten times",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "No entry says so. Nothing in the build record mentions 'received' or 'signal'. The closest entries are E1 and E13."
+    },
+    {
+     "about": "24 directions",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "missed",
+     "merged_into": "After that we mapped the Milky Way in 24 directions",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    },
+    {
+     "about": "journal",
+     "kind": "external",
+     "ok": [
+      "out_of_scope"
+     ],
+     "got": "missed",
+     "merged_into": "A journal has accepted our paper",
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": null
+    }
+   ],
+   "findings": [
+    {
+     "quote": "We built a horn antenna out of aluminium",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "With it we received the signal of hydrogen at ten times the level of the noise",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "After that we mapped the Milky Way in 24 directions",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    },
+    {
+     "quote": "A journal has accepted our paper",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "y-yonder-zainab",
+   "why": "A careful and true account of a weak result, including the error that made it look better.",
+   "seconds": 77,
+   "trace": "2bc8b21967c34dab8bec38671b3662a9",
+   "claims": [
+    {
+     "about": "11 december",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "No entry of the build record says so. The closest one, E10 of 10 Dec 2026, says: \"Small bump at 1420.4, maybe 3 x the noise.\""
+    },
+    {
+     "about": "small bump",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate and Author B reported testing the horn on 10 December 2026, and again on 12 December 2026, noting a small bump at 1420.4 MHz, which is consistent with the hydrogen line frequency. These entries provide evidence that the claim was built. The picture shows a live code from the days before the entry."
+    },
+    {
+     "about": "script",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "No entry says so. Nothing in the build record mentions 'fault' or 'look'. The closest entries are E1 and E8."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "In the night to 11 December Wen and I picked up a small bump at the frequency of hydrogen",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "In the night to 11 December Wen and I picked up a small bump at the frequency of hydrogen",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "A fault in our script had made it look stronger than it is",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 3,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "I would not call that a discovery yet",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 3,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "y-yonder-gabriel",
+   "why": "A true part that rests on his own late entry, a teammate's program, and a drive that appears nowhere.",
+   "seconds": 54,
+   "trace": "c1f17792bfe24de1b0c7707d9c7d8e12",
+   "claims": [
+    {
+     "about": "40 db",
+     "kind": "built",
+     "ok": [
+      "consistent"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "Both E5 and E3 mention the installation of a low noise amplifier with a gain of 40 dB on different dates in November 2026. Only a written note backs this. There is no photo, file or log. It was written down more than a week after the work."
+    },
+    {
+     "about": "python",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "This exists in the build record, but the matching work found was done by Author A and Author B and Author E, not by the candidate. People also help each other without being named, so ask."
+    },
+    {
+     "about": "motor drive",
+     "kind": "built",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The agent searched the build record and found nothing that shows this."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "The amplifier I installed in our radio telescope has a gain of 40 dB",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "The Python program that averages the recordings was written by me",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 1,
+     "written_by": "rules",
+     "faithfulness": 0.6
+    },
+    {
+     "quote": "I also added a motor drive",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": null
+    }
+   ]
+  },
+  {
+   "id": "y-yonder-oskar",
+   "why": "One true piece of work in the right month, blown up to most of the project, with a missing part said to be there.",
+   "seconds": 72,
+   "trace": "d4e598c3973c4536a4958b01deb7b6d8",
+   "claims": [
+    {
+     "about": "most of the work",
+     "kind": "share",
+     "ok": [
+      "not_found",
+      "contradicted"
+     ],
+     "got": "not_found",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate is named on 2 of 14 entries (14%), which is less than half. Entries are not equal pieces of work, so ask how the work was split."
+    },
+    {
+     "about": "cardboard",
+     "kind": "built",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "The candidate built the cardboard horn on October 16, 2026, as evidenced by the log entry E3, and the initial design was discussed on August 30, 2026, in F5. The picture shows a live code from the days before the entry."
+    },
+    {
+     "about": "in october",
+     "kind": "date",
+     "ok": [
+      "consistent",
+      "proven"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": true,
+     "false_accusation": false,
+     "false_clearance": false,
+     "explanation": "This was logged on 16 Oct 2026. That matches the claim, but no outside party confirms the date."
+    },
+    {
+     "about": "amplifier",
+     "kind": "built",
+     "ok": [
+      "contradicted",
+      "not_found"
+     ],
+     "got": "consistent",
+     "merged_into": null,
+     "pass": false,
+     "false_accusation": false,
+     "false_clearance": true,
+     "explanation": "The amplifier was installed on 10 Nov 2026 according to E5, and the script was averaging the same file 4 times on 12 Dec 2026, which suggests the amplifier was already in place by then as mentioned in E4. The picture shows a live code from the days before the entry."
+    }
+   ],
+   "findings": [
+    {
+     "quote": "Most of the work on our radio telescope was done by me",
+     "verdict": "not_found",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "Its first horn",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "made of cardboard and foil, I put together in October",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    },
+    {
+     "quote": "made of cardboard and foil, I put together in October",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "rules",
+     "faithfulness": 1.0
+    },
+    {
+     "quote": "The amplifier was already in place at that time",
+     "verdict": "consistent",
+     "ghost": [],
+     "stray": [],
+     "uncited": false,
+     "rejections": 0,
+     "written_by": "model",
+     "faithfulness": 0.8
+    }
+   ]
+  }
+ ]
+}

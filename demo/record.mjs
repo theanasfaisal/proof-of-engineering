@@ -53,7 +53,7 @@ const DRESS = `if (!document.getElementById('rec-cap')) { const c = document.cre
 async function say(text, hold = 3500) {
   if (!VIDEO) return;
   await js(`${DRESS} document.getElementById('rec-cap').textContent = ${JSON.stringify(text)};`);
-  await sleep(hold);
+  await sleep(hold * 0.86);       // keeps the whole video under three minutes
 }
 async function click(sel, pause = 700) {
   await js(`const e = document.querySelector(${JSON.stringify(sel)}); if (!e) throw new Error('missing ${sel.replace(/'/g, "")}'); const r = e.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 110) e.scrollIntoView({ block: 'center', behavior: ${VIDEO ? "'smooth'" : "'instant'"} });`);
@@ -208,8 +208,8 @@ try {
   // Does it work?
   await go("/evals.html");
   await until("document.querySelector('h1')");
-  const [now, alone] = await js("const { runs } = await (await fetch('/api/evals')).json(); const add = (names, k) => names.reduce((t, n) => t + runs[n].summary[k], 0); return [['records1', 'heldout2-v4', 'recordsx', 'recordsy'], ['records1-raw', 'heldout2-raw', 'recordsx-raw', 'recordsy-raw']].map((l) => ({ correct: add(l, 'correct'), claims: add(l, 'claims'), passed: add(l, 'false_clearances') }))");
-  await say(`Four blind tests, ${now.claims} claims. The model alone got ${alone.correct} right and approved ${alone.passed} untrue ones. PoE got ${now.correct} right and approved ${now.passed || "none"}.`, 7500);
+  const [now, alone] = await js("const { runs } = await (await fetch('/api/evals')).json(); const add = (names, k) => names.reduce((t, n) => t + runs[n].summary[k], 0); return [['records1', 'heldout2-v4', 'recordsx', 'recordsy'], ['records1-raw', 'heldout2-raw', 'recordsx-raw', 'recordsy-raw']].map((l) => ({ correct: add(l, 'correct'), claims: add(l, 'claims'), bad: l.reduce((t, n) => t + runs[n].cases.flatMap((c) => c.claims).filter((c) => !c.ok.includes('proven') && !c.ok.includes('consistent')).length, 0), passed: add(l, 'false_clearances') }))");
+  await say(`Four blind tests held ${now.bad} claims that nobody should approve. The model alone approved ${alone.passed}. PoE approved ${now.passed || "none"}. Over all ${now.claims} claims, PoE judged ${now.correct} correctly, the model alone ${alone.correct}.`, 11000);
   await shot("evals");
   await go("/");
   await say("AI can fake any photo. It cannot fake the past. Proof of Engineering (PoE).", 4000);

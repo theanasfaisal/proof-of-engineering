@@ -11,7 +11,7 @@ from datetime import date
 from .checker import MONTHS, WORDS, duration_days
 
 VERB = r"(?:wrote|built|did|made|added|implemented|designed|created|developed|led|handled|ran|fixed|set up|integrated|trained|deployed|shipped|finished|launched|placed|won|optimi[sz]ed|architected|managed|configured|migrated|contributed|tested|maintained|reviewed|drew|modell?ed|simulated|printed|machined|assembled|soldered|tuned|calibrated|refactored|rewrote|automated|documented|debugged|prototyped|researched|analy[sz]ed|improved|reduced|increased|co-?founded|delivered|flew|flown|welded|milled|mou?lded|laminated|glued|wired|crashed|repaired|rebuilt|weighed|sized|covered|balanced|switched|chose|fitted|moved)"
-CLAUSE = re.compile(rf"(?:\s*[,;]\s*(?:and|but|then|while)?\s*|\s+(?:and|but|then|while)\s+)(?=(?:(?:i|we|also|the team|then)\s+)*{VERB}\b)", re.I)
+CLAUSE = re.compile(rf"(?:\s*[,;]\s*(?:and|but|then|while)?\s*|(?<!\bAuthor [A-Z])\s+(?:and|but|then|while)\s+|(?<=\bAuthor [A-Z])\s+(?:and|but|then|while)\s+(?!(?:i|we)\b))(?=(?:(?:i|we|also|the team|then)\s+)*(?!(?:made|built|printed) (?:of|from|out of)\b|{VERB} by\b){VERB}\b)", re.I)
 OBJECT = re.compile(rf"^(.*?\b{VERB}\s+(?:the|a|an|our|its|my)\s+[^,]+?)((?:,\s+(?:the|a|an|our|its|my)\s+[^,]+?)*),?\s+and\s+((?:the|a|an|our|its|my)\s+.+)$", re.I)
 NUM = r"(\d[\d,]*|" + "|".join(sorted((w for w in WORDS if w not in ("a", "an", "single", "couple", "zero")), key=len, reverse=True)) + r")\+?"
 DOES = r"(?:can|runs?|supports?|includes?|uses?|has|have|offers?|provides?|lets?|allows?|handles?|shows?|stores?|stored|keeps?|sends?|reads?|writes?|logs?|records?|detects?|tracks?|plays?|replays?|works?|scores?|connects?|converts?|generates?|computes?|calculates?|instruments?|comes? with|(?:is|are) (?:built|based|written|stored|included|done|handled))"
@@ -23,11 +23,12 @@ COUNT = re.compile(rf"\b{NUM}\s+{GAP}(commits?|lines?|people|persons?|developers
 LOGGED = re.compile(rf"\b{NUM}\s+{GAP}(flights?|tests?(?!\s+(?:flights?|photos?|videos?|failures?|entries))|revisions?|versions?|entries|photos?|pictures?|videos?|setbacks?|failures?|crashes)\b", re.I)
 AT_LEAST = re.compile(r"\b(more than|over|at least|upwards of|north of)\b|\d\+", re.I)
 SHARE = re.compile(r"\b(most of the (?:code|coding|work|project|development|programming)|the (?:majority|bulk) of|more than half|over half|half (?:of )?the|(?:a |one )?(?:third|quarter) of the (?:code|coding|work|commits)|all (?:of )?the (?:code|coding|work)|(?:by myself|single-handed(?:ly)?|entirely myself|on my own|alone|solo|(?:nobody|no one|no-one) else)\b|(\d{1,3})\s*(?:%|percent)(?: of)?)", re.I)
-EXTERNAL = re.compile(r"\b(plac(?:ed|ing) (?:\d|first|second|third|in the top)|won\b|winner|winning|runner-up|finalists?|prize|award|ranked|(?:1st|2nd|3rd|\dth|first|second|third) (?:place|globally|worldwide|nationally|overall|position|at|in the)|users|customers|revenue|downloads|raised|funding|\$\s?\d|₹\s?\d|selected for|accepted (?:in)?to|published in|featured|years? of experience)\b", re.I)
+EXTERNAL = re.compile(r"\b(plac(?:ed|ing) (?:\d|first|second|third|in the top)|won\b|winner|winning|runner-up|finalists?|prize|award|ranked|(?:1st|2nd|3rd|\dth|first|second|third) (?:place|globally|worldwide|nationally|overall|position|at|in the)|users|customers|revenue|downloads|raised|funding|\$\s?\d|₹\s?\d|selected for|accepted (?:in)?to|accepted our|promised (?:us|me)|published in|featured|years? of experience)\b", re.I)
 PERSONAL = re.compile(r"\b(?:i am|i'm|as|being)\s+(?:[\w-]+\s+){0,4}?(?:woman|man|girl|boy|female|male|mother|father|parent|immigrant|muslim|hindu|christian|sikh|jewish|gay|lesbian|trans|disabled|deaf|blind|dalit|brahmin)\b|\b(years?[ -]old|i am (?:a )?(?:male|female|man|woman)|study(?:ing)? at|student at|graduate[d]? (?:of|from)|college|university|institute of|nationality|married|religion)\b"
                       r"|\b(?:i am|i'm)\s+(?:only\s+|now\s+)?(?:1[4-9]|[2-7]\d)(?=\s*(?:[.,;!]|and\b|$))|\b(?:i am|i'm|we are|we're)\s+(?:an?\s+|all\s+)?(?:indian|american|british|canadian|chinese|german|french|spanish|italian|"
                       r"pakistani|bangladeshi|nepali|sri lankan|nigerian|kenyan|brazilian|mexican|russian|ukrainian|turkish|japanese|korean|iranian|arab|african|asian|european)s?\b"
                       r"|\b(?:i am|i'm|we are|we're)\s+from\s+(?!the\b|a\b|an\b|our\b|team\b)", re.I)
+THEN = re.compile(r"\b(?:at that time|by then|by that time|back then)\b", re.I)
 ALONE = re.compile(r"\b(?:by myself|single-handed(?:ly)?|entirely myself|on my own|alone|solo|(?:nobody|no one|no-one) else)\b", re.I)
 # "I did not work on the software": evidence shows what was done, and never what was not.
 UNDONE = re.compile(r"^\W*(?:i|we|author [a-z]+)\b(?:\s+\w+)?\s+(?:did not|didn't|have not|haven't|never)\b|\b(?:we|i)\s+(?:have not|haven't|did not|didn't|never)\b", re.I)
@@ -140,10 +141,12 @@ STOP = set("the and for with our its that this from into when then also whole en
 
 def subject(part: str, sentence: str) -> str:
     """Who a piece of a sentence is about. A fragment such as "over 2 weeks" takes the subject before it."""
-    if re.search(r"\b(i|my|me|myself|i've|i'm|solo|alone)\b", part, re.I):
+    if re.search(r"\b(i|my|me|myself|i've|i'm)\b", part, re.I):
         return "me"
     if re.search(r"\b(we|our team|the team|us)\b", part, re.I):
         return "team"
+    if re.search(r"\b(solo|alone)\b", part, re.I) and not re.search(r"\bour\b", part, re.I):
+        return "me"
     at = sentence.lower().find(part.lower())
     before = re.findall(r"\b(i|my|me|myself|i've|i'm|we|our|us|the team)\b", sentence[:max(at, 0)], re.I)
     if before:
@@ -172,7 +175,7 @@ def refine(claims: list, source: str = "", log: str = "", span=None) -> list:
             base = {"quote": part, "reads": reads, "who": who, "start": None, "end": None, "days": None, "number": None, "unit": None, "at_least": False, "solo": False,
                     "topic": _topic(c.get("topic") or "", part, len(parts) == 1), **({"log": log} if log else {})}
             at = sentences.index(sentence) if sentence in sentences else 0
-            if log and at and POINTS_BACK.search(part):
+            if log and at and (POINTS_BACK.search(part) or THEN.search(part)):
                 base["before"] = sentences[at - 1]
             found = _read(part, base, span)
             if not found:
@@ -258,17 +261,26 @@ def _names_a_thing(q: str) -> bool:
     return bool(rest)
 
 
+def by_oneself(q: str) -> bool:
+    """"I built it alone in May" is about the person. "It runs on our fuel alone" and "the first one alone took a day" are not."""
+    if not (m := ALONE.search(q)):
+        return False
+    return m[0].lower() not in ("alone", "solo") or bool(re.search(r"\bi\b", q, re.I) and re.match(r"\s*(?:[.,;!]|$|(?:in|on|at|over|during|and|from|since|within|without|with)\b)", q[m.end():]))
+
+
 def _is_a_share(m, q: str, base: dict) -> bool:
     """"I did 70% of the backend" is about who did the work. "It is 30% lighter" and "half of the parts broke" are not."""
+    if ALONE.fullmatch(m[0]) and not by_oneself(q):
+        return False
     rest = q[m.end():]
     work = re.match(r"\W*(?:the |our |all )*(?:work|entries|build|code|commits|lines)\b", rest, re.I)
     if base.get("log"):
-        return bool(work) or base["who"] == "me" and not m[2] or bool(ALONE.search(q))
+        return bool(work) or base["who"] == "me" and not m[2] or by_oneself(q)
     return not m[2] or bool(work) or "of" in m[0] or not re.match(r"\s*\w", rest) and not re.search(r"\bby\s+(?:\w+\s+)?$", q[:m.start()], re.I)
 
 
 def _read(q: str, base: dict, span=None) -> list:
-    if PERSONAL.search(q):
+    if PERSONAL.search(q) and not re.match(r"\W*(?:the|our)\s+(?:college|university|institute)\b", q, re.I):       # "The college has promised us money"
         return [{**base, "kind": "personal"}]
     if EXTERNAL.search(q):
         return [{**base, "kind": "external"}]
@@ -277,7 +289,7 @@ def _read(q: str, base: dict, span=None) -> list:
     found = []
     log = base.get("log")
     feature = not WHOLE.search(q) and base["who"] == "me" and _names_a_thing(q) if not log else _about_a_part(q, log)
-    if ALONE.search(q) and (_about_a_part(q, log) if log else _names_a_thing(q) and not WHOLE.search(q)):     # "I built the gearbox on my own" is about the gearbox
+    if by_oneself(q) and (_about_a_part(q, log) if log else _names_a_thing(q) and not WHOLE.search(q)):     # "I built the gearbox on my own" is about the gearbox
         words = [w for w in about_words(ALONE.sub(" ", q)) if not re.fullmatch(VERB, w)]
         if words:
             one, p = {**base, "who": "me", "topic": " ".join(words[:2])}, period(q, span)
@@ -302,6 +314,8 @@ def _read(q: str, base: dict, span=None) -> list:
     elif log and not found and (m := THINGS.search(q)) and not measures(q) and not re.search(r"\b(?:our|the|these|those|all|both|its|their|every)\s+$", q[:m.start()], re.I) and m[2].split()[-1].lower() not in NOT_THINGS:
         n = m[1].replace(",", "").lower()
         found.append({**base, "kind": "count", "number": int(n) if n.isdigit() else WORDS[n], "unit": "things", "things": m[2].lower(), "at_least": bool(AT_LEAST.search(q))})
+    if log and THEN.search(q) and (p := period(base.get("before") or "", span)):       # "The amplifier was already in place at that time"
+        return [{**base, "kind": "date", "start": None, "end": p[1], "feature": True}]
     if p := period(q, span):
         found.append({**base, "kind": "date", "start": None if UP_TO.search(q) else p[0], "end": p[1], "feature": feature})
     if (d := duration_days(q)) and not re.search(r"\bevery (?:\w+ )?(?:day|week|month|hour)|\byears? of experience\b", q, re.I):

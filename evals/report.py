@@ -5,8 +5,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SETS = [
-    ("y", "Build records, second test by a separate AI agent", "heldout_y.json", {"recordsy-raw": "Model alone", "recordsy": "PoE, blind"},
-     "Written by the same separate AI agent after the fixes that followed its first test. It was again told not to read our code or any result, and it heard nothing about how the first test went. We committed the agent before the test file and ran it once."),
+    ("y", "Build records, second test by a separate AI agent", "heldout_y.json", {"recordsy-raw": "Model alone", "recordsy": "PoE, blind", "recordsy2": "Current"},
+     "Written by the same separate AI agent after the fixes that followed its first test. It was again told not to read our code or any result, and it heard nothing about how the first test went. We committed the agent before the test file and ran it once. We then fixed the misses that were plain mistakes in reading a sentence, which gives the last column."),
     ("x", "Build records, first test by a separate AI agent", "heldout_x.json", {"recordsx-raw": "Model alone", "recordsx": "PoE, blind", "recordsx-named-raw": "Model alone, with names", "recordsx-named": "PoE, with names", "recordsx2": "Current"},
      "Three new records and the statements about them, written by a separate AI agent that was told not to read our code, our earlier tests or any result. We committed the agent before the test file and ran it once. Our test runner did not pass on who was speaking, so the first two columns carry that fault, and they are the ones we count. \"With names\" is the same committed agent with only that fault fixed. The last column came after we had studied the misses."),
     ("r", "Build records, test written by us", "heldout_records.json", {"records1-raw": "Model alone", "records1": "PoE, blind", "records3": "Current"},
@@ -59,7 +59,7 @@ def build():
     L += [f"| {r['repo']} | {r['commits']} | {r['falsely_accused']} | " + " | ".join(str(r["caught"][s]) for s in ("7", "30", "90", "180")) + " |" for r in ft["repos"]]
     L += ["", f"Across {ft['commits']:,} real commits, {ft['falsely_accused']} were wrongly flagged. Backdated by 7 days, {ft['repos_caught']['7']} of {len(ft['repos'])} repositories would have been caught.",
           "", "These repositories were chosen because they pin versions. A repository with no lockfile gives the date check nothing to work with, and the report then says \"consistent, not proven\".",
-          "", "## Limits of these numbers", "", "1. The same people wrote the agent and the labels.", "2. The sets are small. One claim is worth about 2 to 3 points.",
+          "", "## Limits of these numbers", "", "1. We wrote the agent and most of the labels. A separate AI agent wrote the two outside tests, with its own labels.", "2. The sets are small. One claim is worth about 2 to 3 points.",
           "3. One run per version. The model runs at temperature 0, but local inference is not perfectly repeatable.", "4. One model. A larger one may do better alone, and may need fewer corrections.",
           "", "Rebuild this file with `python evals/run.py --report`."]
     (HERE / "REPORT.md").write_text("\n".join(L) + "\n", encoding="utf8", newline="\n")
