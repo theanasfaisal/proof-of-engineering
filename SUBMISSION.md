@@ -60,30 +60,39 @@ The model has no way to say that a claim is false. Claims about dates, durations
 2. **[you]** Create a free Future AGI account. Copy `.env.example` to `.env` and fill in `FI_API_KEY` and `FI_SECRET_KEY`. The event FAQ says Future AGI is mandatory. Run one check, then take screenshots of the trace in their dashboard and put them in `docs/`. The code path to their cloud has not been run yet, because it needs your keys.
 3. Done: the repository is public. The history is part of the demo, so do not squash or rewrite it.
 4. **[you]** Run `python -m witnessmark upgrade .` a day after the last commit and commit the result. It completes the Bitcoin proofs.
-5. **[you]** Watch the video once. It has captions and no voice. A voice-over script is below.
+5. **[you]** Watch the video once, with sound. It runs 2:52. The words are below.
 6. **[you]** If you can, keep a real record for a real part before the final, even for one week. It is stronger than any sample.
 7. **[you]** Submit by 7 January 2027, 11:59 PM IST.
 
-## Voice-over script
+## What the video says
 
-The video follows this order.
+The voice is AI made (Sarvam AI). The captions carry the same words.
 
-1. This aircraft was never built. One laptop rendered both photos in 13 seconds.
-2. Build photos, demo videos, CAD files and GitHub screenshots still count as proof, in competitions, in grants and in hiring. Every one of them can be faked, and people can hardly tell.
-3. So PoE asks for the one thing nobody can make afterwards: a record that was kept while the work was being done.
-4. Both teams say they built from September to December. One logged as it worked. The other wrote its season in two days.
-5. A competition can ask for the record from day one. The organiser sees every team on one board.
-6. In this record, one photo says in its own metadata that AI made it. One belongs to another team. The text says 84 amps, and the team's own log stops at 54.
-7. Teams log from a phone. The live code comes from the newest Bitcoin block, so a photo that shows it cannot be older than that block.
-8. The agent finds the weakest places in a record and drafts a spot check for each. It sends nothing. The organiser decides.
-9. Now the team's own statement. The agent splits it into claims and checks each one. Code does the arithmetic, and the model is not able to call a claim false.
-10. It does not accept a copied photo or an AI picture as evidence. It says so, and suggests what to ask.
-11. A person decides on every finding. Then the report is signed, and its fingerprint goes into Bitcoin.
-12. Every step is a Future AGI trace.
-13. Anyone can verify the report in a browser. Change one verdict and it fails.
-14. No build record? The agent also checks GitHub. These commits say August, and the packages inside them were published in December.
-15. Four blind tests held 68 claims that nobody should approve. The model alone approved 33. PoE approved 2. Over all 157 claims, PoE judged 121 correctly, and the model alone 86.
-16. AI can fake any photo. It cannot fake the past.
+1. So, this plane doesn't exist. We made both photos on a laptop, in about thirteen seconds.
+2. And that's the problem. Build photos, demo videos, CAD, GitHub screenshots, people still accept all of it as proof, and you can fake any of it now.
+3. You can't really tell by looking, either. Microsoft tested over twelve thousand people, and they got it right only sixty-two percent of the time.
+4. So we built Proof of Engineering. Instead of asking for photos at the end, it keeps a record while you're actually building.
+5. Take these two teams. Both say they worked from September to December. The first one kept a log as they went. The second one wrote up almost everything in two days.
+6. If you're running a competition, you can ask for this from day one, and see how every team is doing on one board.
+7. Let's open that second team. One photo is tagged as AI-made, right there in the file. Another one is actually some other team's photo. And they say their motor pulled eighty-four amps, but their own log never goes above fifty-four.
+8. You log from your phone, and you put this code in the photo. It comes from the latest Bitcoin block, so nobody could've known it earlier.
+9. PoE reads the code from the picture, so we know the photo wasn't taken before that block.
+10. The agent also looks for the weak spots in a record, and writes up what you could ask the team to show you.
+11. It doesn't send anything by itself, though. That's up to the organiser.
+12. Okay, now let's check what this team wrote about their own work.
+13. If there's a good reason for something, you can note it down, and the agent will remember it next time.
+14. Now it goes through each claim and checks it against the record. The AI model doesn't get to see anyone's real name.
+15. So, those eighty-four amps. Their own log says otherwise, and our code caught that. We don't let the AI model decide that a claim is false.
+16. This photo was copied from another team, so it doesn't count. And it gives you a question you can ask them.
+17. You can't sign the report until you've gone through every finding yourself.
+18. Once you sign it, a fingerprint of the report goes off to be stamped on Bitcoin. You don't need a wallet, and it's free.
+19. And you can see everything the agent did here, every model call and every check, traced with Future AGI.
+20. Whoever gets the report can check it in their own browser.
+21. And if someone changes even one verdict, it fails.
+22. If a team never kept a record, you can still check their GitHub.
+23. Like this one. All the commits say August, but they use packages that only came out in December.
+24. We also tested this blind. Sixty-eight of the claims should never have been approved. The AI model on its own let thirty-three through. PoE let only two through.
+25. AI can fake pretty much any photo now. But it cannot go back and fake the past.
 
 ## Questions the judges may ask
 
