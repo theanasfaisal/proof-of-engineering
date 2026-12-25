@@ -12,7 +12,7 @@ Everything the form asks for, ready to copy. Items marked **[you]** need a perso
 
 **Repository:** https://github.com/theanasfaisal/proof-of-engineering
 
-**Demo video:** **[you]** upload `demo/proof-of-engineering-demo.mp4` and add the link
+**Demo video:** https://github.com/theanasfaisal/proof-of-engineering/blob/main/demo/proof-of-engineering-demo.mp4
 
 **Team:** **[you]** names and roles
 
