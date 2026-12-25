@@ -10,7 +10,7 @@ Everything the form asks for, ready to copy. Items marked **[you]** need a perso
 
 **Track:** 03, Hiring and people
 
-**Repository:** **[you]** add the public GitHub link
+**Repository:** https://github.com/theanasfaisal/proof-of-engineering
 
 **Demo video:** **[you]** upload `demo/proof-of-engineering-demo.mp4` and add the link
 
@@ -58,7 +58,7 @@ The model has no way to say that a claim is false. Claims about dates, durations
 
 1. **[you]** Register on the event page by 31 December 2026, 11:59 PM IST.
 2. **[you]** Create a free Future AGI account. Copy `.env.example` to `.env` and fill in `FI_API_KEY` and `FI_SECRET_KEY`. The event FAQ says Future AGI is mandatory. Run one check, then take screenshots of the trace in their dashboard and put them in `docs/`. The code path to their cloud has not been run yet, because it needs your keys.
-3. **[you]** Create an empty public repository on GitHub and push. The history is part of the demo, so do not squash it.
+3. Done: the repository is public. The history is part of the demo, so do not squash or rewrite it.
 4. **[you]** Run `python -m witnessmark upgrade .` a day after the last commit and commit the result. It completes the Bitcoin proofs.
 5. **[you]** Watch the video once. It has captions and no voice. A voice-over script is below.
 6. **[you]** If you can, keep a real record for a real part before the final, even for one week. It is stronger than any sample.

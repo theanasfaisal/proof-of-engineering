@@ -140,7 +140,7 @@ Three honest notes. An earlier version scored 42 of 43 on the set we had tuned i
 You need Python 3.11 or later, Git, and [Ollama](https://ollama.com). No API key is needed. With the default local model, nothing is sent to a model provider. If you add Future AGI keys, the traces go to Future AGI, and they contain the statement and the evidence that was read.
 
 ```bash
-git clone <this repository> proof-of-engineering && cd proof-of-engineering
+git clone https://github.com/theanasfaisal/proof-of-engineering && cd proof-of-engineering
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt        # Windows: .venv\Scripts\pip
 ollama pull qwen2.5:7b
