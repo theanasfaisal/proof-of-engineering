@@ -9,7 +9,7 @@ This aircraft was never built. One laptop rendered both pictures in 13 seconds, 
 
 Proof of Engineering is a build record that teams keep while they work, and an agent that checks what people say against it. It can also check a GitHub repository, for people who never used PoE. A person makes every decision.
 
-**Track 03, Hiring and people.** Built for Future AGI Hacks. [Watch the demo](demo/proof-of-engineering-demo.mp4) (under 3 minutes, captions, recorded from a live run).
+**Track 03, Hiring and people.** Built for Future AGI Hacks. [Download the demo video](https://github.com/theanasfaisal/proof-of-engineering/raw/main/demo/proof-of-engineering-demo.mp4) (2:45, 9 MB, captions, recorded from a live run).
 
 ## The problem
 
